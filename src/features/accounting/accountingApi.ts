@@ -44,9 +44,14 @@ export async function getProjectProfits(period: Period): Promise<readonly Projec
   return unwrap(result).by_project.map(projectProfitFromApi);
 }
 
-export async function getProfitAndLoss(project: ProjectId, period: Period): Promise<ProfitAndLoss> {
+export async function getProfitAndLoss(
+  project: ProjectId,
+  period: Period,
+  signal: AbortSignal,
+): Promise<ProfitAndLoss> {
   const result = await apiClient.GET("/api/v1/accounting/profit-loss/", {
     params: { query: reportQuery(period, project) },
+    signal,
   });
 
   return profitAndLossFromApi(unwrap(result));
@@ -55,26 +60,33 @@ export async function getProfitAndLoss(project: ProjectId, period: Period): Prom
 export async function getSummary(
   project: ProjectId,
   period: Period,
+  signal: AbortSignal,
 ): Promise<AccountingSummary | undefined> {
   const result = await apiClient.GET("/api/v1/accounting/summary/", {
     params: { query: reportQuery(period, project) },
+    signal,
   });
   const row = unwrap(result).find((summary) => String(summary.project) === project);
 
   return row === undefined ? undefined : summaryFromApi(row);
 }
 
-export async function getReceivables(project: ProjectId): Promise<Receivables> {
+export async function getReceivables(
+  project: ProjectId,
+  signal: AbortSignal,
+): Promise<Receivables> {
   const result = await apiClient.GET("/api/v1/accounting/receivables/", {
     params: { query: { project: Number(project) } },
+    signal,
   });
 
   return receivablesFromApi(unwrap(result));
 }
 
-export async function getPayables(project: ProjectId): Promise<Payables> {
+export async function getPayables(project: ProjectId, signal: AbortSignal): Promise<Payables> {
   const result = await apiClient.GET("/api/v1/accounting/payables/", {
     params: { query: { project: Number(project) } },
+    signal,
   });
 
   return payablesFromApi(unwrap(result));
@@ -83,9 +95,11 @@ export async function getPayables(project: ProjectId): Promise<Payables> {
 export async function getPendingPage(
   project: ProjectId,
   page: number,
+  signal?: AbortSignal,
 ): Promise<Page<CashTransaction>> {
   const result = await apiClient.GET("/api/v1/cash-transactions/", {
     params: { query: { project: Number(project), status: "pending", page, page_size: PAGE_SIZE } },
+    signal,
   });
 
   const pending = toPage(unwrap(result), page, transactionFromApi);
@@ -96,11 +110,15 @@ export async function getPendingPage(
   };
 }
 
-export async function getShipmentReturns(project: ProjectId): Promise<readonly ShipmentReturn[]> {
+export async function getShipmentReturns(
+  project: ProjectId,
+  signal: AbortSignal,
+): Promise<readonly ShipmentReturn[]> {
   const settlements = await fetchAllPages(async (page) =>
     unwrap(
       await apiClient.GET("/api/v1/settlements/", {
         params: { query: { project: Number(project), page, page_size: MAX_PAGE_SIZE } },
+        signal,
       }),
     ),
   );
@@ -147,6 +165,7 @@ export async function saveReturn(
 export async function getPendingTransaction(
   project: ProjectId,
   id: string,
+  signal: AbortSignal,
 ): Promise<CashTransaction | undefined> {
   if (!isRecordId(id)) {
     return undefined;
@@ -154,6 +173,7 @@ export async function getPendingTransaction(
 
   const result = await apiClient.GET("/api/v1/cash-transactions/{id}/", {
     params: { path: { id: Number(id) } },
+    signal,
   });
 
   if (result.response.status === 404) {

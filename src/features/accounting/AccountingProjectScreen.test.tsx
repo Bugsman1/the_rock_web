@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { isConnectionLost } from "@/lib/api/connection";
 import { formatMoney } from "@/lib/format";
 import messages from "@/messages/fr.json";
 import {
@@ -9,6 +10,7 @@ import {
   openAt,
   page,
   pendingExpense,
+  profitLoss,
   server,
   serveAccounting,
   text,
@@ -53,6 +55,51 @@ describe("AccountingProjectScreen review", () => {
         { method: "POST", path: "/cash-transactions/9/approve/", body: undefined },
       ]),
     );
+  });
+
+  it("approves several movements in a row, cancelling each reload the next approval replaces", async () => {
+    const user = userEvent.setup();
+    let approved: string[] = [];
+    const reloads: Request[] = [];
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(`${API}/cash-transactions/`, () =>
+        page(
+          [
+            { ...pendingExpense, id: 9, transaction_date: "2026-11-12T09:30:00Z" },
+            { ...pendingExpense, id: 10, transaction_date: "2026-11-13T09:30:00Z" },
+          ].filter(({ id }) => !approved.includes(String(id))),
+        ),
+      ),
+      http.post(`${API}/cash-transactions/:id/approve/`, ({ params }) => {
+        approved = [...approved, String(params.id)];
+        return HttpResponse.json({});
+      }),
+      http.get(`${API}/accounting/profit-loss/`, async ({ request }) => {
+        if (approved.length > 0) {
+          reloads.push(request);
+          await released;
+        }
+        return HttpResponse.json(profitLoss);
+      }),
+    );
+    openAt(`/fr/accounting/projects/3?${period}`);
+    await screen.findByRole("heading", { name: text.approval.title });
+    const pending = panel(text.approval.title);
+
+    await user.click(pending.getByRole("button", { name: /mouvement du 12/ }));
+    await waitFor(() => expect(reloads).toHaveLength(1));
+    await user.click(pending.getByRole("button", { name: /mouvement du 13/ }));
+    await waitFor(() => expect(reloads).toHaveLength(2));
+    release();
+
+    expect(await screen.findByText(text.approval.empty)).toBeVisible();
+    expect(approved).toEqual(["9", "10"]);
+    expect(reloads.map((request) => request.signal.aborted)).toEqual([true, false]);
+    expect(isConnectionLost()).toBe(false);
   });
 
   it("lists a refiner's pay once, by its project cash expense", async () => {

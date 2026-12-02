@@ -37,6 +37,12 @@ export function reportConnectionFailure() {
   setLost(true);
 }
 
+export function isCancelledRequest(error: unknown): boolean {
+  return (
+    typeof error === "object" && error !== null && "name" in error && error.name === "AbortError"
+  );
+}
+
 function withRequestTimeout(signal: AbortSignal | null | undefined): AbortSignal {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 

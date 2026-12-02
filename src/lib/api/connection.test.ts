@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   connectedFetch,
+  isCancelledRequest,
   isConnectionLost,
   isUnreachableStatus,
   reportConnectionFailure,
@@ -48,6 +49,12 @@ describe("connection", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
 
     expect(isConnectionLost()).toBe(true);
+  });
+
+  it("tells a request cancelled by the page from a timeout or a network failure", () => {
+    expect(isCancelledRequest(new DOMException("cancelled", "AbortError"))).toBe(true);
+    expect(isCancelledRequest(new DOMException("too slow", "TimeoutError"))).toBe(false);
+    expect(isCancelledRequest(new TypeError("Failed to fetch"))).toBe(false);
   });
 
   it("treats only a gateway or unavailable answer as a lost server", () => {

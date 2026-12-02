@@ -25,20 +25,21 @@ import { PeriodFilter } from "./AccountingScreens";
 import { BalancesTables, ProfitLossTables, SummaryTable } from "./AccountingTables";
 
 export async function accountingProjectLoader({ params, request }: LoaderFunctionArgs) {
-  const projects = await getProjects();
+  const { signal } = request;
+  const projects = await getProjects(signal);
   const project = findProject(projects, params.project ?? "") ?? notFound();
   const search = new URL(request.url).searchParams;
   const period = periodFromParams(search, new Date());
   const drawer = drawerFromParams(search);
   const [summary, profitLoss, pending, returns, receivables, payables, rejecting] =
     await Promise.all([
-      getSummary(project.id, period),
-      getProfitAndLoss(project.id, period),
-      getPendingPage(project.id, 1),
-      getShipmentReturns(project.id),
-      getReceivables(project.id),
-      getPayables(project.id),
-      drawer?.kind === "reject" ? getPendingTransaction(project.id, drawer.id) : undefined,
+      getSummary(project.id, period, signal),
+      getProfitAndLoss(project.id, period, signal),
+      getPendingPage(project.id, 1, signal),
+      getShipmentReturns(project.id, signal),
+      getReceivables(project.id, signal),
+      getPayables(project.id, signal),
+      drawer?.kind === "reject" ? getPendingTransaction(project.id, drawer.id, signal) : undefined,
     ]);
   const returning =
     drawer?.kind === "return"

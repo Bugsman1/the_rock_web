@@ -12,9 +12,10 @@ import {
 } from "./projects";
 import type { Grinder, GrinderValues, Project, ProjectId, ProjectValues } from "./projects";
 
-export async function getProjects(): Promise<readonly Project[]> {
+export async function getProjects(signal?: AbortSignal): Promise<readonly Project[]> {
   const result = await apiClient.GET("/api/v1/projects/", {
     params: { query: { ordering: "name", page_size: MAX_PAGE_SIZE } },
+    signal,
   });
 
   return unwrap(result).results.map(projectFromApi);

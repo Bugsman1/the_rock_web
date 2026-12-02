@@ -68,6 +68,19 @@ describe("apiClient", () => {
     expect(isConnectionLost()).toBe(false);
   });
 
+  it("leaves the connection as it was when the page cancels its own request", async () => {
+    server.use(http.get(ME_URL, () => HttpResponse.json({})));
+    await apiClient.GET("/api/v1/auth/me/");
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      apiClient.GET("/api/v1/auth/me/", { signal: controller.signal }),
+    ).rejects.toThrow();
+
+    expect(isConnectionLost()).toBe(false);
+  });
+
   it("sends the access token of the session", async () => {
     const access = tokenExpiringIn(600);
     saveSession(access, true);

@@ -7,6 +7,7 @@ import { localizedHref } from "@/i18n/navigation";
 import { LOGIN_HREF } from "@/lib/routes";
 import {
   CONNECTION_LOST_STATUS,
+  isCancelledRequest,
   isUnreachableStatus,
   reportConnectionFailure,
   connectedFetch,
@@ -44,7 +45,11 @@ const connectionMiddleware: Middleware = {
 
     return response;
   },
-  onError() {
+  onError({ error }) {
+    if (isCancelledRequest(error)) {
+      return undefined;
+    }
+
     reportConnectionFailure();
 
     return new Response(null, { status: CONNECTION_LOST_STATUS });
