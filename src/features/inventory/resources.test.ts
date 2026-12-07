@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { issuesOf, schemaMessages as messages } from "./inventoryTesting";
 import {
+  buysInitialQuantity,
   chargesInitialPrice,
   createResourceSchema,
   resourceErrorsFromApi,
@@ -8,7 +9,7 @@ import {
   resourceToApi,
 } from "./resources";
 
-const noSupplier = { supplier: "", initialPrice: Number.NaN };
+const noSupplier = { supplier: "", initialPrice: Number.NaN, paidFromCash: false };
 
 describe("createResourceSchema", () => {
   it("accepts any name with its initial quantity", () => {
@@ -37,7 +38,13 @@ describe("createResourceSchema", () => {
 
   it("asks the price of an initial quantity that comes from a supplier", () => {
     const schema = createResourceSchema(messages);
-    const fuel = { project: "3", name: "Gasoil", initialQuantity: 100, supplier: "5" };
+    const fuel = {
+      project: "3",
+      name: "Gasoil",
+      initialQuantity: 100,
+      supplier: "5",
+      paidFromCash: false,
+    };
 
     expect(issuesOf(schema.safeParse({ ...fuel, initialPrice: Number.NaN }))).toEqual({
       initialPrice: "price",
@@ -49,6 +56,38 @@ describe("createResourceSchema", () => {
     expect(
       schema.safeParse({ ...fuel, initialQuantity: 0, initialPrice: Number.NaN }).success,
     ).toBe(true);
+  });
+
+  it("takes an optional price for an initial quantity bought without a supplier", () => {
+    const schema = createResourceSchema(messages);
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+
+    expect(schema.safeParse(lime).success).toBe(true);
+    expect(schema.safeParse({ ...lime, initialPrice: 200 }).success).toBe(true);
+    expect(issuesOf(schema.safeParse({ ...lime, initialPrice: -1 }))).toEqual({
+      initialPrice: "price",
+    });
+  });
+
+  it("pays an initial quantity from the cash only at a price above zero", () => {
+    const schema = createResourceSchema(messages);
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+
+    expect(issuesOf(schema.safeParse({ ...lime, paidFromCash: true }))).toEqual({
+      initialPrice: "above zero",
+    });
+    expect(issuesOf(schema.safeParse({ ...lime, initialPrice: 0, paidFromCash: true }))).toEqual({
+      initialPrice: "above zero",
+    });
+    expect(schema.safeParse({ ...lime, initialPrice: 200, paidFromCash: true }).success).toBe(true);
+  });
+});
+
+describe("buysInitialQuantity", () => {
+  it("buys only an initial quantity above zero with no supplier", () => {
+    expect(buysInitialQuantity({ supplier: "", initialQuantity: 10 })).toBe(true);
+    expect(buysInitialQuantity({ supplier: "", initialQuantity: 0 })).toBe(false);
+    expect(buysInitialQuantity({ supplier: "5", initialQuantity: 10 })).toBe(false);
   });
 });
 
@@ -70,6 +109,7 @@ describe("resourceToApi", () => {
       initial_quantity: "10.000",
       is_refining_material: true,
       is_stockable: true,
+      initial_paid_from_cash: false,
     });
     expect(
       resourceToApi({ project: "3", name: "Chaux", initialQuantity: 2, ...noSupplier }),
@@ -79,6 +119,7 @@ describe("resourceToApi", () => {
       initial_quantity: "2.000",
       is_refining_material: false,
       is_stockable: true,
+      initial_paid_from_cash: false,
     });
   });
 
@@ -90,8 +131,14 @@ describe("resourceToApi", () => {
         initialQuantity: 100,
         supplier: "5",
         initialPrice: 300,
+        paidFromCash: false,
       }),
-    ).toMatchObject({ initial_supplier: 5, initial_quantity: "100.000", initial_price: "300" });
+    ).toMatchObject({
+      initial_supplier: 5,
+      initial_quantity: "100.000",
+      initial_price: "300",
+      initial_paid_from_cash: false,
+    });
     expect(
       resourceToApi({
         project: "3",
@@ -99,8 +146,19 @@ describe("resourceToApi", () => {
         initialQuantity: 0,
         supplier: "5",
         initialPrice: Number.NaN,
+        paidFromCash: false,
       }),
     ).not.toHaveProperty("initial_supplier");
+  });
+
+  it("sends the price of an initial quantity bought without a supplier, paid from the cash", () => {
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+
+    expect(resourceToApi({ ...lime, initialPrice: 200, paidFromCash: true })).toMatchObject({
+      initial_price: "200",
+      initial_paid_from_cash: true,
+    });
+    expect(resourceToApi(lime)).not.toHaveProperty("initial_price");
   });
 });
 

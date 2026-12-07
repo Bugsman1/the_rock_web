@@ -62,7 +62,7 @@ export function customersHref(params: ListPageParams = {}): string {
 
 export function customerHref(
   customer: string,
-  drawer?: { debt: string; action?: string } | { addDebt: true },
+  drawer?: { project: string; action?: string } | { addDebt: true },
 ) {
   const path = `${CUSTOMERS_HREF}/${customer}`;
 
@@ -70,22 +70,23 @@ export function customerHref(
     return path;
   }
 
-  if (!("debt" in drawer)) {
+  if (!("project" in drawer)) {
     return `${path}?new=1`;
   }
 
-  const debt = `debt=${encodeURIComponent(drawer.debt)}`;
+  const project = `project=${encodeURIComponent(drawer.project)}`;
 
-  return `${path}?${drawer.action === undefined ? debt : `${debt}&action=${drawer.action}`}`;
+  return `${path}?${drawer.action === undefined ? project : `${project}&action=${drawer.action}`}`;
 }
 
 export const SUPPLIERS_HREF = "/suppliers";
 
-export function suppliersHref({
-  status,
-  ...params
-}: ListPageParams & { status?: string } = {}): string {
-  const [path = SUPPLIERS_HREF, query] = listPageHref(SUPPLIERS_HREF, params).split("?");
+export function suppliersProjectHref(
+  project: string,
+  { status, ...params }: ListPageParams & { status?: string } = {},
+): string {
+  const base = `${SUPPLIERS_HREF}/projects/${project}`;
+  const [path = base, query] = listPageHref(base, params).split("?");
   const search = new URLSearchParams(query);
 
   if (status !== undefined && status !== "") search.set("status", status);
@@ -182,6 +183,12 @@ export const CASH_HREF = "/cash";
 
 export function cashProjectHref(project: string, params?: URLSearchParams): string {
   return withParams(`${CASH_HREF}/projects/${project}`, params);
+}
+
+export const DAILY_CASH_HREF = "/daily-cash";
+
+export function dailyCashProjectHref(project: string, params?: URLSearchParams): string {
+  return withParams(`${DAILY_CASH_HREF}/projects/${project}`, params);
 }
 
 export function shipmentsProjectHref(project: string, list?: URLSearchParams): string {
@@ -286,12 +293,13 @@ export type ResourceAction = (typeof resourceActions)[number];
 
 export function resourceHref(
   resource: string,
-  { page = 1, action }: { page?: number; action?: ResourceAction } = {},
+  { page = 1, action, pay }: { page?: number; action?: ResourceAction; pay?: string } = {},
 ): string {
   const query = new URLSearchParams();
 
   if (page > 1) query.set("page", String(page));
   if (action !== undefined) query.set("action", action);
+  if (pay !== undefined) query.set("pay", pay);
 
   const queryString = query.toString();
   const base = `${INVENTORY_HREF}/resources/${resource}`;

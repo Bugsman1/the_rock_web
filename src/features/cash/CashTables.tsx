@@ -1,25 +1,12 @@
 import { useLocale, useTranslations } from "use-intl";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
-import { StatusBadge } from "@/components/ui/TablePanel";
-import type { StatusTone } from "@/components/ui/TablePanel";
 import { formatDateTime } from "@/lib/format";
+import { CashStatusBadge } from "@/components/cash/CashStatusBadge";
 import { SignedAmount } from "@/components/cash/SignedAmount";
 import { categoryShown } from "@/lib/cashTransactions";
-import type { CashStatus, CashTransaction } from "@/lib/cashTransactions";
+import type { CashTransaction } from "@/lib/cashTransactions";
 import type { CashDrawer } from "./cashQuery";
-
-const statusTones: Record<CashStatus, StatusTone> = {
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-};
-
-export function CashStatusBadge({ status }: { status: CashStatus }) {
-  const t = useTranslations("cash.statuses");
-
-  return <StatusBadge label={t(status)} tone={statusTones[status]} />;
-}
 
 type TransactionTableProps = {
   transactions: readonly CashTransaction[];

@@ -36,10 +36,6 @@ export function transportTotal({
   return bagsCost(bagCount, bagFare) + passengersCost(passengerCount, passengerFare);
 }
 
-export function remainingToPay(total: number, payment: number): number {
-  return Math.max(0, total - amountOrZero(payment));
-}
-
 export const NOTES_MAX_LENGTH = 1000;
 
 type ValidationMessages = {
@@ -51,7 +47,6 @@ type ValidationMessages = {
   amountInvalid: string;
   passengerCountInvalid: string;
   passengerFareRequired: string;
-  paymentTooHigh: string;
   totalBelowPaid: string;
   bagsBelowTest: string;
 };
@@ -96,9 +91,6 @@ export function createNewShipmentSchema(
       unloadingFare: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
         error: messages.amountInvalid,
       }),
-      currentPayment: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
-        error: messages.amountInvalid,
-      }),
       debt: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
         error: messages.amountInvalid,
       }),
@@ -115,14 +107,6 @@ export function createNewShipmentSchema(
 
       if (testBags > 0 && values.bagCount <= testBags) {
         context.addIssue({ code: "custom", path: ["bagCount"], message: messages.bagsBelowTest });
-      }
-
-      if (amountOrZero(values.currentPayment) > total) {
-        context.addIssue({
-          code: "custom",
-          path: ["currentPayment"],
-          message: messages.paymentTooHigh,
-        });
       }
 
       if (alreadyPaid > total) {
@@ -147,7 +131,6 @@ const shipmentFields: readonly ShipmentField[] = [
   "passengerCount",
   "passengerFare",
   "unloadingFare",
-  "currentPayment",
   "debt",
   "debtNotes",
   "mill",
@@ -164,7 +147,6 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   passengers_count: "passengerCount",
   passenger_transport_cost_per_person: "passengerFare",
   unloading_cost_per_bag: "unloadingFare",
-  current_payment: "currentPayment",
   project: "mill",
   notes: "notes",
 };
@@ -176,17 +158,16 @@ export function isShipmentField(value: string): value is ShipmentField {
 type ShipmentTarget = {
   customerId: string;
   arrivedAt: IsoTimestamp;
-  testBags?: number;
 };
 
 export function shipmentToApi(
   values: NewShipmentValues,
-  { customerId, arrivedAt, testBags = 0 }: ShipmentTarget,
+  { customerId, arrivedAt }: ShipmentTarget,
 ) {
   return {
     customer: Number(customerId),
     arrival_date: arrivedAt,
-    bags_count: values.bagCount - testBags,
+    bags_count: values.bagCount,
     bag_transport_cost_per_bag: toMoneyDecimal(values.bagFare),
     passengers_count: amountOrZero(values.passengerCount),
     passenger_transport_cost_per_person: toMoneyDecimal(amountOrZero(values.passengerFare)),
@@ -197,13 +178,6 @@ export function shipmentToApi(
     source: values.source.trim(),
     project: Number(values.mill),
     notes: values.notes.trim(),
-  };
-}
-
-export function newShipmentToApi(values: NewShipmentValues, target: ShipmentTarget) {
-  return {
-    ...shipmentToApi(values, target),
-    current_payment: toMoneyDecimal(amountOrZero(values.currentPayment)),
   };
 }
 

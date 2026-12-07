@@ -6,6 +6,7 @@ import messages from "@/messages/ar.json";
 import { LoginForm } from "./LoginForm";
 
 const replace = vi.fn();
+const onCodeSent = vi.fn();
 const { signInMock } = vi.hoisted(() => ({ signInMock: vi.fn() }));
 
 vi.mock("../signIn", () => ({ signIn: signInMock }));
@@ -23,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
 function renderForm() {
   return render(
     <IntlProvider locale="ar" messages={messages} timeZone="Africa/Nouakchott">
-      <LoginForm />
+      <LoginForm onCodeSent={onCodeSent} />
     </IntlProvider>,
   );
 }
@@ -32,8 +33,9 @@ const login = messages.auth.login;
 
 beforeEach(() => {
   replace.mockReset();
+  onCodeSent.mockReset();
   signInMock.mockReset();
-  signInMock.mockResolvedValue({ ok: true });
+  signInMock.mockResolvedValue({ kind: "signedIn" });
 });
 
 const languageTrigger = () =>
@@ -44,13 +46,13 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "manager@mills.mr");
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
     await waitFor(() => {
       expect(signInMock).toHaveBeenCalledWith({
-        email: "manager@mills.mr",
+        phone: "31 00 36 80",
         password: "secret123",
         rememberMe: false,
       });
@@ -59,27 +61,27 @@ describe("LoginForm", () => {
     expect(replace).toHaveBeenCalledWith("/dashboard");
     expect(screen.queryByRole("button", { name: login.submit })).toBeNull();
     expect(screen.getByRole("status", { name: login.submitting })).toBeInTheDocument();
-    expect(screen.queryByText(login.errors.emailRequired)).toBeNull();
+    expect(screen.queryByText(login.errors.phoneRequired)).toBeNull();
   });
 
   it("shows the credentials error and keeps the form when sign in fails", async () => {
-    signInMock.mockResolvedValue({ ok: false, reason: "invalidCredentials" });
+    signInMock.mockResolvedValue({ kind: "failed", reason: "invalidCredentials" });
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "manager@mills.mr");
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(login.errors.invalidCredentials);
     expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(login.email.label)).toHaveValue("manager@mills.mr");
+    expect(screen.getByLabelText(login.phone.label)).toHaveValue("31 00 36 80");
     expect(screen.getByRole("button", { name: login.submit })).toBeVisible();
     expect(screen.queryByRole("status", { name: login.submitting })).toBeNull();
   });
 
   it("shows the loading dots instead of the button while the server checks", async () => {
-    let answer: (result: { ok: false; reason: "invalidCredentials" }) => void = () => {};
+    let answer: (result: { kind: "failed"; reason: "invalidCredentials" }) => void = () => {};
     signInMock.mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
@@ -88,24 +90,24 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "manager@mills.mr");
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
     expect(await screen.findByRole("status", { name: login.submitting })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: login.submit })).toBeNull();
 
-    answer({ ok: false, reason: "invalidCredentials" });
+    answer({ kind: "failed", reason: "invalidCredentials" });
 
     expect(await screen.findByRole("button", { name: login.submit })).toBeVisible();
   });
 
   it("says when the server cannot be reached", async () => {
-    signInMock.mockResolvedValue({ ok: false, reason: "unavailable" });
+    signInMock.mockResolvedValue({ kind: "failed", reason: "unavailable" });
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "manager@mills.mr");
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
@@ -114,16 +116,45 @@ describe("LoginForm", () => {
   });
 
   it("says when the account has no role allowed in the app", async () => {
-    signInMock.mockResolvedValue({ ok: false, reason: "noAccess" });
+    signInMock.mockResolvedValue({ kind: "failed", reason: "noAccess" });
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "cashier@mills.mr");
+    await user.type(screen.getByLabelText(login.phone.label), "22 41 18 30");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(login.errors.noAccess);
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("hands the WhatsApp code on when the password must be changed first", async () => {
+    const code = { challenge: "challenge-1", maskedPhone: "+222****3680", resendIn: 60 };
+    signInMock.mockResolvedValue({ kind: "codeSent", code });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
+    await user.type(screen.getByLabelText(login.password.label), "temporary1");
+    await user.click(screen.getByLabelText(login.rememberMe));
+    await user.click(screen.getByRole("button", { name: login.submit }));
+
+    await waitFor(() => {
+      expect(onCodeSent).toHaveBeenCalledWith(code, true);
+    });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("says when WhatsApp could not send the code", async () => {
+    signInMock.mockResolvedValue({ kind: "failed", reason: "codeNotSent" });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText(login.phone.label), "31 00 36 80");
+    await user.type(screen.getByLabelText(login.password.label), "temporary1");
+    await user.click(screen.getByRole("button", { name: login.submit }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(login.errors.codeNotSent);
   });
 
   it("blocks an empty submit with field level errors", async () => {
@@ -132,20 +163,20 @@ describe("LoginForm", () => {
 
     await user.click(screen.getByRole("button", { name: login.submit }));
 
-    expect(await screen.findByText(login.errors.emailRequired)).toBeVisible();
+    expect(await screen.findByText(login.errors.phoneRequired)).toBeVisible();
     expect(screen.getByText(login.errors.passwordRequired)).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("rejects a malformed email", async () => {
+  it("rejects a malformed phone", async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(screen.getByLabelText(login.email.label), "not-an-email");
+    await user.type(screen.getByLabelText(login.phone.label), "12345");
     await user.type(screen.getByLabelText(login.password.label), "secret123");
     await user.click(screen.getByRole("button", { name: login.submit }));
 
-    expect(await screen.findByText(login.errors.emailInvalid)).toBeVisible();
+    expect(await screen.findByText(login.errors.phoneInvalid)).toBeVisible();
   });
 
   it("toggles the password between hidden and visible", async () => {
@@ -214,14 +245,14 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     renderForm();
 
-    const email = screen.getByLabelText(login.email.label);
+    const phone = screen.getByLabelText(login.phone.label);
 
-    expect(email).not.toHaveAttribute("aria-invalid");
+    expect(phone).not.toHaveAttribute("aria-invalid");
 
     await user.click(screen.getByRole("button", { name: login.submit }));
 
-    expect(await screen.findByText(login.errors.emailRequired)).toBeVisible();
-    expect(email).toHaveAttribute("aria-invalid", "true");
-    expect(email).toHaveAccessibleDescription(login.errors.emailRequired);
+    expect(await screen.findByText(login.errors.phoneRequired)).toBeVisible();
+    expect(phone).toHaveAttribute("aria-invalid", "true");
+    expect(phone).toHaveAccessibleDescription(login.errors.phoneRequired);
   });
 });

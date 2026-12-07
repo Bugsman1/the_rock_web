@@ -151,6 +151,18 @@ describe("AccountingProjectScreen review", () => {
     );
   });
 
+  it("shows each return's client with its phone", async () => {
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    await openTab(text.returns);
+    await screen.findByRole("heading", { name: text.shipmentReturns.title });
+    const returns = panel(text.shipmentReturns.title);
+    expect(returns.getByRole("columnheader", { name: text.shipmentReturns.phone })).toBeVisible();
+    const [first] = returns.getAllByRole("row").slice(1);
+    expect(first).toHaveTextContent("Ahmed");
+    expect(first).toHaveTextContent("+222 22 41 18 30");
+  });
+
   it("enters a shipment's return, never above its total cost, and locks an approved one", async () => {
     const user = userEvent.setup();
     openAt(`/fr/accounting/projects/3?${period}`);

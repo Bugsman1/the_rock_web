@@ -103,12 +103,6 @@ function UserTable({
       cell: (user) => <span dir="auto">{user.name}</span>,
     },
     {
-      key: "email",
-      header: t("fields.email"),
-      className: "text-ink-muted font-semibold",
-      cell: (user) => <span dir="ltr">{user.email}</span>,
-    },
-    {
       key: "phone",
       header: t("fields.phone"),
       className: "text-ink font-semibold",

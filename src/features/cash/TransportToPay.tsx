@@ -2,17 +2,114 @@ import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
-import { useToast } from "@/components/ui/Toast";
+import { ActionLink } from "@/components/ui/ActionLink";
+import { DataTable } from "@/components/ui/DataTable";
+import type { DataColumn } from "@/components/ui/DataTable";
 import { DateField } from "@/components/ui/DateField";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
+import { PanelError, TablePanel } from "@/components/ui/TablePanel";
 import { TextArea, TextField, TimeField } from "@/components/ui/TextField";
+import { useToast } from "@/components/ui/Toast";
+import { errorKind } from "@/lib/api/client";
+import type { Loaded } from "@/lib/api/client";
 import { combineDateAndTime, nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
-import { formatMoney } from "@/lib/format";
-import { amountLeftAfter, createPaymentSchema } from "./shipmentPayments";
-import type { PaymentValues } from "./shipmentPayments";
-import { addPayment } from "./shipmentsApi";
+import { formatDateTime, formatMoney } from "@/lib/format";
+import type { ShipmentRecord } from "@/lib/shipments";
+import { payTransport } from "./cashApi";
+import { amountLeftAfter, createPaymentSchema } from "./transportPayments";
+import type { PaymentValues } from "./transportPayments";
+
+type TransportToPayProps = {
+  shipments: Loaded<readonly ShipmentRecord[]>;
+  payHref: ((shipment: ShipmentRecord) => string) | undefined;
+};
+
+export function TransportToPay({ shipments, payHref }: TransportToPayProps) {
+  const t = useTranslations("cash.transport");
+  const errors = useTranslations("errors");
+  const locale = useLocale();
+  const money = (amount: number) => formatMoney(amount, locale);
+  const columns: DataColumn<ShipmentRecord>[] = [
+    {
+      key: "number",
+      header: t("columns.shipment"),
+      className: "text-ink font-bold",
+      cell: (shipment) => shipment.shipmentNumber,
+    },
+    {
+      key: "client",
+      header: t("columns.client"),
+      className: "text-ink font-semibold",
+      cell: (shipment) => <span dir="auto">{shipment.customerName}</span>,
+    },
+    {
+      key: "arrivedAt",
+      header: t("columns.arrivedAt"),
+      className: "text-ink-muted font-semibold",
+      cell: (shipment) => formatDateTime(shipment.arrivedAt, locale),
+    },
+    {
+      key: "total",
+      header: t("columns.total"),
+      align: "end",
+      className: "text-ink font-semibold",
+      cell: (shipment) => money(shipment.transportTotal),
+    },
+    {
+      key: "paid",
+      header: t("columns.paid"),
+      align: "end",
+      className: "text-ink font-semibold",
+      cell: (shipment) => money(shipment.paid),
+    },
+    {
+      key: "left",
+      header: t("columns.left"),
+      align: "end",
+      className: "text-ink font-bold",
+      cell: (shipment) => money(shipment.amountLeft),
+    },
+    ...(payHref === undefined
+      ? []
+      : [
+          {
+            key: "pay",
+            header: t("columns.action"),
+            align: "end" as const,
+            cell: (shipment: ShipmentRecord) => (
+              <ActionLink
+                href={payHref(shipment)}
+                icon="receipt"
+                variant="ghost"
+                ariaLabel={t("payLabel", { number: shipment.shipmentNumber })}
+              >
+                {t("pay")}
+              </ActionLink>
+            ),
+          },
+        ]),
+  ];
+
+  return (
+    <TablePanel title={t("title")}>
+      {shipments.ok ? (
+        <DataTable
+          columns={columns}
+          rows={shipments.data}
+          rowKey={(shipment) => shipment.id}
+          empty={t("empty")}
+        />
+      ) : (
+        <PanelError
+          message={errors(`${errorKind(shipments.status)}.description`)}
+          code={errors("status", { status: String(shipments.status) })}
+        />
+      )}
+    </TablePanel>
+  );
+}
 
 const paymentFields: readonly (keyof PaymentValues)[] = ["amount", "date", "time", "notes"];
 
@@ -20,20 +117,20 @@ function isPaymentField(value: string): value is keyof PaymentValues {
   return paymentFields.some((field) => field === value);
 }
 
-type PaymentFormProps = {
-  shipmentId: string;
-  amountLeft: number;
+type PayTransportFormProps = {
+  shipment: ShipmentRecord;
   onSaved: () => void;
   onCancel: () => void;
 };
 
-export function PaymentForm({ shipmentId, amountLeft, onSaved, onCancel }: PaymentFormProps) {
-  const t = useTranslations("shipments.paymentForm");
+export function PayTransportForm({ shipment, onSaved, onCancel }: PayTransportFormProps) {
+  const t = useTranslations("cash.transport.form");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
   const locale = useLocale();
   const saveFailure = useSaveFailure();
+  const amountLeft = shipment.amountLeft;
 
   const schema = useMemo(
     () =>
@@ -79,7 +176,7 @@ export function PaymentForm({ shipmentId, amountLeft, onSaved, onCancel }: Payme
       return;
     }
 
-    const result = await addPayment(shipmentId, values, paidAt);
+    const result = await payTransport(shipment.id, values, paidAt);
 
     if (result.ok) {
       toast(toasts("paymentAdded"));

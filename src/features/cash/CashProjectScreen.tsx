@@ -22,7 +22,13 @@ import { getProjects } from "@/lib/projectsApi";
 import { CASH_HREF, cashProjectHref } from "@/lib/routes";
 import { getSupplierChoices } from "@/lib/suppliersApi";
 import { cashBoxes, transactionTypes } from "./cash";
-import { getBalances, getCategories, getTransaction, getTransactionPage } from "./cashApi";
+import {
+  getBalances,
+  getCategories,
+  getTransaction,
+  getTransactionPage,
+  getTransportToPay,
+} from "./cashApi";
 import { CashDrawers } from "./CashDrawers";
 import type { CashChoices } from "./CashForm";
 import {
@@ -35,9 +41,15 @@ import {
 import type { CashDrawer } from "./cashQuery";
 import { useBalanceStats } from "./CashScreen";
 import { TransactionTable } from "./CashTables";
+import { TransportToPay } from "./TransportToPay";
 
 function openedId(drawer: CashDrawer | undefined): string | undefined {
-  return drawer === undefined || drawer.kind === "new" ? undefined : drawer.id;
+  return drawer === undefined ||
+    drawer.kind === "new" ||
+    drawer.kind === "fund" ||
+    drawer.kind === "payTransport"
+    ? undefined
+    : drawer.id;
 }
 
 export async function cashProjectLoader({ params, request }: LoaderFunctionArgs) {
@@ -45,14 +57,17 @@ export async function cashProjectLoader({ params, request }: LoaderFunctionArgs)
   const project = findProject(projects, params.project ?? "") ?? notFound();
   const query = cashQueryFromParams(new URL(request.url).searchParams);
   const opened = openedId(query.drawer);
-  const [balances, transactions, categories, suppliers, customer, transaction] = await Promise.all([
-    getBalances(project.id),
-    getTransactionPage(project.id, query, query.page),
-    getCategories(),
-    tryLoad(getSupplierChoices),
-    query.customer === "" ? undefined : tryLoad(() => getCustomer(query.customer)),
-    opened === undefined ? undefined : getTransaction(opened),
-  ]);
+  const [balances, transactions, categories, suppliers, customer, transaction, transportToPay] =
+    await Promise.all([
+      getBalances(project.id),
+      getTransactionPage(project.id, query, query.page),
+      getCategories(),
+      tryLoad(getSupplierChoices),
+      query.customer === "" ? undefined : tryLoad(() => getCustomer(query.customer)),
+      opened === undefined ? undefined : getTransaction(opened),
+      tryLoad(() => getTransportToPay(project.id)),
+    ]);
+  const drawer = query.drawer;
 
   return {
     project,
@@ -67,6 +82,11 @@ export async function cashProjectLoader({ params, request }: LoaderFunctionArgs)
     customerName: customer?.ok === true ? customer.data?.name : undefined,
     transaction:
       transaction !== undefined && transaction.project === project.id ? transaction : undefined,
+    transportToPay,
+    paying:
+      drawer?.kind === "payTransport" && transportToPay.ok
+        ? transportToPay.data.find((shipment) => shipment.id === drawer.id)
+        : undefined,
   };
 }
 
@@ -89,7 +109,9 @@ function useFilterGroups({ categories, suppliers }: CashChoices): FilterMenuGrou
     {
       key: "category",
       label: t("fields.category"),
-      options: categories.map((category) => ({ value: category.value, label: category.label })),
+      options: categories
+        .filter((category) => !category.custom)
+        .map((category) => ({ value: category.value, label: category.label })),
     },
     ...(suppliers === undefined
       ? []
@@ -114,6 +136,8 @@ export function CashProjectScreen() {
     choices,
     customerName,
     transaction,
+    transportToPay,
+    paying,
   } = useLoaderData<typeof cashProjectLoader>();
   const t = useTranslations("cash");
   const common = useTranslations("common");
@@ -158,6 +182,10 @@ export function CashProjectScreen() {
             >
               <Icon name="minus" />
               {t("recordExpense")}
+            </ButtonLink>
+            <ButtonLink href={hrefOf({ drawer: { kind: "fund" } })} variant="secondary">
+              <Icon name="arrow-right" />
+              {t("fundDaily")}
             </ButtonLink>
           </>
         ) : null
@@ -217,11 +245,21 @@ export function CashProjectScreen() {
         ) : null}
       </TablePanel>
 
+      <TransportToPay
+        shipments={transportToPay}
+        payHref={
+          can("cash", "add")
+            ? (shipment) => hrefOf({ drawer: { kind: "payTransport", id: shipment.id } })
+            : undefined
+        }
+      />
+
       <CashDrawers
         project={project}
         hrefOf={(drawer) => hrefOf({ drawer })}
         query={query}
         transaction={transaction}
+        paying={paying}
         choices={choices}
         close={close}
       />

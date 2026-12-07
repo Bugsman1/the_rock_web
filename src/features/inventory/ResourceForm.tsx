@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "use-intl";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { useToast } from "@/components/ui/Toast";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
@@ -10,7 +11,7 @@ import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import type { Project } from "@/lib/projects";
 import { kindNamed } from "@/lib/resourceKinds";
-import { chargesInitialPrice, createResourceSchema } from "./resources";
+import { buysInitialQuantity, chargesInitialPrice, createResourceSchema } from "./resources";
 import type { SupplierChoice } from "@/lib/suppliersApi";
 import type { ResourceValues } from "./resources";
 import { createResource } from "./resourcesApi";
@@ -47,6 +48,7 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
         required: common("validation.required"),
         quantityInvalid: t("errors.quantityInvalid"),
         priceInvalid: t("errors.priceInvalid"),
+        priceAboveZero: t("errors.priceAboveZero"),
       }),
     [t, common],
   );
@@ -60,6 +62,7 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
       initialQuantity: Number.NaN,
       supplier: "",
       initialPrice: Number.NaN,
+      paidFromCash: false,
     },
   });
 
@@ -135,17 +138,26 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
         />
       )}
 
-      {chargesInitialPrice({ supplier, initialQuantity }) ? (
+      {chargesInitialPrice({ supplier, initialQuantity }) ||
+      buysInitialQuantity({ supplier, initialQuantity }) ? (
         <TextField
           id="resource-initial-price"
           type="number"
           min={0}
           step="any"
           inputMode="decimal"
-          label={t("fields.initialPrice")}
-          required
+          label={supplier === "" ? t("fields.purchasePrice") : t("fields.initialPrice")}
+          required={supplier !== ""}
           error={errors.initialPrice?.message}
           {...register("initialPrice", { valueAsNumber: true })}
+        />
+      ) : null}
+
+      {buysInitialQuantity({ supplier, initialQuantity }) ? (
+        <Checkbox
+          id="resource-initial-paid-from-cash"
+          label={t("form.paidFromCash")}
+          {...register("paidFromCash")}
         />
       ) : null}
 

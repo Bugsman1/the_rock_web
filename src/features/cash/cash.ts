@@ -1,11 +1,13 @@
 import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
+import type { paths } from "@/lib/api/schema";
 import { requiredIsoDate, requiredTime } from "@/lib/datetime";
 import { fromDecimal, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import type { CashBox, CashTransaction, TransactionType } from "@/lib/cashTransactions";
 
 const DESCRIPTION_MAX_LENGTH = 255;
+const CANCEL_REASON_MAX_LENGTH = 255;
 const CATEGORY_NAME_MAX_LENGTH = 100;
 
 export const transactionTypes = ["income", "expense"] as const satisfies readonly TransactionType[];
@@ -14,19 +16,18 @@ export function isTransactionType(value: string): value is TransactionType {
   return transactionTypes.some((type) => type === value);
 }
 
-export const cashBoxes = ["project", "refiners"] as const satisfies readonly CashBox[];
+export const cashBoxes = ["project", "refiners", "daily"] as const satisfies readonly CashBox[];
 
 export function isCashBox(value: string): value is CashBox {
   return cashBoxes.some((box) => box === value);
 }
 
-type Category = ApiSchema<"CategoryEnum">;
-
 export type CashCategory = {
-  value: Category;
+  value: string;
   label: string;
   type: TransactionType;
   automatic: boolean;
+  custom: boolean;
 };
 
 export type ProjectBalance = {
@@ -37,28 +38,48 @@ export type ProjectBalance = {
   expense: number;
   ownerBalance: number;
   refinersBalance: number;
+  dailyBalance: number;
 };
 
 export function isEditable(transaction: CashTransaction): boolean {
-  return transaction.manual && transaction.status === "pending";
+  return transaction.manual && transaction.cashBox !== "daily" && transaction.status === "pending";
 }
 
-export function categoryFromApi(category: ApiSchema<"CashCategory">): CashCategory[] {
-  const value = categoryValueOf(category.value);
-
-  return value === undefined
-    ? []
-    : [
-        {
-          value,
-          label: category.label,
-          type: category.transaction_type,
-          automatic: category.is_automatic,
-        },
-      ];
+export function isCancellable(transaction: CashTransaction): boolean {
+  return (
+    transaction.manual && (transaction.status === "pending" || transaction.status === "approved")
+  );
 }
 
-const categoryValues: readonly Category[] = [
+export function createCancelSchema() {
+  return z.object({ reason: z.string().trim().max(CANCEL_REASON_MAX_LENGTH) });
+}
+
+export type CancelValues = z.infer<ReturnType<typeof createCancelSchema>>;
+
+export function cancelErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof CancelValues> {
+  return errors.reason === undefined ? {} : { reason: errors.reason };
+}
+
+export function categoryFromApi(category: ApiSchema<"CashCategory">): CashCategory {
+  return {
+    value: category.value,
+    label: category.label,
+    type: category.transaction_type,
+    automatic: category.is_automatic,
+    custom: category.is_custom,
+  };
+}
+
+export const OTHER_EXPENSE = "other_expense";
+
+type TransactionQuery = NonNullable<
+  paths["/api/v1/cash-transactions/"]["get"]["parameters"]["query"]
+>;
+
+export type FilterCategory = NonNullable<TransactionQuery["category__in"]>[number];
+
+const filterCategories = [
   "grinding_income",
   "refining_income",
   "transport_income",
@@ -67,6 +88,8 @@ const categoryValues: readonly Category[] = [
   "customer_debt_payment",
   "settlement_return",
   "refiners_earnings",
+  "transport_refund",
+  "shipment_debt_return",
   "other_income",
   "grinding_expense",
   "refining_expense",
@@ -80,17 +103,21 @@ const categoryValues: readonly Category[] = [
   "supplier_payment",
   "employee_withdrawal",
   "refiners_pay",
+  "shipment_debt",
+  "daily_cash_funding",
   "daily_expenses",
   "water",
   "machinery_equipment",
   "small_vehicles",
   "trucks",
   "other_expense",
-];
+] as const satisfies readonly FilterCategory[];
 
-export const OTHER_EXPENSE = "other_expense";
+export function isFilterCategory(value: string): value is FilterCategory {
+  return filterCategories.some((category) => category === value);
+}
 
-const offeredExpenses: readonly Category[] = [
+const builtinExpenses: readonly string[] = [
   "fuel",
   "daily_expenses",
   "maintenance",
@@ -101,7 +128,6 @@ const offeredExpenses: readonly Category[] = [
   "machinery_equipment",
   "small_vehicles",
   "trucks",
-  OTHER_EXPENSE,
 ];
 
 export function formCategories(
@@ -109,14 +135,16 @@ export function formCategories(
   type: TransactionType,
 ): readonly CashCategory[] {
   const manual = categories.filter((category) => category.type === type && !category.automatic);
+  const picked = (values: readonly string[]) =>
+    values.flatMap((value) => manual.find((category) => category.value === value) ?? []);
 
   return type === "income"
     ? manual
-    : offeredExpenses.flatMap((value) => manual.find((category) => category.value === value) ?? []);
-}
-
-export function categoryValueOf(value: string): Category | undefined {
-  return categoryValues.find((category) => category === value);
+    : [
+        ...picked(builtinExpenses),
+        ...manual.filter((category) => category.custom),
+        ...picked([OTHER_EXPENSE]),
+      ];
 }
 
 export function balanceFromApi(balance: ApiSchema<"ProjectCashBalance">): ProjectBalance {
@@ -128,6 +156,7 @@ export function balanceFromApi(balance: ApiSchema<"ProjectCashBalance">): Projec
     expense: fromDecimal(balance.expense),
     ownerBalance: fromDecimal(balance.owner_balance),
     refinersBalance: fromDecimal(balance.refiners_balance),
+    dailyBalance: fromDecimal(balance.daily_balance),
   };
 }
 
@@ -180,21 +209,17 @@ export function transactionToApi(
   values: TransactionValues,
   at: IsoTimestamp,
 ) {
-  const category = categoryValueOf(values.category);
-
-  return category === undefined
-    ? undefined
-    : {
-        project: Number(project),
-        transaction_type: type,
-        category,
-        category_name: category === OTHER_EXPENSE ? values.categoryName.trim() : "",
-        amount: toMoneyDecimal(values.amount),
-        transaction_date: at,
-        description: values.description.trim(),
-        customer: values.customer === "" ? null : Number(values.customer),
-        supplier: values.supplier === "" ? null : Number(values.supplier),
-      };
+  return {
+    project: Number(project),
+    transaction_type: type,
+    category: values.category,
+    category_name: values.category === OTHER_EXPENSE ? values.categoryName.trim() : "",
+    amount: toMoneyDecimal(values.amount),
+    transaction_date: at,
+    description: values.description.trim(),
+    customer: values.customer === "" ? null : Number(values.customer),
+    supplier: values.supplier === "" ? null : Number(values.supplier),
+  };
 }
 
 export function transactionErrorsFromApi(

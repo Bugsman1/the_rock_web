@@ -112,6 +112,10 @@ describe("operationFromApi", () => {
     mercury_additions: [],
     total_mercury_quantity: "0.000",
     notes: "",
+    is_cancelled: false,
+    cancelled_at: null,
+    cancelled_by_name: "",
+    cancellation_reason: "",
     created_at: "2026-10-08T06:00:00Z",
     updated_at: "2026-10-08T06:00:00Z",
   };

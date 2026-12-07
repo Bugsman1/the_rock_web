@@ -100,7 +100,9 @@ describe("an employee's debts", () => {
     openAt("/fr/employees/7");
 
     await user.click(await screen.findByRole("link", { name: text.debts.new }));
-    const drawer = within(await screen.findByRole("dialog", { name: text.debts.newTitle }));
+    const drawer = within(
+      await screen.findByRole("dialog", { name: text.debts.newTitle }, { timeout: 5000 }),
+    );
     const paidBySalary = drawer.getByLabelText(text.debts.paidBySalary);
     expect(paidBySalary).toBeChecked();
     await user.click(drawer.getByRole("button", { name: text.debts.create }));

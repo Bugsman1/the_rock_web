@@ -42,7 +42,7 @@ describe("auditEntryFromApi", () => {
       objectId: "2",
       projectName: "Zouérat 1",
       userName: "Aicha",
-      userEmail: "aicha@mills.mr",
+      userPhone: "+22222411830",
       fields: [
         { field: "current_quantity", label: "Quantité actuelle", before: "8.500", after: "7.000" },
         { field: "notes", label: "notes", before: "", after: "Vérifié" },
@@ -66,8 +66,8 @@ describe("auditEntryFromApi", () => {
     ]);
   });
 
-  it("falls back to the user's email when the user has no name", () => {
-    expect(auditEntryFromApi({ ...apiUpdate, user_name: "" }).userName).toBe("aicha@mills.mr");
+  it("falls back to the user's phone when the user has no name", () => {
+    expect(auditEntryFromApi({ ...apiUpdate, user_name: "" }).userName).toBe("+22222411830");
   });
 });
 
@@ -78,8 +78,14 @@ describe("choices", () => {
       label: "Fournisseur",
     });
     expect(
-      auditUserFromApi({ id: 3, email: "sidi@mills.mr", full_name: "", phone: "", role: null }),
-    ).toEqual({ value: "3", label: "sidi@mills.mr" });
+      auditUserFromApi({
+        id: 3,
+        full_name: "",
+        phone: "+22231003680",
+        role: null,
+        must_change_password: false,
+      }),
+    ).toEqual({ value: "3", label: "+22231003680" });
   });
 });
 

@@ -29,7 +29,7 @@ export type AuditEntry = {
   objectId: string;
   projectName: string;
   userName: string;
-  userEmail: string;
+  userPhone: string;
   fields: readonly AuditField[];
 };
 
@@ -98,7 +98,7 @@ function fieldsOf(entry: ApiSchema<"AuditLog">): readonly AuditField[] {
 }
 
 export function auditEntryFromApi(entry: ApiSchema<"AuditLog">): AuditEntry {
-  const userEmail = textOrEmpty(entry.user_email);
+  const userPhone = textOrEmpty(entry.user_phone);
 
   return {
     id: String(entry.id),
@@ -107,8 +107,8 @@ export function auditEntryFromApi(entry: ApiSchema<"AuditLog">): AuditEntry {
     modelName: entry.model_name,
     objectId: entry.object_id,
     projectName: textOrEmpty(entry.project_name),
-    userName: displayName({ full_name: textOrEmpty(entry.user_name), email: userEmail }),
-    userEmail,
+    userName: displayName({ full_name: textOrEmpty(entry.user_name), phone: userPhone }),
+    userPhone,
     fields: fieldsOf(entry),
   };
 }
@@ -120,7 +120,7 @@ export function auditedModelFromApi(model: ApiSchema<"AuditedModel">): AuditChoi
 export function auditUserFromApi(user: ApiSchema<"User">): AuditChoice {
   return {
     value: String(user.id),
-    label: displayName({ full_name: textOrEmpty(user.full_name), email: user.email }),
+    label: displayName({ full_name: textOrEmpty(user.full_name), phone: user.phone }),
   };
 }
 

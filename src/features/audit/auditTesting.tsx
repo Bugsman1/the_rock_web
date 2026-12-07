@@ -29,7 +29,7 @@ export const apiUpdate: ApiSchema<"AuditLog"> = {
   project_name: "Zouérat 1",
   user: 4,
   user_name: "Aicha",
-  user_email: "aicha@mills.mr",
+  user_phone: "+22222411830",
   old_values: { current_quantity: "8.500", notes: "" },
   new_values: { current_quantity: "7.000", notes: "Vérifié" },
   changes: [
@@ -67,7 +67,9 @@ export const apiModels = [
   { model: "Resource", model_name: "Ressource" },
 ];
 
-export const apiUsers = [{ id: 4, email: "aicha@mills.mr", full_name: "Aicha", phone: "" }];
+export const apiUsers = [
+  { id: 4, full_name: "Aicha", phone: "+22222411830", must_change_password: false },
+];
 
 export const apiProjects = [{ id: 3, name: "Zouérat 1", site: "zouerat", is_active: true }];
 

@@ -5,6 +5,8 @@ import {
   isBalanceStatus,
   supplierErrorsFromApi,
   supplierFromApi,
+  supplierSummaryFromApi,
+  suppliersOf,
   supplierToApi,
 } from "./suppliers";
 
@@ -113,6 +115,40 @@ describe("supplierErrorsFromApi", () => {
     expect(supplierErrorsFromApi({ name: "Existe déjà.", phone: "Invalide." })).toEqual({
       name: "Existe déjà.",
       phone: "Invalide.",
+    });
+  });
+});
+
+describe("suppliersOf", () => {
+  const summary = supplierSummaryFromApi([
+    {
+      project: 3,
+      project_name: "Zouérat 1",
+      supplier_count: 4,
+      paid_amount: "1000.00",
+      delivered_amount: "1300.00",
+      owed_amount: "500.00",
+      advance_amount: "200.00",
+    },
+  ]);
+
+  it("reads a project's suppliers figures from the backend's summary", () => {
+    expect(suppliersOf(summary, "3")).toMatchObject({
+      suppliers: 4,
+      paid: 1000,
+      delivered: 1300,
+      owed: 500,
+      advance: 200,
+    });
+  });
+
+  it("gives zeros to a project the summary does not list", () => {
+    expect(suppliersOf(summary, "4")).toEqual({
+      suppliers: 0,
+      paid: 0,
+      delivered: 0,
+      owed: 0,
+      advance: 0,
     });
   });
 });

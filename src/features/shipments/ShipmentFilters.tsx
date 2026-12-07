@@ -2,6 +2,7 @@ import { useTranslations } from "use-intl";
 import { useCustomerSearch } from "@/components/customers/useCustomerSearch";
 import { FilterMenu } from "@/components/ui/FilterMenu";
 import type { FilterData } from "@/components/ui/FilterMenu";
+import { useCan } from "@/lib/accessContext";
 import type { ShipmentStatusKey } from "@/lib/shipments";
 import { transportMethodKeys } from "./shipments";
 
@@ -23,6 +24,7 @@ export function ShipmentFilterMenu({
   const form = useTranslations("shipments.form");
   const project = useTranslations("shipments.project");
   const clients = useCustomerSearch(clientName);
+  const canSeePayments = useCan()("cash", "view");
 
   return (
     <FilterMenu
@@ -36,14 +38,18 @@ export function ShipmentFilterMenu({
           label: filters("status"),
           options: statuses.map((status) => ({ value: status, label: stages(status) })),
         },
-        {
-          key: "payment",
-          label: filters("payment"),
-          options: [
-            { value: "unpaid", label: payment("incomplete") },
-            { value: "paid", label: payment("complete") },
-          ],
-        },
+        ...(canSeePayments
+          ? [
+              {
+                key: "payment",
+                label: filters("payment"),
+                options: [
+                  { value: "unpaid", label: payment("incomplete") },
+                  { value: "paid", label: payment("complete") },
+                ],
+              },
+            ]
+          : []),
         {
           key: "transport",
           label: form("transportMethod"),

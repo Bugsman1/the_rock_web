@@ -5,6 +5,7 @@ import {
   ACCOUNTING_HREF,
   AUDIT_LOG_HREF,
   CASH_HREF,
+  DAILY_CASH_HREF,
   CUSTOMERS_HREF,
   DASHBOARD_HREF,
   EMPLOYEES_HREF,
@@ -22,6 +23,7 @@ type NavItemKey =
   | "shipments"
   | "milling"
   | "refining"
+  | "dailyCash"
   | "customers"
   | "settlement"
   | "accounting"
@@ -57,6 +59,7 @@ const navGroups: readonly NavGroup[] = [
       { key: "shipments", href: SHIPMENTS_HREF, icon: "truck-delivery" },
       { key: "milling", href: MILLING_HREF, icon: "mill" },
       { key: "refining", href: REFINING_HREF, icon: "flame" },
+      { key: "dailyCash", href: DAILY_CASH_HREF, icon: "banknotes" },
     ],
   },
   {
@@ -73,7 +76,7 @@ const navGroups: readonly NavGroup[] = [
     items: [
       { key: "employees", href: EMPLOYEES_HREF, icon: "id-badge" },
       { key: "inventory", href: INVENTORY_HREF, icon: "packages" },
-      { key: "suppliers", href: SUPPLIERS_HREF, icon: "warehouse" },
+      { key: "suppliers", href: SUPPLIERS_HREF, icon: "supplier" },
     ],
   },
   {

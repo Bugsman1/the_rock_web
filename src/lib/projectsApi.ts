@@ -6,11 +6,22 @@ import {
   grinderFromApi,
   grinderToApi,
   isRecordId,
+  newGrinderNumbers,
+  newGrindersErrorsFromApi,
+  newGrindersToApi,
   projectErrorsFromApi,
   projectFromApi,
   projectToApi,
+  refusedGrinderNumbers,
 } from "./projects";
-import type { Grinder, GrinderValues, Project, ProjectId, ProjectValues } from "./projects";
+import type {
+  Grinder,
+  GrinderValues,
+  NewGrindersValues,
+  Project,
+  ProjectId,
+  ProjectValues,
+} from "./projects";
 
 export async function getProjects(signal?: AbortSignal): Promise<readonly Project[]> {
   const result = await apiClient.GET("/api/v1/projects/", {
@@ -99,26 +110,45 @@ async function numberTakenError(
   return taken ? { ok: false, fieldErrors: { number: numberTaken }, failed: false } : undefined;
 }
 
-export async function createGrinder(
+type SaveNewGrindersResult = SaveResult<keyof NewGrindersValues>;
+
+function numbersTakenResult(
+  numbers: readonly number[],
+  numbersTaken: (numbers: readonly number[]) => string,
+): SaveNewGrindersResult | undefined {
+  return numbers.length === 0
+    ? undefined
+    : { ok: false, fieldErrors: { from: numbersTaken(numbers) }, failed: false };
+}
+
+export async function createGrinders(
   project: ProjectId,
-  values: GrinderValues,
-  numberTaken: string,
-): Promise<SaveGrinderResult> {
+  values: NewGrindersValues,
+  numbersTaken: (numbers: readonly number[]) => string,
+): Promise<SaveNewGrindersResult> {
   if (!isRecordId(project)) {
     return saveFailed;
   }
 
-  const taken = await numberTakenError(project, values, numberTaken);
+  const existing = new Set((await getGrinders(project)).map((grinder) => grinder.number));
+  const taken = numbersTakenResult(
+    newGrinderNumbers(values).filter((number) => existing.has(number)),
+    numbersTaken,
+  );
 
   if (taken !== undefined) {
     return taken;
   }
 
-  const { response, error } = await apiClient.POST("/api/v1/grinders/", {
-    body: grinderToApi(values, project),
+  const { response, error } = await apiClient.POST("/api/v1/grinders/bulk/", {
+    body: newGrindersToApi(values, project),
   });
+  const refused =
+    response.status === 400
+      ? numbersTakenResult(refusedGrinderNumbers(error, values), numbersTaken)
+      : undefined;
 
-  return saveOutcome(response, error, grinderErrorsFromApi);
+  return refused ?? saveOutcome(response, error, newGrindersErrorsFromApi);
 }
 
 export async function updateGrinder(

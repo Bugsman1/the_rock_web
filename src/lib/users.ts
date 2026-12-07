@@ -14,7 +14,6 @@ export type Role = {
 export type User = {
   id: string;
   name: string;
-  email: string;
   phone: string;
   role: Role | undefined;
   project: ProjectId | undefined;
@@ -48,9 +47,8 @@ export function roleFromApi(role: ApiSchema<"Role">): Role {
 export function userFromApi(user: ApiSchema<"User">, roles: readonly Role[]): User {
   return {
     id: String(user.id),
-    name: displayName({ full_name: user.full_name ?? "", email: user.email }),
-    email: user.email,
-    phone: formatPhone(user.phone ?? ""),
+    name: displayName({ full_name: user.full_name ?? "", phone: formatPhone(user.phone) }),
+    phone: formatPhone(user.phone),
     role: roles.find((role) => role.id === String(user.role)),
     project: user.project === null || user.project === undefined ? undefined : String(user.project),
   };

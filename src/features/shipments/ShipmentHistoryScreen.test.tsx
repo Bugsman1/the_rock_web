@@ -5,6 +5,9 @@ import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { IntlProvider } from "use-intl";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { noAccess, rightsFromApi } from "@/lib/access";
+import type { Access } from "@/lib/access";
+import { AccessContext } from "@/lib/accessContext";
 import { listQueryFromParams } from "@/lib/filters";
 import messages from "@/messages/fr.json";
 import type { ShipmentRecord } from "@/lib/shipments";
@@ -52,7 +55,12 @@ const records = [
   record("SH-1012", "Ahmed", "2026-09-08T09:30:00Z"),
 ];
 
-type Options = { query?: string; total?: number; clientName?: string };
+const cashier: Access = {
+  ...noAccess,
+  rights: rightsFromApi([{ module: "cash", can_view: true }]),
+};
+
+type Options = { query?: string; total?: number; clientName?: string; access?: Access };
 
 function renderHistory(shown: readonly ShipmentRecord[] = records, options: Options = {}) {
   const list = listQueryFromParams(
@@ -84,7 +92,9 @@ function renderHistory(shown: readonly ShipmentRecord[] = records, options: Opti
 
   render(
     <IntlProvider locale="fr" messages={messages} timeZone="Africa/Nouakchott">
-      <RouterProvider router={router} />
+      <AccessContext value={options.access ?? cashier}>
+        <RouterProvider router={router} />
+      </AccessContext>
     </IntlProvider>,
   );
 
@@ -276,6 +286,22 @@ describe("ShipmentHistory", () => {
     expect(paid).toHaveTextContent(messages.shipments.payment.complete);
     expect(unpaid).not.toHaveTextContent(messages.shipments.debt.badge);
     expect(unpaid).toHaveTextContent(messages.shipments.payment.incomplete);
+  });
+
+  it("shows the debt but no payment status nor payment filter to a role without the Caisse", async () => {
+    const { user } = renderHistory(
+      [{ ...record("SH-2", "Sidi", "2026-09-09T09:30:00Z"), fullyPaid: true, debt: 300 }],
+      { access: noAccess },
+    );
+
+    const [header, row] = screen.getAllByRole("row");
+    expect(header).toHaveTextContent(messages.shipments.debt.badge);
+    expect(header).not.toHaveTextContent(messages.shipments.payment.column);
+    expect(row).toHaveTextContent(messages.shipments.debt.badge);
+    expect(row).not.toHaveTextContent(messages.shipments.payment.complete);
+
+    await openFilters(user);
+    expect(screen.queryByRole("button", { name: messages.shipments.filters.payment })).toBeNull();
   });
 
   it("opens a shipment from its row, saying it came from the history", () => {

@@ -50,7 +50,7 @@ describe("SupplierScreen", () => {
       money(-300),
       "—",
       "Aicha",
-      `${text.edit}${text.delete}`,
+      `${text.account.invoice}${text.edit}${text.delete}`,
     ]);
   });
 
@@ -303,7 +303,8 @@ describe("SupplierScreen", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: new RegExp(text.edit) })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(cellsOf(screen.getAllByRole("row")[1])).toHaveLength(7);
+    expect(cellsOf(screen.getAllByRole("row")[1]).at(-1)).toBe("");
+    expect(cellsOf(screen.getAllByRole("row")[2]).at(-1)).toBe(text.account.invoice);
   });
 
   it("answers not found for an unknown supplier", async () => {

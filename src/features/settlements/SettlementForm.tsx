@@ -11,6 +11,7 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import type { SaveResult } from "@/lib/api/client";
 import { formatCount, formatDate } from "@/lib/format";
+import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { createNewSettlementSchema } from "./settlements";
 import type { NewSettlementValues } from "./settlements";
@@ -79,7 +80,7 @@ function ShipmentChoice({ shipments, selected, onChange, error }: ShipmentChoice
               header: t("shipmentColumns.bags"),
               align: "end",
               className: "text-ink font-bold",
-              cell: (shipment: ShipmentRecord) => formatCount(shipment.bagCount, locale),
+              cell: (shipment: ShipmentRecord) => formatCount(bagsToGrind(shipment), locale),
             },
           ]}
           rows={shipments}

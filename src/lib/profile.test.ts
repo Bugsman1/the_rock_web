@@ -3,7 +3,6 @@ import { displayName, profileFromApi } from "./profile";
 
 const me: Parameters<typeof profileFromApi>[0] = {
   id: 4,
-  email: "aicha@mills.mr",
   full_name: "Aicha Mint Mohamed",
   phone: "+222 22 41 18 30",
   is_superuser: false,
@@ -12,13 +11,13 @@ const me: Parameters<typeof profileFromApi>[0] = {
 
 describe("displayName", () => {
   it("shows the full name", () => {
-    expect(displayName({ full_name: "  Sidi Mohamed ", email: "sidi@mills.mr" })).toBe(
+    expect(displayName({ full_name: "  Sidi Mohamed ", phone: "+22231003680" })).toBe(
       "Sidi Mohamed",
     );
   });
 
-  it("falls back to the email when no name is set", () => {
-    expect(displayName({ full_name: " ", email: "sidi@mills.mr" })).toBe("sidi@mills.mr");
+  it("falls back to the phone when no name is set", () => {
+    expect(displayName({ full_name: " ", phone: "+22231003680" })).toBe("+22231003680");
   });
 });
 
@@ -26,7 +25,6 @@ describe("profileFromApi", () => {
   it("turns the signed-in user into a profile", () => {
     expect(profileFromApi(me)).toEqual({
       name: "Aicha Mint Mohamed",
-      email: "aicha@mills.mr",
       phone: "+222 22 41 18 30",
       roleName: "supervisor",
     });

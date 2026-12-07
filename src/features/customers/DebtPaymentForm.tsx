@@ -2,53 +2,54 @@ import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
-import { onlyProjectId, ProjectSelect } from "@/components/projects/ProjectSelect";
 import { FieldError } from "@/components/ui/FieldError";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { formatMoney } from "@/lib/format";
-import type { Project } from "@/lib/projects";
 import { createPaymentSchema } from "./debts";
-import type { CustomerDebt, PaymentValues } from "./debts";
+import type { DebtBalance, PaymentValues } from "./debts";
 import { payDebt } from "./debtsApi";
 import { amountInputProps, DebtFormEnd, RecordedNow, useDebtSave } from "./DebtForms";
 import type { FormDoneProps } from "./DebtForms";
 
 type PaymentFormProps = FormDoneProps & {
-  debt: CustomerDebt;
+  customerId: string;
+  balance: DebtBalance;
   payOff: boolean;
-  projects: readonly Project[];
 };
 
-export function DebtPaymentForm({ debt, payOff, projects, onSaved, onCancel }: PaymentFormProps) {
+export function DebtPaymentForm({
+  customerId,
+  balance,
+  payOff,
+  onSaved,
+  onCancel,
+}: PaymentFormProps) {
   const t = useTranslations("customers.debts.form");
-  const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const locale = useLocale();
-  const remaining = formatMoney(debt.remaining, locale);
+  const remaining = formatMoney(balance.remaining, locale);
   const schema = useMemo(
     () =>
       createPaymentSchema(
         {
-          required: common("validation.required"),
           amountInvalid: t("amountInvalid"),
           amountTooHigh: t("amountTooHigh", { amount: remaining }),
         },
-        debt.remaining,
+        balance.remaining,
       ),
-    [t, common, remaining, debt.remaining],
+    [t, remaining, balance.remaining],
   );
   const { register, handleSubmit, formState, setError } = useForm<PaymentValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
-      project: onlyProjectId(projects),
-      amount: payOff ? debt.remaining : Number.NaN,
+      amount: payOff ? balance.remaining : Number.NaN,
       notes: "",
     },
   });
   const { saveFailure, save } = useDebtSave<keyof PaymentValues>({
-    fields: ["project", "amount", "notes"],
+    fields: ["amount", "notes"],
     savedMessage: toasts(payOff ? "customerDebtPaidOff" : "customerDebtDecreased"),
     onSaved,
     showFieldError: (field, message) => setError(field, { message }),
@@ -58,16 +59,12 @@ export function DebtPaymentForm({ debt, payOff, projects, onSaved, onCancel }: P
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => save((key) => payDebt(debt.id, values, key)))}
+      onSubmit={handleSubmit((values) =>
+        save((key) => payDebt(customerId, balance.project, values, key)),
+      )}
       className="flex flex-col gap-5"
     >
       <RecordedNow />
-      <ProjectSelect
-        id="payment-project"
-        projects={projects}
-        error={errors.project?.message}
-        {...register("project")}
-      />
       {payOff ? (
         <>
           <ReadOnlyField label={t("amount")} value={remaining} emphasis />

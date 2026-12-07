@@ -71,9 +71,8 @@
       "welcomeTitle": "مرحبًا بعودتك",
       "welcomeBody": "سجّل دخولك لمتابعة عملك والوصول إلى لوحة التحكم الخاصة بك.",
       "copyright": "© {year} {company}",
-      "email": {
-        "label": "البريد الإلكتروني",
-        "placeholder": "name@example.com"
+      "phone": {
+        "label": "رقم الهاتف"
       },
       "password": {
         "label": "كلمة المرور",
@@ -84,14 +83,40 @@
       "submit": "تسجيل الدخول",
       "submitting": "جارٍ تسجيل الدخول",
       "errors": {
-        "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+        "invalidCredentials": "رقم الهاتف أو كلمة المرور غير صحيحة",
         "unavailable": "تعذر الاتصال بالخادم حاليًا، حاول مرة أخرى لاحقًا",
         "noAccess": "هذا الحساب ليس له دور مسموح به، يرجى التواصل مع المدير",
-        "emailRequired": "البريد الإلكتروني مطلوب",
-        "emailInvalid": "صيغة البريد الإلكتروني غير صحيحة",
-        "passwordRequired": "كلمة المرور مطلوبة"
+        "passwordRequired": "كلمة المرور مطلوبة",
+        "phoneRequired": "رقم الهاتف مطلوب",
+        "phoneInvalid": "رقم الهاتف غير صحيح",
+        "codeNotSent": "تعذر إرسال الرمز عبر واتساب، حاول مرة أخرى لاحقًا",
+        "tooManyCodes": "طُلبت رموز كثيرة، حاول مرة أخرى لاحقًا",
+        "stepExpired": "انتهت صلاحية هذه الخطوة، سجّل الدخول من جديد"
       },
       "contactAdmin": "إذا لم يكن لديك حساب، يرجى التواصل مع المشرف أو المدير."
+    },
+    "code": {
+      "title": "رمز التحقق",
+      "sentTo": "أُرسل رمز من 6 أرقام عبر واتساب إلى <phone></phone>",
+      "label": "الرمز",
+      "submit": "تأكيد",
+      "submitting": "جارٍ التحقق من الرمز",
+      "resend": "إعادة إرسال الرمز",
+      "resendIn": "إعادة الإرسال بعد {seconds} ث",
+      "back": "العودة إلى تسجيل الدخول",
+      "errors": {
+        "codeRequired": "الرمز مطلوب",
+        "codeInvalid": "الرمز يتكون من 6 أرقام"
+      }
+    },
+    "newPassword": {
+      "title": "اختر كلمة مرورك",
+      "label": "كلمة المرور الجديدة",
+      "confirmLabel": "تأكيد كلمة المرور",
+      "submit": "حفظ والدخول",
+      "errors": {
+        "confirmMismatch": "كلمتا المرور غير متطابقتين"
+      }
     }
   },
   "shell": {
@@ -105,6 +130,7 @@
       "shipments": "الشحنات",
       "milling": "الطحن",
       "refining": "التصفية",
+      "dailyCash": "الصندوق اليومي",
       "customers": "العملاء",
       "settlement": "التسوية النهائية",
       "accounting": "المحاسبة",
@@ -161,7 +187,7 @@
       "add": "إضافة دين",
       "empty": "لا توجد ديون لهذا العميل.",
       "columns": {
-        "description": "ملاحظة",
+        "project": "المشروع",
         "date": "التاريخ",
         "total": "الإجمالي",
         "paid": "المدفوع",
@@ -180,31 +206,29 @@
         "amount": "المبلغ",
         "note": "ملاحظة",
         "balance": "الرصيد",
-        "created": "تسجيل الدين",
-        "increase": "زيادة",
-        "payment": "دفعة"
+        "debt": "دين",
+        "payment": "دفعة",
+        "by": "بواسطة"
       },
       "actions": {
-        "increase": "زيادة",
+        "add": "إضافة دين",
         "decrease": "تسديد",
         "payOff": "تم الدفع بالكامل",
-        "label": "{action}: {debt}"
+        "label": "{action}: {project}"
       },
       "form": {
         "newTitle": "دين جديد",
-        "increaseTitle": "زيادة الدين",
+        "addTitle": "إضافة دين",
         "decreaseTitle": "تسديد الدين",
         "payOffTitle": "تسديد الدين بالكامل",
         "description": "ملاحظة",
         "amount": "المبلغ",
-        "reason": "السبب",
         "notes": "ملاحظات",
         "date": "التاريخ",
         "time": "الوقت",
         "amountInvalid": "أدخل مبلغًا أكبر من 0",
         "amountTooHigh": "لا يمكن أن يتجاوز المبلغ المتبقي ({amount})",
         "create": "إضافة الدين",
-        "increase": "حفظ الزيادة",
         "decrease": "حفظ الدفعة",
         "payOff": "تأكيد الدفع الكامل",
         "saving": "جارٍ الحفظ"
@@ -246,7 +270,6 @@
       "title": "الملف الشخصي",
       "description": "معلومات حسابك. لتعديلها، تواصل مع المدير.",
       "name": "الاسم",
-      "email": "البريد الإلكتروني",
       "phone": "الهاتف",
       "role": "الدور",
       "none": "—"
@@ -268,7 +291,7 @@
         "name": "اسم المشروع",
         "site": "المكان",
         "status": "الحالة",
-        "capital": "رأس المال"
+        "capital": " الرصيد الافتتاحي"
       },
       "form": {
         "newTitle": "مشروع جديد",
@@ -297,20 +320,27 @@
       "editLabel": "تعديل الآلة {number}",
       "fields": {
         "number": "رقم الآلة",
+        "from": "رقم أول آلة",
+        "count": "عدد الآلات",
         "status": "الحالة",
         "action": "إجراء"
       },
       "form": {
-        "newTitle": "آلة جديدة",
+        "newTitle": "آلات جديدة",
         "title": "تعديل الآلة",
-        "create": "إضافة الآلة",
+        "create": "{count, plural, one {إضافة الآلة} other {إضافة {count} آلات}}",
         "submit": "حفظ التعديلات",
         "saving": "جارٍ حفظ الآلة",
         "errors": {
           "numberInvalid": "أدخل رقمًا صحيحًا بين 1 و9999",
-          "numberTaken": "هذا الرقم مستخدم لآلة أخرى في هذا المشروع"
+          "numberTaken": "هذا الرقم مستخدم لآلة أخرى في هذا المشروع",
+          "countInvalid": "أدخل عددًا صحيحًا بين 1 و100",
+          "beyondMax": "رقم آخر آلة سيتجاوز 9999",
+          "numbersTaken": "أرقام مستخدمة في هذا المشروع: {numbers}"
         },
-        "nextFree": "أول رقم متاح: {number}"
+        "nextFree": "أول رقم متاح: {number}",
+        "added": "الآلات المضافة",
+        "range": "{count, plural, one {الآلة {from}} other {الآلات من {from} إلى {to}}}"
       }
     }
   },
@@ -327,12 +357,11 @@
     "editLabel": "تعديل {name}",
     "fields": {
       "name": "الاسم الكامل",
-      "email": "البريد الإلكتروني",
       "phone": "الهاتف",
       "role": "الدور",
       "project": "المشروع",
-      "password": "كلمة المرور",
-      "newPassword": "كلمة مرور جديدة",
+      "password": "كلمة المرور المؤقتة",
+      "newPassword": "كلمة مرور مؤقتة جديدة",
       "action": "إجراء"
     },
     "passwordKeep": "اتركها فارغة للإبقاء على كلمة المرور الحالية",
@@ -343,7 +372,6 @@
       "submit": "حفظ التعديلات",
       "saving": "جارٍ حفظ المستخدم",
       "errors": {
-        "emailInvalid": "صيغة البريد الإلكتروني غير صحيحة",
         "passwordShort": "يجب أن تتكون كلمة المرور من {min} أحرف على الأقل",
         "projectRequired": "اختر مشروع المشرف"
       }
@@ -394,6 +422,7 @@
         "locations": "المشاريع والآلات",
         "audit": "سجل التغييرات",
         "cash": "الصندوق",
+        "daily_cash": "الصندوق اليومي",
         "accounting": "المحاسبة"
       },
       "form": {
@@ -415,7 +444,7 @@
         "failed": "تعذر حذف الدور، حاول مرة أخرى بعد قليل"
       }
     },
-    "searchPlaceholder": "ابحث بالاسم أو البريد أو الهاتف..."
+    "searchPlaceholder": "ابحث بالاسم أو الهاتف..."
   },
   "shipments": {
     "title": "الشحنات",
@@ -436,7 +465,6 @@
         "amountInvalid": "أدخل مبلغًا صحيحًا، 0 أو أكثر",
         "passengerCountInvalid": "أدخل عددًا صحيحًا للركاب، 0 أو أكثر",
         "phoneTaken": "هذا الرقم مسجل للعميل {name}",
-        "paymentTooHigh": "لا يمكن أن تتجاوز إجمالي النقل",
         "totalBelowPaid": "لا يمكن أن يقل إجمالي النقل عن المبلغ المدفوع ({paid}).",
         "bagsBelowTest": "يجب أن يكون عدد الأكياس أكثر من أكياس التجربة ({testBags})",
         "passengerFareRequired": "أدخل سعر نقل الراكب، فالشحنة فيها ركاب"
@@ -456,8 +484,6 @@
       "passengersTransportCost": "تكلفة نقل الركاب",
       "transportTotal": "إجمالي تكلفة النقل",
       "sourcePlaceholder": "اكتب مصدر الشحنة",
-      "currentPayment": "الدفعة الحالية",
-      "remainingToPay": "المتبقي للدفع",
       "unloadingFare": "تكلفة حط الدبش للكيس",
       "unloadingTotal": "تكلفة حط الدبش",
       "saved": {
@@ -473,7 +499,6 @@
         "fileName": "facture-expedition-{id}-{language}.pdf",
         "debtFailed": "حُفظت الشحنة لكن تعذّر تسجيل الدين. أضفه من صفحة الشحنة."
       },
-      "paid": "المدفوع",
       "saveChanges": "حفظ التعديلات",
       "debt": "الدين",
       "debtNotes": "سبب الدين"
@@ -539,21 +564,11 @@
     },
     "detail": {
       "title": "الشحنة {number}",
-      "paymentsTitle": "الدفعات",
       "detailsTitle": "معلومات الشحنة",
       "columns": {
-        "number": "الدفعة",
-        "paidAt": "تاريخ الدفع",
         "amount": "المبلغ",
-        "notes": "ملاحظات",
         "incurredAt": "تاريخ الدين"
       },
-      "installment": "الدفعة {n}",
-      "noPayments": "لا توجد دفعات على هذه الشحنة بعد.",
-      "total": "إجمالي النقل",
-      "paid": "المدفوع",
-      "left": "الباقي",
-      "addPayment": "إضافة دفعة",
       "currentBags": "الأكياس الحالية",
       "testBags": "أكياس التجربة",
       "totalBags": "إجمالي الأكياس",
@@ -565,21 +580,6 @@
       "noDebt": "لا يوجد دين على هذه الشحنة.",
       "cancelledAt": "تاريخ الإلغاء",
       "cancelReason": "سبب الإلغاء"
-    },
-    "paymentForm": {
-      "title": "دفعة جديدة",
-      "amount": "المبلغ",
-      "date": "تاريخ الدفع",
-      "time": "وقت الدفع",
-      "notes": "ملاحظات",
-      "submit": "إضافة الدفعة",
-      "saving": "جارٍ حفظ الدفعة",
-      "errors": {
-        "amountInvalid": "أدخل مبلغًا أكبر من 0.",
-        "amountTooHigh": "لا يمكن أن يتجاوز المبلغ الباقي ({left})."
-      },
-      "leftNow": "الباقي حاليًا",
-      "leftAfter": "الباقي بعد هذه الدفعة"
     },
     "debt": {
       "badge": "دين"
@@ -742,7 +742,16 @@
         "underMaintenance": "في الصيانة",
         "placeholder": "ستتوفر المتابعة التفصيلية للصيانة مع الوحدة المخصصة لها."
       },
-      "editOperation": "تعديل الطحنة"
+      "editOperation": "تعديل الطحنة",
+      "cancelGrinding": "إلغاء الطحن"
+    },
+    "cancel": {
+      "title": "إلغاء طحن الشحنة {number}",
+      "question": "تعود الأكياس إلى الشحنة والزئبق إلى المخزون وتصبح الآلة متاحة. لا يمكن التراجع عن الإلغاء.",
+      "reason": "سبب الإلغاء",
+      "confirm": "إلغاء الطحن",
+      "cancelling": "جارٍ الإلغاء…",
+      "keep": "تراجع"
     },
     "end": {
       "title": "إنهاء الطحن",
@@ -1036,6 +1045,14 @@
     "increase": "زيادة",
     "decrease": "إنقاص",
     "historyListTitle": "حركات الكمية",
+    "purchases": {
+      "title": "مشتريات غير مدفوعة",
+      "empty": "لا توجد مشتريات بانتظار الدفع.",
+      "pay": "دفع",
+      "payLabel": "دفع شراء {date} من الصندوق",
+      "payTitle": "دفع شراء {name} من الصندوق",
+      "paySubmit": "الدفع من الصندوق"
+    },
     "changeTypes": {
       "initial": "الكمية الأولية",
       "increase": "زيادة",
@@ -1062,7 +1079,10 @@
       "supplier": "المزوّد",
       "initialPrice": "سعر الكمية الأولية",
       "suppliers": "المزوّدون",
-      "deliveryPrice": "مبلغ التوريد"
+      "deliveryPrice": "مبلغ التوريد",
+      "purchasePrice": "سعر الشراء",
+      "price": "السعر",
+      "cash": "الصندوق"
     },
     "form": {
       "newTitle": "مورد جديد",
@@ -1074,13 +1094,15 @@
       "decreaseSubmit": "تسجيل الإنقاص",
       "noSupplier": "بدون مزوّد",
       "fromSupplier": "مستلمة من مزوّد",
-      "supplierPlaceholder": "اختر المزوّد"
+      "supplierPlaceholder": "اختر المزوّد",
+      "paidFromCash": "مدفوع من الصندوق"
     },
     "errors": {
       "quantityInvalid": "أدخل كمية صحيحة لا تقل عن 0",
       "changeInvalid": "أدخل كمية أكبر من 0",
       "quantityTooMuch": "المتبقي {left} فقط",
-      "priceInvalid": "أدخل سعرًا صحيحًا لا يقل عن 0"
+      "priceInvalid": "أدخل سعرًا صحيحًا لا يقل عن 0",
+      "priceAboveZero": "أدخل سعرًا أكبر من 0 للدفع من الصندوق"
     },
     "refiningMaterial": "مادة التصفية",
     "grindingNumber": "الطحنة {number}",
@@ -1100,7 +1122,8 @@
   "suppliers": {
     "title": "إدارة الموردين",
     "listTitle": "قائمة المزوّدين",
-    "count": "عدد المزوّدين: {count}",
+    "supplierCount": "عدد المزوّدين",
+    "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات.",
     "new": "مزوّد جديد",
     "empty": "لا يوجد مزوّدون بعد.",
     "noResults": "لا يوجد مزوّد مطابق.",
@@ -1153,7 +1176,11 @@
         "payment": "دفعة",
         "delivery": "توريد",
         "initial": "الكمية الأولية"
-      }
+      },
+      "invoice": "الفاتورة",
+      "invoiceLabel": "فاتورة توريد {date}",
+      "invoiceFailed": "تعذّر تنزيل الفاتورة، حاول مجددًا.",
+      "invoiceFileName": "فاتورة-توريد-{id}-{language}.pdf"
     },
     "payments": {
       "add": "تسجيل دفعة",
@@ -1198,7 +1225,7 @@
     "fields": {
       "at": "التاريخ",
       "user": "المستخدم",
-      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
       "action": "العملية",
       "model": "نوع السجل",
       "object": "رقم السجل",
@@ -1369,7 +1396,7 @@
     "projectAdded": "تمت إضافة المشروع",
     "projectUpdated": "تم حفظ المشروع",
     "projectDeleted": "تم حذف المشروع",
-    "machineAdded": "تمت إضافة الآلة",
+    "machinesAdded": "{count, plural, one {تمت إضافة الآلة} other {تمت إضافة {count} آلات}}",
     "machineUpdated": "تم حفظ الآلة",
     "userAdded": "تمت إضافة المستخدم",
     "userUpdated": "تم حفظ المستخدم",
@@ -1380,10 +1407,10 @@
     "settlementUpdated": "تم حفظ تعديلات التسوية",
     "settlementDeleted": "تم حذف التسوية",
     "customerDebtAdded": "تمت إضافة الدين",
-    "customerDebtIncreased": "تمت زيادة الدين",
     "customerDebtDecreased": "تم تسجيل الدفعة",
     "customerDebtPaidOff": "تم تسديد الدين بالكامل",
     "shipmentCancelled": "تم إلغاء الشحنة",
+    "grindingCancelled": "تم إلغاء الطحن",
     "testBagsSaved": "تم حفظ أكياس التجربة",
     "mercuryExtraAdded": "تمت إضافة الزئبق الإضافي",
     "employeeAdded": "تمت إضافة الموظف",
@@ -1417,18 +1444,26 @@
     "cashDeleted": "تم حذف الحركة",
     "cashApproved": "تم اعتماد الحركة",
     "cashRejected": "تم رفض الحركة",
-    "returnSaved": "تم حفظ العائد"
+    "returnSaved": "تم حفظ العائد",
+    "purchasePaid": "تم تسجيل الدفع في الصندوق",
+    "cashCancelled": "تم إلغاء الحركة",
+    "dailySpendRecorded": "تم تسجيل المصروف",
+    "dailySpendUpdated": "تم تعديل المصروف",
+    "dailySpendDeleted": "تم حذف المصروف",
+    "dailyCashFunded": "تم تموين الصندوق اليومي"
   },
   "cash": {
     "title": "الصندوق",
     "recordIncome": "تسجيل دخل",
     "recordExpense": "تسجيل مصروف",
+    "fundDaily": "تموين الصندوق اليومي",
     "balances": {
-      "capital": "رأس المال",
+      "capital": " الرصيد الافتتاحي",
       "income": "الدخل",
       "expense": "المصروفات",
       "balance": "الرصيد",
-      "refinersBalance": "صندوق الصفّايين"
+      "refinersBalance": "صندوق الصفّايين",
+      "dailyBalance": "الصندوق اليومي"
     },
     "list": {
       "title": "الحركات المالية",
@@ -1450,7 +1485,8 @@
       "actions": "إجراءات",
       "categoryName": "اسم المصروف",
       "source": "المصدر",
-      "cashBox": "الصندوق"
+      "cashBox": "الصندوق",
+      "cancelReason": "سبب الإلغاء"
     },
     "types": {
       "income": "دخل",
@@ -1458,7 +1494,8 @@
     },
     "cashBoxes": {
       "project": "صندوق المشروع",
-      "refiners": "صندوق الصفّايين"
+      "refiners": "صندوق الصفّايين",
+      "daily": "الصندوق اليومي"
     },
     "edit": "تعديل",
     "delete": "حذف",
@@ -1489,14 +1526,177 @@
       "shipment_payment": "دفعة نقل شحنة",
       "settlement_return": "عائد شحنة مسوّاة",
       "employee_withdrawal": "سحب موظف",
-      "refining": "أجر صفّاي"
+      "refining": "أجر صفّاي",
+      "resource_purchase": "شراء للمخزون",
+      "shipment_debt": "دين على شحنة",
+      "shipment_cancellation": "إلغاء شحنة",
+      "daily_funding": "تمويل الصندوق اليومي"
     },
     "statuses": {
       "pending": "بانتظار الاعتماد",
       "approved": "معتمد",
-      "rejected": "مرفوض"
+      "rejected": "مرفوض",
+      "cancelled": "ملغى"
     },
-    "reviewedBy": "{status} بواسطة {name} في {date}"
+    "reviewedBy": "{status} بواسطة {name} في {date}",
+    "cancel": {
+      "action": "إلغاء الحركة",
+      "title": "إلغاء الحركة",
+      "question": "إلغاء «{description}» ({amount}، {date})؟ لن تُحتسب بعد الآن، ولا يمكن التراجع عن الإلغاء.",
+      "confirm": "تأكيد الإلغاء",
+      "cancelling": "جارٍ الإلغاء"
+    },
+    "categories": {
+      "add": "إضافة",
+      "addCategory": "فئة جديدة",
+      "fields": {
+        "name": "اسم الفئة"
+      }
+    },
+    "fund": {
+      "title": "تموين الصندوق اليومي",
+      "notes": "ملاحظات",
+      "submit": "تموين"
+    },
+    "transport": {
+      "title": "نقل بانتظار الدفع",
+      "empty": "لا يوجد نقل بانتظار الدفع.",
+      "columns": {
+        "shipment": "الشحنة",
+        "client": "العميل",
+        "arrivedAt": "تاريخ الوصول",
+        "total": "إجمالي النقل",
+        "paid": "المدفوع",
+        "left": "الباقي",
+        "action": "إجراء"
+      },
+      "pay": "دفع",
+      "payLabel": "دفع نقل الشحنة {number}",
+      "form": {
+        "title": "دفع نقل الشحنة {number}",
+        "amount": "المبلغ",
+        "date": "تاريخ الدفع",
+        "time": "وقت الدفع",
+        "notes": "ملاحظات",
+        "submit": "إضافة الدفعة",
+        "saving": "جارٍ حفظ الدفعة",
+        "errors": {
+          "amountInvalid": "أدخل مبلغًا أكبر من 0.",
+          "amountTooHigh": "لا يمكن أن يتجاوز المبلغ الباقي ({left})."
+        },
+        "leftNow": "الباقي حاليًا",
+        "leftAfter": "الباقي بعد هذه الدفعة"
+      }
+    }
+  },
+  "dailyCash": {
+    "title": "الصندوق اليومي",
+    "noProjects": "لا توجد مشاريع بعد.",
+    "recordSpend": "تسجيل مصروف",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "editLabel": "تعديل مصروف {date}",
+    "deleteLabel": "حذف مصروف {date}",
+    "balances": {
+      "available": "المتاح",
+      "balance": "الرصيد",
+      "pendingExpense": "مصاريف بانتظار الاعتماد"
+    },
+    "types": {
+      "income": "تموين",
+      "expense": "مصروف"
+    },
+    "fields": {
+      "date": "التاريخ",
+      "type": "النوع",
+      "description": "الوصف",
+      "amount": "المبلغ",
+      "by": "بواسطة",
+      "status": "الحالة",
+      "actions": "إجراءات"
+    },
+    "list": {
+      "title": "الحركات المالية",
+      "count": "الحركات: {count}",
+      "empty": "لا توجد حركات بعد.",
+      "noResults": "لا توجد حركات تطابق هذه الفلاتر.",
+      "searchPlaceholder": "الوصف"
+    },
+    "form": {
+      "newTitle": "مصروف جديد",
+      "editTitle": "تعديل المصروف",
+      "time": "الوقت",
+      "amountInvalid": "أدخل مبلغًا أكبر من 0",
+      "create": "تسجيل",
+      "save": "حفظ التعديلات",
+      "saving": "جارٍ الحفظ"
+    },
+    "remove": {
+      "title": "حذف المصروف",
+      "question": "حذف «{description}» ({amount}، {date})؟ لا يمكن التراجع عن هذا الإجراء."
+    }
+  },
+  "dashboard": {
+    "title": "لوحة القيادة",
+    "noProjects": "لا توجد مشاريع بعد.",
+    "report": "تقرير اليوم",
+    "reportTitle": "تقرير اليوم",
+    "reportFileName": "taqrir-alyawm.pdf",
+    "reportFailed": "تعذّر فتح التقرير.",
+    "attention": {
+      "title": "للمتابعة",
+      "empty": "لا شيء للمتابعة.",
+      "longGrindings": "{count, plural, one {طحن واحد جارٍ منذ مدة طويلة} other {# عمليات طحن جارية منذ مدة طويلة}}",
+      "longGrindingsDetail": "أكثر من {hours} ساعة بعد البدء",
+      "goldNotWeighed": "{count, plural, one {تصفية واحدة دون وزن الذهب} other {# عمليات تصفية دون وزن الذهب}}",
+      "shipmentsToSettle": "{count, plural, one {شحنة واحدة للتسوية} other {# شحنات للتسوية}}",
+      "customers": "{count, plural, one {عميل واحد} other {# عملاء}}",
+      "unapprovedCash": "{count, plural, one {حركة صندوق واحدة بانتظار الاعتماد} other {# حركات صندوق بانتظار الاعتماد}}",
+      "unapprovedCashDetail": "الدخل {income} · المصاريف {expense}",
+      "unpaidTransport": "{count, plural, one {نقل واحد غير مدفوع للسائق} other {# عمليات نقل غير مدفوعة للسائقين}}",
+      "leftToPay": "المتبقي {amount}"
+    },
+    "today": {
+      "grams": "{grams} غ",
+      "bags": {
+        "title": "أكياس اليوم",
+        "arrived": "وصلت",
+        "ground": "طُحنت",
+        "grinding": "قيد الطحن",
+        "notGround": "في المخزن، غير مطحونة"
+      },
+      "grinders": {
+        "title": "الآلات",
+        "total": "المجموع",
+        "maintenance": "في الصيانة"
+      },
+      "refining": {
+        "title": "تصفية اليوم",
+        "gold": "ذهب بدون زئبق",
+        "goldWithMercury": "ذهب بالزئبق",
+        "refinings": "عمليات التصفية",
+        "notWeighed": "غير موزونة"
+      },
+      "mercury": {
+        "title": "الزئبق",
+        "spent": "المستعمل اليوم",
+        "remaining": "المتبقي في المخزن"
+      },
+      "cash": {
+        "title": "صندوق اليوم",
+        "income": "الدخل المعتمد",
+        "expense": "المصاريف المعتمدة",
+        "net": "الصافي",
+        "pendingIncome": "دخل بانتظار الاعتماد",
+        "pendingExpense": "مصاريف بانتظار الاعتماد",
+        "ownerBalance": "صندوق المشروع",
+        "dailyBalance": "الصندوق اليومي",
+        "refinersBalance": "صندوق المصفّين",
+        "category": "المصاريف حسب الفئة",
+        "amount": "المبلغ",
+        "noExpenses": "لا توجد مصاريف معتمدة اليوم."
+      }
+    }
   },
   "accounting": {
     "title": "المحاسبة",
@@ -1549,6 +1749,7 @@
       "empty": "لا توجد شحنات مسوّاة في هذا المشروع.",
       "settlement": "التسوية",
       "customer": "العميل",
+      "phone": "الهاتف",
       "shipment": "الشحنة",
       "cost": "التكلفة الإجمالية",
       "return": "العائد",

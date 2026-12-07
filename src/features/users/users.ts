@@ -12,7 +12,6 @@ const ROLE_NAME_MAX_LENGTH = 100;
 
 type ValidationMessages = {
   required: string;
-  emailInvalid: string;
   phoneInvalid: string;
   passwordShort: string;
   projectRequired: string;
@@ -30,11 +29,6 @@ export function createUserSchema(
   return z
     .object({
       name: z.string().trim().min(1, messages.required).max(NAME_MAX_LENGTH),
-      email: z
-        .string()
-        .trim()
-        .min(1, { message: messages.required, abort: true })
-        .pipe(z.email({ message: messages.emailInvalid })),
       phone: z
         .string()
         .trim()
@@ -63,26 +57,18 @@ export function createUserSchema(
 
 export type UserValues = z.infer<ReturnType<typeof createUserSchema>>;
 
-const userFields: readonly (keyof UserValues)[] = [
-  "name",
-  "email",
-  "phone",
-  "role",
-  "password",
-  "project",
-];
+const userFields: readonly (keyof UserValues)[] = ["name", "phone", "role", "password", "project"];
 
 export function isUserField(value: string): value is keyof UserValues {
   return userFields.some((field) => field === value);
 }
 
 export function userToApi(
-  { name, email, phone, role, password, project }: UserValues,
+  { name, phone, role, password, project }: UserValues,
   projectScoped: boolean,
 ) {
   return {
     full_name: name.trim(),
-    email: email.trim().toLowerCase(),
     phone: phoneToApi(phone),
     role: Number(role),
     project: projectScoped ? Number(project) : null,
@@ -93,7 +79,6 @@ export function userToApi(
 export function userErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof UserValues> {
   return {
     ...(errors.full_name === undefined ? {} : { name: errors.full_name }),
-    ...(errors.email === undefined ? {} : { email: errors.email }),
     ...(errors.phone === undefined ? {} : { phone: errors.phone }),
     ...(errors.role === undefined ? {} : { role: errors.role }),
     ...(errors.password === undefined ? {} : { password: errors.password }),
@@ -144,6 +129,7 @@ export function createRoleSchema(messages: { required: string }) {
       locations: moduleRightsSchema,
       audit: moduleRightsSchema,
       cash: moduleRightsSchema,
+      daily_cash: moduleRightsSchema,
       accounting: moduleRightsSchema,
     }),
   });

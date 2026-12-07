@@ -3,6 +3,7 @@ import { ActionLink } from "@/components/ui/ActionLink";
 import {
   DebtBadge,
   PaymentStatus,
+  usePaymentColumnHeader,
   ShipmentStatusBadge,
 } from "@/components/shipments/ShipmentBadges";
 import { DataTable } from "@/components/ui/DataTable";
@@ -10,6 +11,7 @@ import type { DataColumn } from "@/components/ui/DataTable";
 import { useCan } from "@/lib/accessContext";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { shipmentHref, startGrindingHref } from "@/lib/routes";
+import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { InvoiceDownload } from "./InvoiceDownload";
 
@@ -27,7 +29,7 @@ export function ClientQueueTable({
   filtered: boolean;
 }) {
   const text = useTranslations("shipments.project");
-  const payment = useTranslations("shipments.payment");
+  const paymentHeader = usePaymentColumnHeader();
   const invoice = useTranslations("shipments.invoice");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -70,7 +72,7 @@ export function ClientQueueTable({
       cell: ({ shipment }) =>
         text("remainingOf", {
           remaining: formatCount(shipment.remainingBags, locale),
-          total: formatCount(shipment.bagCount, locale),
+          total: formatCount(bagsToGrind(shipment), locale),
         }),
     },
     {
@@ -80,7 +82,7 @@ export function ClientQueueTable({
     },
     {
       key: "payment",
-      header: payment("column"),
+      header: paymentHeader,
       cell: ({ shipment }) => (
         <div className="flex flex-col items-start gap-1">
           <PaymentStatus shipment={shipment} />

@@ -97,6 +97,13 @@ export const pendingExpense: ApiSchema<"CashTransaction"> = {
   approved_by_name: null,
   rejected_at: null,
   rejected_by_name: null,
+  custom_category: null,
+  cancelled_at: null,
+  cancelled_by_name: null,
+  cancel_reason: "",
+  cancelled_shipment: null,
+  shipment_debt: null,
+  daily_funding: null,
   created_by_name: "Aicha",
   ...stamps,
 };
@@ -127,6 +134,7 @@ export const settlement = {
   id: 4,
   number: "STL-2026-00004",
   customer_name: "Ahmed",
+  customer_phone: "+22222411830",
   returns: [
     shipmentReturn(52, "SHP-00052", null),
     shipmentReturn(53, "SHP-00053", "30000.00", true),

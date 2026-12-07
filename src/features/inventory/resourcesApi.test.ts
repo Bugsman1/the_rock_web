@@ -44,6 +44,11 @@ const change = {
   grinding_sequence: null,
   grinder_code: null,
   loss: null,
+  supplier_delivery: null,
+  supplier_name: "",
+  price: "300.00",
+  paid_from_cash: true,
+  cash_status: "pending",
   note: "Achat",
   created_by_name: "Sidi",
   created_at: "2026-10-12T11:00:00Z",
@@ -81,6 +86,7 @@ describe("createResource", () => {
         initialQuantity: 10,
         supplier: "",
         initialPrice: Number.NaN,
+        paidFromCash: false,
       }),
     ).toEqual({ ok: true, id: "2" });
     expect(body).toEqual({
@@ -89,6 +95,7 @@ describe("createResource", () => {
       initial_quantity: "10.000",
       is_refining_material: true,
       is_stockable: true,
+      initial_paid_from_cash: false,
     });
   });
 
@@ -106,6 +113,7 @@ describe("createResource", () => {
         initialQuantity: 10,
         supplier: "",
         initialPrice: Number.NaN,
+        paidFromCash: false,
       }),
     ).toEqual({
       ok: false,
@@ -141,6 +149,9 @@ describe("getResourceHistory", () => {
           shipmentNumber: undefined,
           grindingSequence: undefined,
           loss: undefined,
+          supplierName: "",
+          price: 300,
+          cashStatus: "pending",
           note: "Achat",
           byName: "Sidi",
           at: "2026-10-12T11:00:00Z",
@@ -180,7 +191,7 @@ describe("getResources", () => {
   });
 });
 
-const byHand = { fromSupplier: false, supplier: "", price: Number.NaN };
+const byHand = { fromSupplier: false, supplier: "", price: 300, paidFromCash: true };
 
 describe("changeResourceQuantity", () => {
   it("records an increase received from a supplier as its delivery, once per key", async () => {
@@ -198,7 +209,14 @@ describe("changeResourceQuantity", () => {
       await changeResourceQuantity(
         "2",
         "increase",
-        { quantity: 2, note: "", fromSupplier: true, supplier: "5", price: 300 },
+        {
+          quantity: 2,
+          note: "",
+          fromSupplier: true,
+          supplier: "5",
+          price: 300,
+          paidFromCash: false,
+        },
         "key-1",
       ),
     ).toEqual({ ok: true });
@@ -217,7 +235,14 @@ describe("changeResourceQuantity", () => {
       await changeResourceQuantity(
         "2",
         "increase",
-        { quantity: 2, note: "", fromSupplier: true, supplier: "5", price: 300 },
+        {
+          quantity: 2,
+          note: "",
+          fromSupplier: true,
+          supplier: "5",
+          price: 300,
+          paidFromCash: false,
+        },
         "key-1",
       ),
     ).toEqual({
@@ -227,11 +252,13 @@ describe("changeResourceQuantity", () => {
     });
   });
 
-  it("increases a resource", async () => {
+  it("increases a resource at its price, paid from the cash, once per key", async () => {
     let body: unknown;
+    let key: string | null = null;
     server.use(
       http.post(`${API}/resources/2/increase/`, async ({ request }) => {
         body = await request.json();
+        key = request.headers.get("Idempotency-Key");
         return HttpResponse.json(change, { status: 201 });
       }),
     );
@@ -246,7 +273,8 @@ describe("changeResourceQuantity", () => {
     ).toEqual({
       ok: true,
     });
-    expect(body).toEqual({ quantity: "2.000", note: "Achat" });
+    expect(body).toEqual({ quantity: "2.000", note: "Achat", price: "300", paid_from_cash: true });
+    expect(key).toBe("key");
   });
 
   it("decreases a resource", async () => {
@@ -261,7 +289,7 @@ describe("changeResourceQuantity", () => {
     expect(
       await changeResourceQuantity("2", "decrease", { ...byHand, quantity: 1.5, note: "" }, "key"),
     ).toEqual({ ok: true });
-    expect(body).toEqual({ quantity: "1.500", note: "" });
+    expect(body).toEqual({ quantity: "1.500", note: "", paid_from_cash: false });
   });
 
   it("shows the quantity left when a decrease is too large", async () => {

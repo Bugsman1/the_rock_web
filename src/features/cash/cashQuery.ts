@@ -2,17 +2,15 @@ import { parsePageNumber } from "@/lib/api/pagination";
 import { isIsoDate } from "@/lib/datetime";
 import type { FilterState } from "@/lib/filters";
 import { isRecordId } from "@/lib/projects";
-import { categoryValueOf, isCashBox, isTransactionType } from "./cash";
-import type { CashCategory } from "./cash";
+import { isCashBox, isFilterCategory, isTransactionType } from "./cash";
+import type { FilterCategory } from "./cash";
 import type { CashBox, TransactionType } from "@/lib/cashTransactions";
-
-type Category = CashCategory["value"];
 
 export type CashFilter = {
   search: string;
   type: TransactionType | undefined;
   cashBox: CashBox | undefined;
-  categories: readonly Category[];
+  categories: readonly FilterCategory[];
   customer: string;
   supplier: string;
   from: string;
@@ -21,9 +19,12 @@ export type CashFilter = {
 
 export type CashDrawer =
   | { kind: "new"; type: TransactionType }
+  | { kind: "fund" }
   | { kind: "view"; id: string }
   | { kind: "edit"; id: string }
-  | { kind: "delete"; id: string };
+  | { kind: "delete"; id: string }
+  | { kind: "cancel"; id: string }
+  | { kind: "payTransport"; id: string };
 
 export type CashQuery = CashFilter & { page: number; drawer: CashDrawer | undefined };
 
@@ -36,11 +37,16 @@ function drawerOf(params: URLSearchParams): CashDrawer | undefined {
   const view = idOrEmpty(params.get("view"));
   const edit = idOrEmpty(params.get("edit"));
   const remove = idOrEmpty(params.get("delete"));
+  const cancel = idOrEmpty(params.get("cancel"));
+  const payTransport = idOrEmpty(params.get("payTransport"));
 
   if (isTransactionType(type)) return { kind: "new", type };
+  if (params.get("fund") === "1") return { kind: "fund" };
   if (view !== "") return { kind: "view", id: view };
   if (edit !== "") return { kind: "edit", id: edit };
   if (remove !== "") return { kind: "delete", id: remove };
+  if (cancel !== "") return { kind: "cancel", id: cancel };
+  if (payTransport !== "") return { kind: "payTransport", id: payTransport };
 
   return undefined;
 }
@@ -57,10 +63,7 @@ export function cashQueryFromParams(params: URLSearchParams): CashQuery {
     search: (params.get("q") ?? "").trim(),
     type: isTransactionType(type) ? type : undefined,
     cashBox: isCashBox(cashBox) ? cashBox : undefined,
-    categories: (params.get("category") ?? "").split(",").flatMap((value) => {
-      const category = categoryValueOf(value);
-      return category === undefined ? [] : [category];
-    }),
+    categories: (params.get("category") ?? "").split(",").filter(isFilterCategory),
     customer: idOrEmpty(params.get("customer")),
     supplier: idOrEmpty(params.get("supplier")),
     from: dateOrEmpty(params.get("from")),
@@ -73,6 +76,7 @@ export function cashQueryFromParams(params: URLSearchParams): CashQuery {
 function drawerParams(drawer: CashDrawer | undefined): readonly (readonly [string, string])[] {
   if (drawer === undefined) return [];
   if (drawer.kind === "new") return [["new", drawer.type]];
+  if (drawer.kind === "fund") return [["fund", "1"]];
 
   return [[drawer.kind, drawer.id]];
 }

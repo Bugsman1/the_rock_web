@@ -16,7 +16,6 @@ import type { UserValues } from "./users";
 
 const input: UserValues = {
   name: " Aicha Mint Mohamed ",
-  email: " Aicha@Mills.mr ",
   phone: "22411830",
   role: "2",
   password: "secret123",
@@ -25,7 +24,6 @@ const input: UserValues = {
 
 const messages = {
   required: "required",
-  emailInvalid: "emailInvalid",
   phoneInvalid: "phoneInvalid",
   passwordShort: "passwordShort",
   projectRequired: "projectRequired",
@@ -75,10 +73,9 @@ describe("createUserSchema", () => {
 });
 
 describe("userToApi", () => {
-  it("sends the full name, a lowercase email, the phone without spaces, role and project ids", () => {
+  it("sends the full name, the phone without spaces, role and project ids", () => {
     expect(userToApi(input, true)).toEqual({
       full_name: "Aicha Mint Mohamed",
-      email: "aicha@mills.mr",
       phone: "+22222411830",
       role: 2,
       project: 3,
@@ -99,11 +96,11 @@ describe("userErrorsFromApi", () => {
     expect(
       userErrorsFromApi({
         full_name: "Trop long.",
-        email: "Déjà utilisé.",
+        phone: "Déjà utilisé.",
         project: "Requis.",
         other: "x",
       }),
-    ).toEqual({ name: "Trop long.", email: "Déjà utilisé.", project: "Requis." });
+    ).toEqual({ name: "Trop long.", phone: "Déjà utilisé.", project: "Requis." });
   });
 });
 

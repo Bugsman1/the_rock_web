@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
+import { CashStatusBadge } from "@/components/cash/CashStatusBadge";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { DataTable } from "@/components/ui/DataTable";
@@ -9,7 +10,6 @@ import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer, DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { StatusBadge, TablePanel } from "@/components/ui/TablePanel";
-import type { StatusTone } from "@/components/ui/TablePanel";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/lib/accessContext";
@@ -19,20 +19,12 @@ import { createReturnSchema } from "./accounting";
 import type { AccountingDrawer, ReturnValues, ShipmentReturn } from "./accounting";
 import { saveReturn } from "./accountingApi";
 
-const statusTones: Record<CashStatus, StatusTone> = {
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-};
-
 function ReturnStatus({ status }: { status: CashStatus | undefined }) {
   const t = useTranslations("accounting.shipmentReturns");
-  const cash = useTranslations("cash.statuses");
-
   return status === undefined ? (
     <StatusBadge label={t("notEntered")} />
   ) : (
-    <StatusBadge label={cash(status)} tone={statusTones[status]} />
+    <CashStatusBadge status={status} />
   );
 }
 
@@ -65,6 +57,12 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
       header: t("customer"),
       className: "text-ink font-semibold",
       cell: (row) => <span dir="auto">{row.customerName}</span>,
+    },
+    {
+      key: "phone",
+      header: t("phone"),
+      className: "text-ink-muted font-semibold",
+      cell: (row) => <span dir="ltr">{row.customerPhone}</span>,
     },
     {
       key: "cost",

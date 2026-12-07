@@ -42,6 +42,7 @@ export function useBalanceStats() {
     { label: t("income"), value: money(balance?.income) },
     { label: t("expense"), value: money(balance?.expense) },
     { label: t("refinersBalance"), value: money(balance?.refinersBalance) },
+    { label: t("dailyBalance"), value: money(balance?.dailyBalance) },
   ];
 }
 

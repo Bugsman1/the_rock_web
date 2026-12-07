@@ -76,7 +76,7 @@ export const projects: readonly Project[] = [
   { id: "3", name: "Sfariyat 1", site: "sfariyat", status: "maintenance", capital: 0 },
 ];
 
-export function renderForm(defaultProject?: string) {
+export function renderForm(defaultProject?: string, access: Access = allRights) {
   return render(
     <RouterProvider
       router={createMemoryRouter([
@@ -84,17 +84,19 @@ export function renderForm(defaultProject?: string) {
           path: "*",
           element: (
             <IntlProvider locale="ar" messages={messages} timeZone="Africa/Nouakchott">
-              <NewShipmentForm
-                defaultArrivalDate="2026-10-07"
-                defaultArrivalTime="08:30"
-                projects={projects}
-                defaultProject={defaultProject}
-                backHref={
-                  defaultProject === undefined
-                    ? "/shipments"
-                    : `/shipments/projects/${defaultProject}`
-                }
-              />
+              <AccessContext value={access}>
+                <NewShipmentForm
+                  defaultArrivalDate="2026-10-07"
+                  defaultArrivalTime="08:30"
+                  projects={projects}
+                  defaultProject={defaultProject}
+                  backHref={
+                    defaultProject === undefined
+                      ? "/shipments"
+                      : `/shipments/projects/${defaultProject}`
+                  }
+                />
+              </AccessContext>
             </IntlProvider>
           ),
         },
@@ -143,7 +145,6 @@ export const filledShipmentValues: NewShipmentValues = {
   passengerCount: 2,
   passengerFare: 50.5,
   unloadingFare: 40,
-  currentPayment: 1000.5,
   debt: 250,
   debtNotes: " Avance sur le prochain voyage ",
   mill: "3",

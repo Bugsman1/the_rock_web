@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { rightsFromApi } from "@/lib/access";
+import messages from "@/messages/fr.json";
 import {
   API,
+  cardOf,
   cellsOf,
   decrease,
   initial,
@@ -20,6 +22,10 @@ import {
 
 serveInventory();
 
+function historyRows() {
+  return cardOf(text.historyListTitle).getAllByRole("row");
+}
+
 describe("ResourceScreen", () => {
   it("shows the resource's quantities, its actions and every column of its history", async () => {
     openAt("/fr/inventory/resources/2");
@@ -29,27 +35,35 @@ describe("ResourceScreen", () => {
       "href",
       "/fr/inventory/resources/2?action=decrease",
     );
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+    expect(
+      cardOf(text.historyListTitle)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
       text.fields.changedAt,
       text.fields.changeType,
       text.fields.quantity,
       text.fields.quantityBefore,
       text.fields.quantityAfter,
       text.fields.loss,
+      text.fields.price,
+      text.fields.cash,
       text.fields.note,
       text.fields.changedBy,
     ]);
-    expect(cellsOf(screen.getAllByRole("row")[1])).toEqual([
+    expect(cellsOf(historyRows()[1])).toEqual([
       "12/10/2026 11:00",
       `${text.refiningChangeTypes.decrease}SH-4`,
       "1,5",
       "10",
       "8,5",
       "—",
+      "—",
+      "—",
       "Lot 4",
       "Aicha",
     ]);
-    expect(cellsOf(screen.getAllByRole("row")[2])).toEqual([
+    expect(cellsOf(historyRows()[2])).toEqual([
       "12/10/2026 08:00",
       text.changeTypes.initial,
       "10",
@@ -58,7 +72,31 @@ describe("ResourceScreen", () => {
       "—",
       "—",
       "—",
+      "—",
+      "—",
     ]);
+  });
+
+  it("shows a purchase's price and the status of its cash payment", async () => {
+    server.use(
+      http.get(`${API}/resource-history/`, () =>
+        page([
+          {
+            ...decrease,
+            change_type: "increase",
+            refining_operation: null,
+            shipment_number: null,
+            price: "300.00",
+            paid_from_cash: true,
+            cash_status: "pending",
+          },
+        ]),
+      ),
+    );
+    openAt("/fr/inventory/resources/2");
+
+    await screen.findByRole("heading", { name: "Mercure" });
+    expect(cellsOf(historyRows()[1]).slice(6, 8)).toEqual(["300", messages.cash.statuses.pending]);
   });
 
   it("shows the mercury taken by a grinding and returned by its refining, with the loss", async () => {
@@ -68,7 +106,7 @@ describe("ResourceScreen", () => {
     openAt("/fr/inventory/resources/2");
 
     expect(await screen.findByRole("heading", { name: "Mercure" })).toBeVisible();
-    expect(cellsOf(screen.getAllByRole("row")[1])).toEqual([
+    expect(cellsOf(historyRows()[1])).toEqual([
       "12/10/2026 10:00",
       `${text.changeTypes.returned}SH-4 · broyage 2`,
       "118,25",
@@ -76,14 +114,18 @@ describe("ResourceScreen", () => {
       "498,25",
       "1,75",
       "—",
+      "—",
+      "—",
       "Aicha",
     ]);
-    expect(cellsOf(screen.getAllByRole("row")[2])).toEqual([
+    expect(cellsOf(historyRows()[2])).toEqual([
       "12/10/2026 09:00",
       `${text.changeTypes.taken}SH-4 · broyage 2`,
       "120",
       "500",
       "380",
+      "—",
+      "—",
       "—",
       "—",
       "Aicha",
@@ -103,7 +145,7 @@ describe("ResourceScreen", () => {
     openAt("/fr/inventory/resources/2");
 
     expect(await screen.findByRole("heading", { name: "Mercure" })).toBeVisible();
-    expect(cellsOf(screen.getAllByRole("row")[1])[5]).toBe(text.surplus.replace("{quantity}", "5"));
+    expect(cellsOf(historyRows()[1])[5]).toBe(text.surplus.replace("{quantity}", "5"));
   });
 
   it("shows a view-only role the resource and its history with no way to change it", async () => {
@@ -114,9 +156,7 @@ describe("ResourceScreen", () => {
     });
 
     expect(await screen.findByRole("heading", { name: "Mercure" })).toBeVisible();
-    expect(cellsOf(screen.getAllByRole("row")[1])[1]).toBe(
-      `${text.refiningChangeTypes.decrease}SH-4`,
-    );
+    expect(cellsOf(historyRows()[1])[1]).toBe(`${text.refiningChangeTypes.decrease}SH-4`);
     expect(screen.queryByRole("link", { name: new RegExp(text.increase) })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: new RegExp(text.decrease) })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -161,9 +201,7 @@ describe("ResourceScreen", () => {
 
     expect(await screen.findByRole("heading", { name: "Mercure" })).toBeVisible();
     expect(screen.getByText("Sidi Fournitures · Ahmed Négoce")).toBeVisible();
-    expect(cellsOf(screen.getAllByRole("row")[1])[1]).toBe(
-      `${text.changeTypes.delivered}Sidi Fournitures`,
-    );
+    expect(cellsOf(historyRows()[1])[1]).toBe(`${text.changeTypes.delivered}Sidi Fournitures`);
   });
 
   it("records an increase received from a supplier as that supplier's delivery", async () => {

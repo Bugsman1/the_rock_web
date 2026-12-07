@@ -13,6 +13,7 @@ import { isFiltered, listQueryParams } from "@/lib/filters";
 import type { ListQuery } from "@/lib/filters";
 import { formatCount } from "@/lib/format";
 import { millingProjectHref, newMillingOperationHref } from "@/lib/routes";
+import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { getShipmentPage } from "@/lib/shipmentsApi";
 import type { ShipmentListFilter, ShipmentSlice } from "@/lib/shipmentsApi";
@@ -117,7 +118,7 @@ export function MillingQueueTable({
       cell: ({ shipment }) =>
         t("remainingOf", {
           remaining: count(shipment.remainingBags),
-          total: count(shipment.bagCount),
+          total: count(bagsToGrind(shipment)),
         }),
     },
     {

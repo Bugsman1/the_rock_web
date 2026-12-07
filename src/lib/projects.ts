@@ -89,6 +89,39 @@ export function createGrinderSchema(messages: { numberInvalid: string }) {
 
 export type GrinderValues = z.infer<ReturnType<typeof createGrinderSchema>>;
 
+export const NEW_GRINDERS_MAX = 100;
+
+export function createNewGrindersSchema(messages: {
+  numberInvalid: string;
+  countInvalid: string;
+  beyondMax: string;
+}) {
+  return z
+    .object({
+      from: z
+        .number({ error: messages.numberInvalid })
+        .int(messages.numberInvalid)
+        .min(1, messages.numberInvalid)
+        .max(GRINDER_NUMBER_MAX, messages.numberInvalid),
+      count: z
+        .number({ error: messages.countInvalid })
+        .int(messages.countInvalid)
+        .min(1, messages.countInvalid)
+        .max(NEW_GRINDERS_MAX, messages.countInvalid),
+      status: z.enum(activityStatuses),
+    })
+    .refine((values) => values.from + values.count - 1 <= GRINDER_NUMBER_MAX, {
+      path: ["count"],
+      message: messages.beyondMax,
+    });
+}
+
+export type NewGrindersValues = z.infer<ReturnType<typeof createNewGrindersSchema>>;
+
+export function newGrinderNumbers({ from, count }: { from: number; count: number }): number[] {
+  return Array.from({ length: count }, (_, index) => from + index);
+}
+
 type ApiProject = ApiSchema<"Project">;
 type ApiGrinder = ApiSchema<"Grinder">;
 
@@ -96,12 +129,18 @@ const projectFields: readonly (keyof ProjectValues)[] = ["name", "site", "status
 
 const grinderFields: readonly (keyof GrinderValues)[] = ["number", "status"];
 
+const newGrindersFields: readonly (keyof NewGrindersValues)[] = ["from", "count", "status"];
+
 export function isProjectField(value: string): value is keyof ProjectValues {
   return projectFields.some((field) => field === value);
 }
 
 export function isGrinderField(value: string): value is keyof GrinderValues {
   return grinderFields.some((field) => field === value);
+}
+
+export function isNewGrindersField(value: string): value is keyof NewGrindersValues {
+  return newGrindersFields.some((field) => field === value);
 }
 
 export function projectFromApi(project: ApiProject): Project {
@@ -162,6 +201,37 @@ export function grinderToApi({ number, status }: GrinderValues, project: Project
     code: grinderCode(project, number),
     status,
   };
+}
+
+export function newGrindersToApi(values: NewGrindersValues, project: ProjectId) {
+  return {
+    project: Number(project),
+    grinders: newGrinderNumbers(values).map((number) => ({
+      code: grinderCode(project, number),
+      status: values.status,
+    })),
+  };
+}
+
+const bulkItemErrorsSchema = z.object({
+  grinders: z.array(z.object({ code: z.array(z.string()).optional() })),
+});
+
+export function refusedGrinderNumbers(body: unknown, values: NewGrindersValues): number[] {
+  const parsed = bulkItemErrorsSchema.safeParse(body);
+  const numbers = newGrinderNumbers(values);
+
+  return parsed.success
+    ? parsed.data.grinders.flatMap((item, index) =>
+        item.code === undefined ? [] : (numbers[index] ?? []),
+      )
+    : [];
+}
+
+export function newGrindersErrorsFromApi(
+  errors: BackendFieldErrors,
+): FieldErrors<keyof NewGrindersValues> {
+  return errors.grinders === undefined ? {} : { from: errors.grinders };
 }
 
 export function grinderErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof GrinderValues> {

@@ -2,16 +2,9 @@ import type { ApiSchema } from "@/lib/api/client";
 import { nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
 import { fromDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
-import { shipmentFromApi, totalBags } from "@/lib/shipments";
+import { shipmentFromApi } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import type { NewShipmentValues } from "./shipments";
-
-export type ShipmentPayment = {
-  id: string;
-  amount: number;
-  paidAt: IsoTimestamp;
-  notes: string;
-};
 
 export type ShipmentDebt = {
   id: string;
@@ -44,7 +37,6 @@ export type ShipmentDetail = ShipmentRecord & {
   unloadingFare: number | undefined;
   unloadingTotal: number;
   debts: readonly ShipmentDebt[];
-  payments: readonly ShipmentPayment[];
 };
 
 export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): ShipmentDetail {
@@ -65,12 +57,6 @@ export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): Shipment
       incurredAt: debt.incurred_at,
       description: debt.description,
     })),
-    payments: (shipment.payments ?? []).map((payment) => ({
-      id: String(payment.id),
-      amount: fromDecimal(payment.amount),
-      paidAt: payment.paid_at,
-      notes: payment.notes,
-    })),
   };
 }
 
@@ -82,14 +68,13 @@ export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues 
     phone: shipment.phone,
     arrivalDate: todayAsInputValue(arrivedAt),
     arrivalTime: nowAsTimeValue(arrivedAt),
-    bagCount: totalBags(shipment),
+    bagCount: shipment.bagCount,
     transportMethod: shipment.transportMethod,
     source: shipment.source,
     bagFare: shipment.bagFare,
     passengerCount: shipment.passengerCount,
     passengerFare: shipment.passengerFare,
     unloadingFare: shipment.unloadingFare ?? Number.NaN,
-    currentPayment: Number.NaN,
     debt: Number.NaN,
     debtNotes: "",
     mill: shipment.project,

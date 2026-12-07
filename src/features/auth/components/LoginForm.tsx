@@ -1,43 +1,49 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "use-intl";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/Button";
+import { Controller, useForm } from "react-hook-form";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Icon } from "@/components/ui/Icon";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
-import { LoadingDots } from "@/components/ui/LoadingDots";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
+import type { CodeChallenge } from "@/lib/api/auth";
 import { Link, useReplace } from "@/i18n/navigation";
+import { PHONE_PLACEHOLDER, sanitizePhone } from "@/lib/phone";
 import { DASHBOARD_HREF } from "@/lib/routes";
 import { signIn } from "../signIn";
 import type { SignInFailure } from "../signIn";
 import { createLoginSchema } from "../schemas/loginSchema";
 import type { LoginValues } from "../schemas/loginSchema";
+import { AuthAlert, AuthCard, AuthSubmit } from "./AuthCard";
 
 const FORGOT_PASSWORD_PATH = "/forgot-password";
 
-export function LoginForm() {
+export function LoginForm({
+  notice,
+  onCodeSent,
+}: {
+  notice?: SignInFailure;
+  onCodeSent: (code: CodeChallenge, rememberMe: boolean) => void;
+}) {
   const t = useTranslations("auth.login");
   const common = useTranslations("common");
   const replace = useReplace();
-  const [failure, setFailure] = useState<SignInFailure>();
+  const [failure, setFailure] = useState<SignInFailure | undefined>(notice);
   const [signedIn, setSignedIn] = useState(false);
 
   const schema = useMemo(
     () =>
       createLoginSchema({
-        emailRequired: t("errors.emailRequired"),
-        emailInvalid: t("errors.emailInvalid"),
+        phoneRequired: t("errors.phoneRequired"),
+        phoneInvalid: t("errors.phoneInvalid"),
         passwordRequired: t("errors.passwordRequired"),
       }),
     [t],
   );
 
-  const { register, handleSubmit, formState } = useForm<LoginValues>({
+  const { control, register, handleSubmit, formState } = useForm<LoginValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", password: "", rememberMe: false },
+    defaultValues: { phone: "", password: "", rememberMe: false },
   });
 
   async function onSubmit(values: LoginValues) {
@@ -45,34 +51,36 @@ export function LoginForm() {
 
     const result = await signIn(values);
 
-    if (result.ok) {
+    if (result.kind === "signedIn") {
       setSignedIn(true);
       replace(DASHBOARD_HREF);
+    } else if (result.kind === "codeSent") {
+      onCodeSent(result.code, values.rememberMe);
     } else {
       setFailure(result.reason);
     }
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(onSubmit)}
-      className="rounded-card bg-surface shadow-card flex w-full max-w-105 flex-col gap-5.5 px-9 py-10"
-    >
-      <div className="flex flex-col gap-2">
-        <h1 className="text-ink text-[28px] font-bold">{t("title")}</h1>
-        <p className="text-ink-muted text-[15px]">{t("subtitle")}</p>
-      </div>
-
-      <TextField
-        id="email"
-        type="email"
-        autoComplete="email"
-        icon="user"
-        label={t("email.label")}
-        placeholder={t("email.placeholder")}
-        error={formState.errors.email?.message}
-        {...register("email")}
+    <AuthCard title={t("title")} subtitle={t("subtitle")} onSubmit={handleSubmit(onSubmit)}>
+      <Controller
+        control={control}
+        name="phone"
+        render={({ field }) => (
+          <TextField
+            id="phone"
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            autoComplete="tel"
+            icon="user"
+            label={t("phone.label")}
+            placeholder={PHONE_PLACEHOLDER}
+            error={formState.errors.phone?.message}
+            {...field}
+            onChange={(event) => field.onChange(sanitizePhone(event.target.value))}
+          />
+        )}
       />
 
       <PasswordField
@@ -96,27 +104,17 @@ export function LoginForm() {
 
       <Checkbox id="rememberMe" label={t("rememberMe")} {...register("rememberMe")} />
 
-      {failure !== undefined ? (
-        <p
-          role="alert"
-          className="rounded-field bg-danger-100 text-danger-700 px-4 py-3 text-center text-[15px] font-semibold"
-        >
-          {t(`errors.${failure}`)}
-        </p>
-      ) : null}
+      <AuthAlert message={failure === undefined ? undefined : t(`errors.${failure}`)} />
 
-      {formState.isSubmitting || signedIn ? (
-        <LoadingDots label={t("submitting")} />
-      ) : (
-        <Button variant="primary" type="submit">
-          {t("submit")}
-          <Icon name="arrow-right" className="size-4.5" />
-        </Button>
-      )}
+      <AuthSubmit
+        busy={formState.isSubmitting || signedIn}
+        label={t("submit")}
+        busyLabel={t("submitting")}
+      />
 
       <p className="text-ink-label text-center text-[15px] font-semibold">{t("contactAdmin")}</p>
 
       <LanguageSwitcher label={common("language")} />
-    </form>
+    </AuthCard>
   );
 }

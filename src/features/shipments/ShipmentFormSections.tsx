@@ -12,7 +12,6 @@ import {
   bagsCost,
   hasPassengers,
   passengersCost,
-  remainingToPay,
   transportMethodKeys,
   transportTotal,
 } from "./shipments";
@@ -71,27 +70,18 @@ export function ShipmentArrivalFields({ form }: { form: ShipmentForm }) {
 
 type TransportCostFieldsProps = {
   form: ShipmentForm;
-  paid: number | undefined;
   showDebt: boolean;
 };
 
-export function TransportCostFields({ form, paid, showDebt }: TransportCostFieldsProps) {
+export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps) {
   const t = useTranslations("shipments.form");
   const locale = useLocale();
   const { control, register, formState } = form;
   const { errors } = formState;
-  const [bagCount, bagFare, passengerCount, passengerFare, unloadingFare, currentPayment] =
-    useWatch({
-      control,
-      name: [
-        "bagCount",
-        "bagFare",
-        "passengerCount",
-        "passengerFare",
-        "unloadingFare",
-        "currentPayment",
-      ],
-    });
+  const [bagCount, bagFare, passengerCount, passengerFare, unloadingFare] = useWatch({
+    control,
+    name: ["bagCount", "bagFare", "passengerCount", "passengerFare", "unloadingFare"],
+  });
   const total = transportTotal({ bagCount, bagFare, passengerCount, passengerFare });
 
   function money(amount: number) {
@@ -143,27 +133,6 @@ export function TransportCostFields({ form, paid, showDebt }: TransportCostField
       />
 
       <ReadOnlyField label={t("transportTotal")} value={money(total)} emphasis />
-
-      {paid === undefined ? (
-        <TextField
-          id="currentPayment"
-          type="number"
-          min={0}
-          step="any"
-          inputMode="decimal"
-          label={t("currentPayment")}
-          error={errors.currentPayment?.message}
-          {...register("currentPayment", { valueAsNumber: true })}
-        />
-      ) : (
-        <ReadOnlyField label={t("paid")} value={money(paid)} />
-      )}
-
-      <ReadOnlyField
-        label={t("remainingToPay")}
-        value={money(remainingToPay(total, paid ?? currentPayment))}
-        emphasis
-      />
 
       <TextField
         id="unloadingFare"

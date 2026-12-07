@@ -50,10 +50,10 @@ export function AuditEntryDrawer({ entry, onClose }: AuditEntryDrawerProps) {
   const t = useTranslations("auditLog");
   const common = useTranslations("common");
   const locale = useLocale();
-  const emailItems: { label: string; value: string; dir: "ltr" }[] =
-    entry === undefined || entry.userEmail === "" || entry.userEmail === entry.userName
+  const phoneItems: { label: string; value: string; dir: "ltr" }[] =
+    entry === undefined || entry.userPhone === "" || entry.userPhone === entry.userName
       ? []
-      : [{ label: t("fields.email"), value: entry.userEmail, dir: "ltr" }];
+      : [{ label: t("fields.phone"), value: entry.userPhone, dir: "ltr" }];
 
   return (
     <Drawer
@@ -76,7 +76,7 @@ export function AuditEntryDrawer({ entry, onClose }: AuditEntryDrawerProps) {
             items={[
               { label: t("fields.at"), value: formatDateTime(entry.at, locale) },
               { label: t("fields.user"), value: entry.userName === "" ? "—" : entry.userName },
-              ...emailItems,
+              ...phoneItems,
               {
                 label: t("fields.project"),
                 value: entry.projectName === "" ? "—" : entry.projectName,

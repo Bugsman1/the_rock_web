@@ -61,7 +61,6 @@ export function NewShipmentForm({
         passengerCount: Number.NaN,
         passengerFare: Number.NaN,
         unloadingFare: Number.NaN,
-        currentPayment: Number.NaN,
         debt: Number.NaN,
         debtNotes: "",
         mill: defaultProject ?? projects[0]?.id ?? "",
@@ -119,7 +118,6 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
           amountInvalid: t("errors.amountInvalid"),
           passengerCountInvalid: t("errors.passengerCountInvalid"),
           passengerFareRequired: t("errors.passengerFareRequired"),
-          paymentTooHigh: t("errors.paymentTooHigh"),
           totalBelowPaid: t("errors.totalBelowPaid", { paid: formatMoney(paid, locale) }),
           bagsBelowTest: t("errors.bagsBelowTest", { testBags: formatCount(testBags, locale) }),
         },
@@ -148,7 +146,7 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
     const phoneTaken = (name: string) => t("errors.phoneTaken", { name });
 
     if (mode.kind === "edit") {
-      const result = await updateShipment(mode.shipmentId, mode.testBags, values, phoneTaken);
+      const result = await updateShipment(mode.shipmentId, values, phoneTaken);
 
       if (result.ok) {
         toast(toasts("shipmentUpdated"));
@@ -190,11 +188,7 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
       >
         <ShipmentClientFields form={form} choices={choices} newCustomer={newCustomer} />
         <ShipmentArrivalFields form={form} />
-        <TransportCostFields
-          form={form}
-          paid={mode.kind === "edit" ? mode.paid : undefined}
-          showDebt={mode.kind === "create"}
-        />
+        <TransportCostFields form={form} showDebt={mode.kind === "create"} />
         <DestinationFields form={form} projects={projects} />
 
         <SaveFailureMessage failure={saveFailure.failure} />

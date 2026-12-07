@@ -9,6 +9,7 @@ import {
   deleteEmployee,
   getEmployee,
   getEmployees,
+  getNextMatricule,
   getWithdrawals,
   updateEmployee,
   updateWithdrawal,
@@ -156,5 +157,23 @@ describe("employees API", () => {
     expect(costs).toEqual([
       { key: "key-4", body: { employee: 9, cost_per_gram: "45", effective_from: "2026-11-01" } },
     ]);
+  });
+});
+
+describe("getNextMatricule", () => {
+  it("reads the matricule the project's next employee of that job would get", async () => {
+    serveEmployeeData([]);
+
+    expect(await getNextMatricule("11", "ADM", new AbortController().signal)).toBe("ADM-003");
+  });
+
+  it("gives nothing when the backend refuses", async () => {
+    server.use(
+      http.get(`${API}/employees/next-matricule/`, () =>
+        HttpResponse.json({ detail: "Interdit." }, { status: 403 }),
+      ),
+    );
+
+    expect(await getNextMatricule("11", "ADM", new AbortController().signal)).toBeUndefined();
   });
 });

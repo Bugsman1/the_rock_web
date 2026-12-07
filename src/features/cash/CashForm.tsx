@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useController, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "use-intl";
@@ -18,6 +18,8 @@ import { createTransactionSchema, formCategories, isTransactionField, OTHER_EXPE
 import type { CashCategory, TransactionValues } from "./cash";
 import type { CashTransaction, TransactionType } from "@/lib/cashTransactions";
 import { createTransaction, updateTransaction } from "./cashApi";
+import { NewCategoryField } from "./NewCategoryField";
+import { useCan } from "@/lib/accessContext";
 
 export type CashChoices = {
   categories: readonly CashCategory[];
@@ -84,7 +86,17 @@ export function CashForm({
   const { field: date } = useController({ control, name: "date" });
   const { field: time } = useController({ control, name: "time" });
   const { errors } = formState;
-  const categories = formCategories(choices.categories, type);
+  const can = useCan();
+  const [added, setAdded] = useState<readonly CashCategory[]>([]);
+  const categories = formCategories([...choices.categories, ...added], type);
+
+  useEffect(() => {
+    const latest = added.at(-1);
+
+    if (latest !== undefined) {
+      setValue("category", latest.value, { shouldDirty: true, shouldValidate: true });
+    }
+  }, [added, setValue]);
   const category = useWatch({ control, name: "category" });
 
   async function onSubmit(values: TransactionValues) {
@@ -135,6 +147,15 @@ export function CashForm({
           error={errors.category?.message}
           {...register("category")}
         />
+
+        {can("cash", "add") ? (
+          <div className="sm:col-span-2">
+            <NewCategoryField
+              type={type}
+              onAdded={(category) => setAdded((current) => [...current, category])}
+            />
+          </div>
+        ) : null}
 
         {category === OTHER_EXPENSE ? (
           <div className="sm:col-span-2">

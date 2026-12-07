@@ -25,7 +25,7 @@ import {
   refiningProjectHref,
   startRefiningHref,
   supplierHref,
-  suppliersHref,
+  suppliersProjectHref,
   usersHref,
 } from "./routes";
 
@@ -42,11 +42,11 @@ describe("isWithinHref", () => {
 });
 
 describe("customerHref", () => {
-  it("links a client's page, one of their debts or a new debt", () => {
+  it("links a client's page, their debt in a project or a new debt", () => {
     expect(customerHref("7")).toBe("/customers/7");
-    expect(customerHref("7", { debt: "12" })).toBe("/customers/7?debt=12");
-    expect(customerHref("7", { debt: "12", action: "increase" })).toBe(
-      "/customers/7?debt=12&action=increase",
+    expect(customerHref("7", { project: "3" })).toBe("/customers/7?project=3");
+    expect(customerHref("7", { project: "3", action: "add" })).toBe(
+      "/customers/7?project=3&action=add",
     );
     expect(customerHref("7", { addDebt: true })).toBe("/customers/7?new=1");
   });
@@ -170,6 +170,7 @@ describe("inventory routes", () => {
     expect(resourceHref("2", { page: 2, action: "increase" })).toBe(
       "/inventory/resources/2?page=2&action=increase",
     );
+    expect(resourceHref("2", { page: 2, pay: "12" })).toBe("/inventory/resources/2?page=2&pay=12");
   });
 });
 
@@ -183,12 +184,12 @@ describe("audit log routes", () => {
 });
 
 describe("suppliers routes", () => {
-  it("keeps the list's search, balance status and page in the address", () => {
-    expect(suppliersHref()).toBe("/suppliers");
-    expect(suppliersHref({ query: " sidi ", status: "owed", page: 2 })).toBe(
-      "/suppliers?q=sidi&page=2&status=owed",
+  it("keeps a project's list search, balance status and page in the address", () => {
+    expect(suppliersProjectHref("3")).toBe("/suppliers/projects/3");
+    expect(suppliersProjectHref("3", { query: " sidi ", status: "owed", page: 2 })).toBe(
+      "/suppliers/projects/3?q=sidi&page=2&status=owed",
     );
-    expect(suppliersHref({ create: true })).toBe("/suppliers?new=1");
+    expect(suppliersProjectHref("3", { create: true })).toBe("/suppliers/projects/3?new=1");
   });
 
   it("opens a supplier's page and each of its drawers", () => {

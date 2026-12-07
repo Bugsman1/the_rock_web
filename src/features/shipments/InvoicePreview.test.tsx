@@ -80,7 +80,6 @@ describe("SavedShipment", () => {
           passengerCount: 0,
           passengerFare: 0,
           unloadingFare: Number.NaN,
-          currentPayment: Number.NaN,
           debt: Number.NaN,
           debtNotes: "",
           mill: "3",

@@ -26,6 +26,33 @@ describe("cashQueryFromParams", () => {
     });
   });
 
+  it("reads the movement to cancel from the address", () => {
+    expect(cashQueryFromParams(new URLSearchParams("cancel=9")).drawer).toEqual({
+      kind: "cancel",
+      id: "9",
+    });
+    expect(
+      cashQueryParams({
+        ...cashQueryFromParams(new URLSearchParams()),
+        drawer: { kind: "cancel", id: "9" },
+      }).toString(),
+    ).toBe("cancel=9");
+  });
+
+  it("reads the shipment whose transport is paid from the address", () => {
+    expect(cashQueryFromParams(new URLSearchParams("payTransport=52")).drawer).toEqual({
+      kind: "payTransport",
+      id: "52",
+    });
+    expect(cashQueryFromParams(new URLSearchParams("payTransport=x")).drawer).toBeUndefined();
+    expect(
+      cashQueryParams({
+        ...cashQueryFromParams(new URLSearchParams()),
+        drawer: { kind: "payTransport", id: "52" },
+      }).toString(),
+    ).toBe("payTransport=52");
+  });
+
   it("drops anything it does not know", () => {
     expect(
       cashQueryFromParams(

@@ -128,7 +128,7 @@ describe("CashProjectScreen", () => {
       within(dialog.getByLabelText(text.fields.category))
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Carburant", "Dépenses quotidiennes", "Camions", "Autres dépenses"]);
+    ).toEqual(["Carburant", "Dépenses quotidiennes", "Camions", "Pneus", "Autres dépenses"]);
 
     await user.selectOptions(dialog.getByLabelText(text.fields.category), "fuel");
     await user.type(dialog.getByLabelText(text.fields.amount), "2500");

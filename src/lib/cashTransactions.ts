@@ -6,6 +6,12 @@ export type TransactionType = ApiSchema<"TransactionTypeEnum">;
 
 export type CashStatus = ApiSchema<"CashTransactionStatusEnum">;
 
+export const cashStatuses: readonly CashStatus[] = ["pending", "approved", "rejected", "cancelled"];
+
+export function isCashStatus(value: unknown): value is CashStatus {
+  return cashStatuses.some((status) => status === value);
+}
+
 export type CashBox = ApiSchema<"CashBoxEnum">;
 
 export type CashTransaction = {
@@ -13,7 +19,7 @@ export type CashTransaction = {
   project: string;
   projectName: string;
   type: TransactionType;
-  category: ApiSchema<"CategoryEnum">;
+  category: string;
   categoryLabel: string;
   categoryName: string;
   amount: number;
@@ -29,6 +35,7 @@ export type CashTransaction = {
   status: CashStatus;
   reviewedAt: IsoTimestamp | undefined;
   reviewedByName: string;
+  cancelReason: string;
   byName: string;
 };
 
@@ -38,6 +45,18 @@ function optionalId(value: number | null | undefined): string | undefined {
 
 export function categoryShown(transaction: CashTransaction): string {
   return transaction.categoryName === "" ? transaction.categoryLabel : transaction.categoryName;
+}
+
+function reviewOf(transaction: ApiSchema<"CashTransaction">) {
+  if (transaction.status === "rejected") {
+    return { at: transaction.rejected_at, byName: transaction.rejected_by_name };
+  }
+
+  if (transaction.status === "cancelled") {
+    return { at: transaction.cancelled_at, byName: transaction.cancelled_by_name };
+  }
+
+  return { at: transaction.approved_at, byName: transaction.approved_by_name };
 }
 
 export function transactionFromApi(transaction: ApiSchema<"CashTransaction">): CashTransaction {
@@ -60,13 +79,9 @@ export function transactionFromApi(transaction: ApiSchema<"CashTransaction">): C
     cashBox: transaction.cash_box,
     manual: transaction.source === "manual",
     status: transaction.status,
-    reviewedAt:
-      (transaction.status === "rejected" ? transaction.rejected_at : transaction.approved_at) ??
-      undefined,
-    reviewedByName:
-      (transaction.status === "rejected"
-        ? transaction.rejected_by_name
-        : transaction.approved_by_name) ?? "",
+    reviewedAt: reviewOf(transaction).at ?? undefined,
+    reviewedByName: reviewOf(transaction).byName ?? "",
+    cancelReason: transaction.cancel_reason,
     byName: transaction.created_by_name ?? "",
   };
 }

@@ -12,14 +12,27 @@ import type { Page } from "@/lib/api/pagination";
 import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
+import type { ShipmentRecord } from "@/lib/shipments";
+import { getShipments } from "@/lib/shipmentsApi";
 import {
   balanceFromApi,
+  cancelErrorsFromApi,
   categoryFromApi,
   transactionErrorsFromApi,
   transactionToApi,
 } from "./cash";
+import {
+  customCategoryErrorsFromApi,
+  customCategoryFromApi,
+  customCategoryToApi,
+} from "./cashCategories";
+import type { CustomCategory, CustomCategoryValues } from "./cashCategories";
+import { fundingErrorsFromApi, fundingToApi } from "./dailyFunding";
+import type { FundingValues } from "./dailyFunding";
+import { paymentErrorsFromApi, paymentToApi } from "./transportPayments";
+import type { PaymentValues } from "./transportPayments";
 import { transactionFromApi } from "@/lib/cashTransactions";
-import type { CashCategory, ProjectBalance, TransactionValues } from "./cash";
+import type { CancelValues, CashCategory, ProjectBalance, TransactionValues } from "./cash";
 import type { CashTransaction, TransactionType } from "@/lib/cashTransactions";
 import type { CashFilter } from "./cashQuery";
 
@@ -40,9 +53,7 @@ export async function getBalances(project?: ProjectId): Promise<readonly Project
 }
 
 export async function getCategories(): Promise<readonly CashCategory[]> {
-  return unwrap(await apiClient.GET("/api/v1/cash-transactions/categories/")).flatMap(
-    categoryFromApi,
-  );
+  return unwrap(await apiClient.GET("/api/v1/cash-transactions/categories/")).map(categoryFromApi);
 }
 
 export async function getTransactionPage(
@@ -90,15 +101,9 @@ export async function createTransaction(
   at: IsoTimestamp,
   key: string,
 ): Promise<SaveResult<keyof TransactionValues>> {
-  const body = transactionToApi(project, type, values, at);
-
-  if (body === undefined) {
-    return saveFailed;
-  }
-
   const { response, error } = await apiClient.POST("/api/v1/cash-transactions/", {
     params: idempotent(key),
-    body,
+    body: transactionToApi(project, type, values, at),
   });
 
   return saveOutcome(response, error, transactionErrorsFromApi);
@@ -109,15 +114,13 @@ export async function updateTransaction(
   values: TransactionValues,
   at: IsoTimestamp,
 ): Promise<SaveResult<keyof TransactionValues>> {
-  const body = transactionToApi(transaction.project, transaction.type, values, at);
-
-  if (body === undefined || !isRecordId(transaction.id)) {
+  if (!isRecordId(transaction.id)) {
     return saveFailed;
   }
 
   const { response, error } = await apiClient.PATCH("/api/v1/cash-transactions/{id}/", {
     params: { path: { id: Number(transaction.id) } },
-    body,
+    body: transactionToApi(transaction.project, transaction.type, values, at),
   });
 
   return saveOutcome(response, error, transactionErrorsFromApi);
@@ -129,4 +132,72 @@ export async function deleteTransaction(id: string): Promise<DeleteResult> {
   });
 
   return deleteResult(response, error);
+}
+
+export async function cancelTransaction(
+  id: string,
+  values: CancelValues,
+): Promise<SaveResult<keyof CancelValues>> {
+  if (!isRecordId(id)) {
+    return saveFailed;
+  }
+
+  const { response, error } = await apiClient.POST("/api/v1/cash-transactions/{id}/cancel/", {
+    params: { path: { id: Number(id) } },
+    body: { reason: values.reason.trim() },
+  });
+
+  return saveOutcome(response, error, cancelErrorsFromApi);
+}
+
+type SavedCategory =
+  | { ok: true; category: CustomCategory }
+  | Extract<SaveResult<keyof CustomCategoryValues>, { ok: false }>;
+
+export async function createCustomCategory(
+  values: CustomCategoryValues,
+  key: string,
+): Promise<SavedCategory> {
+  const { data, response, error } = await apiClient.POST("/api/v1/cash-categories/", {
+    params: idempotent(key),
+    body: customCategoryToApi(values),
+  });
+
+  if (data !== undefined) {
+    return { ok: true, category: customCategoryFromApi(data) };
+  }
+
+  const outcome = saveOutcome(response, error, customCategoryErrorsFromApi);
+
+  return outcome.ok ? saveFailed : outcome;
+}
+
+export async function fundDailyCash(
+  project: ProjectId,
+  values: FundingValues,
+  at: IsoTimestamp,
+  key: string,
+): Promise<SaveResult<keyof FundingValues>> {
+  const { response, error } = await apiClient.POST("/api/v1/daily-cash-fundings/", {
+    params: idempotent(key),
+    body: fundingToApi(project, values, at),
+  });
+
+  return saveOutcome(response, error, fundingErrorsFromApi);
+}
+
+export function getTransportToPay(project: ProjectId): Promise<readonly ShipmentRecord[]> {
+  return getShipments({ project, fullyPaid: false });
+}
+
+export async function payTransport(
+  shipmentId: string,
+  values: PaymentValues,
+  paidAt: IsoTimestamp,
+): Promise<SaveResult<keyof PaymentValues>> {
+  const { response, error } = await apiClient.POST("/api/v1/shipment-payments/", {
+    body: paymentToApi(values, shipmentId, paidAt),
+  });
+
+  return saveOutcome(response, error, paymentErrorsFromApi);
 }

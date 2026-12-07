@@ -3,6 +3,7 @@ import ArrowLeftIcon from "@/icons/arrow-left.svg?react";
 import ArrowRightIcon from "@/icons/arrow-right.svg?react";
 import ArrowUpIcon from "@/icons/arrow-up.svg?react";
 import BellIcon from "@/icons/bell-simple.svg?react";
+import BanknotesIcon from "@/icons/banknotes.svg?react";
 import BuildingBankIcon from "@/icons/bank.svg?react";
 import CalculatorIcon from "@/icons/calculator.svg?react";
 import CalendarIcon from "@/icons/calendar.svg?react";
@@ -41,13 +42,13 @@ import SearchIcon from "@/icons/magnifying-glass.svg?react";
 import SettingsIcon from "@/icons/settings.svg?react";
 import ShieldLockIcon from "@/icons/shield-lock.svg?react";
 import ShoppingBagIcon from "@/icons/bag-simple.svg?react";
+import SupplierIcon from "@/icons/supplier.svg?react";
 import ToolIcon from "@/icons/tool.svg?react";
 import TrashIcon from "@/icons/trash.svg?react";
 import TruckDeliveryIcon from "@/icons/truck-delivery.svg?react";
 import UserIcon from "@/icons/user.svg?react";
 import UsersIcon from "@/icons/users.svg?react";
 import UsersFourIcon from "@/icons/users-four.svg?react";
-import WarehouseIcon from "@/icons/warehouse.svg?react";
 import WifiOffIcon from "@/icons/wifi-off.svg?react";
 import WorldIcon from "@/icons/globe.svg?react";
 import XIcon from "@/icons/x.svg?react";
@@ -59,6 +60,7 @@ const glyphs = {
   "arrow-right": ArrowRightIcon,
   "arrow-up": ArrowUpIcon,
   bell: BellIcon,
+  banknotes: BanknotesIcon,
   "building-bank": BuildingBankIcon,
   calculator: CalculatorIcon,
   calendar: CalendarIcon,
@@ -97,13 +99,13 @@ const glyphs = {
   settings: SettingsIcon,
   "shield-lock": ShieldLockIcon,
   "shopping-bag": ShoppingBagIcon,
+  supplier: SupplierIcon,
   tool: ToolIcon,
   trash: TrashIcon,
   "truck-delivery": TruckDeliveryIcon,
   user: UserIcon,
   users: UsersIcon,
   "users-four": UsersFourIcon,
-  warehouse: WarehouseIcon,
   "wifi-off": WifiOffIcon,
   world: WorldIcon,
   x: XIcon,

@@ -4,7 +4,7 @@ import { DetailList } from "@/components/ui/Cards";
 import { Icon } from "@/components/ui/Icon";
 import { useCan } from "@/lib/accessContext";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { isEditable } from "./cash";
+import { isCancellable, isEditable } from "./cash";
 import { categoryShown } from "@/lib/cashTransactions";
 import type { CashTransaction } from "@/lib/cashTransactions";
 import type { CashDrawer } from "./cashQuery";
@@ -21,6 +21,9 @@ export function CashDetail({ transaction, hrefOf }: CashDetailProps) {
   const shown = (value: string) => (value === "" ? "—" : value);
   const filled = (label: string, value: string) => (value === "" ? [] : [{ label, value }]);
   const editable = isEditable(transaction);
+  const canEdit = editable && can("cash", "edit");
+  const canDelete = editable && can("cash", "delete");
+  const canCancel = isCancellable(transaction) && can("accounting", "edit");
   const sign = transaction.type === "income" ? "+" : "−";
 
   return (
@@ -54,22 +57,29 @@ export function CashDetail({ transaction, hrefOf }: CashDetailProps) {
                     date: formatDateTime(transaction.reviewedAt, locale),
                   }),
           },
+          ...filled(t("fields.cancelReason"), transaction.cancelReason),
           ...filled(t("fields.description"), transaction.description),
         ]}
       />
 
-      {editable && (can("cash", "edit") || can("cash", "delete")) ? (
+      {canEdit || canDelete || canCancel ? (
         <div className="flex flex-wrap gap-3">
-          {can("cash", "edit") ? (
+          {canEdit ? (
             <ButtonLink href={hrefOf({ kind: "edit", id: transaction.id })} variant="primary">
               <Icon name="pencil" />
               {t("edit")}
             </ButtonLink>
           ) : null}
-          {can("cash", "delete") ? (
+          {canDelete ? (
             <ButtonLink href={hrefOf({ kind: "delete", id: transaction.id })} variant="danger">
               <Icon name="trash" />
               {t("delete")}
+            </ButtonLink>
+          ) : null}
+          {canCancel ? (
+            <ButtonLink href={hrefOf({ kind: "cancel", id: transaction.id })} variant="secondary">
+              <Icon name="cancel" />
+              {t("cancel.action")}
             </ButtonLink>
           ) : null}
         </div>

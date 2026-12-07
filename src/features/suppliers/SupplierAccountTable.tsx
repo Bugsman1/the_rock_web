@@ -1,4 +1,7 @@
 import { useLocale, useTranslations } from "use-intl";
+import { ActionButton } from "@/components/ui/ActionLink";
+import { PdfPreviewDialog, usePdfPreview } from "@/components/ui/PdfPreview";
+import { isLocale } from "@/i18n/locales";
 import { useResourceName } from "@/components/resources/useResourceName";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { DataTable } from "@/components/ui/DataTable";
@@ -10,6 +13,7 @@ import { supplierHref } from "@/lib/routes";
 import type { SupplierDrawer } from "@/lib/routes";
 import type { AccountEntry } from "./supplierAccount";
 import { BalanceAmount } from "./SupplierParts";
+import { getDeliveryInvoice } from "./suppliersApi";
 
 function editDrawerOf(entry: AccountEntry): SupplierDrawer {
   return entry.type === "payment" ? { payment: entry.id } : { delivery: entry.id };
@@ -17,6 +21,36 @@ function editDrawerOf(entry: AccountEntry): SupplierDrawer {
 
 function deleteDrawerOf(entry: AccountEntry): SupplierDrawer {
   return entry.type === "payment" ? { deletePayment: entry.id } : { deleteDelivery: entry.id };
+}
+
+function DeliveryInvoice({ entry }: { entry: AccountEntry }) {
+  const t = useTranslations("suppliers.account");
+  const locale = useLocale();
+  const { loading, failed, preview, open, close } = usePdfPreview((language) =>
+    getDeliveryInvoice(entry.id, language, t("invoiceFileName", { id: entry.id, language })),
+  );
+
+  return (
+    <>
+      <ActionButton
+        icon="file-type-pdf"
+        variant="ghost"
+        busy={loading}
+        ariaLabel={t("invoiceLabel", { date: formatDateTime(entry.at, locale) })}
+        onClick={() => {
+          if (isLocale(locale)) void open(locale);
+        }}
+      >
+        {t("invoice")}
+      </ActionButton>
+      {failed ? (
+        <span role="alert" className="text-danger-700 self-center text-[12px] font-semibold">
+          {t("invoiceFailed")}
+        </span>
+      ) : null}
+      <PdfPreviewDialog preview={preview} onClose={close} />
+    </>
+  );
 }
 
 function EntryActions({ supplierId, entry }: { supplierId: string; entry: AccountEntry }) {
@@ -27,6 +61,7 @@ function EntryActions({ supplierId, entry }: { supplierId: string; entry: Accoun
 
   return (
     <div className="flex justify-end gap-1">
+      {entry.type === "delivery" ? <DeliveryInvoice entry={entry} /> : null}
       {can("suppliers", "edit") ? (
         <ActionLink
           href={supplierHref(supplierId, editDrawerOf(entry))}
@@ -65,7 +100,6 @@ type SupplierAccountTableProps = {
 export function SupplierAccountTable({ supplierId, entries }: SupplierAccountTableProps) {
   const t = useTranslations("suppliers.account");
   const locale = useLocale();
-  const can = useCan();
   const resourceName = useResourceName();
   const columns: DataColumn<AccountEntry>[] = [
     {
@@ -124,16 +158,14 @@ export function SupplierAccountTable({ supplierId, entries }: SupplierAccountTab
     },
   ];
 
-  if (can("suppliers", "edit") || can("suppliers", "delete")) {
-    columns.push({
-      key: "actions",
-      header: t("columns.actions"),
-      hideHeader: true,
-      align: "end",
-      interactive: true,
-      cell: (entry) => <EntryActions supplierId={supplierId} entry={entry} />,
-    });
-  }
+  columns.push({
+    key: "actions",
+    header: t("columns.actions"),
+    hideHeader: true,
+    align: "end",
+    interactive: true,
+    cell: (entry) => <EntryActions supplierId={supplierId} entry={entry} />,
+  });
 
   return (
     <TablePanel title={t("title")}>

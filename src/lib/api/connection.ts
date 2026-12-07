@@ -33,6 +33,10 @@ export function reportResponse(status: number) {
   setLost(isUnreachableStatus(status));
 }
 
+export function reportBackendAnswer() {
+  setLost(false);
+}
+
 export function reportConnectionFailure() {
   setLost(true);
 }

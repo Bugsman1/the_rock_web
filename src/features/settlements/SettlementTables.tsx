@@ -5,6 +5,7 @@ import type { DataColumn } from "@/components/ui/DataTable";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import type { ProjectId } from "@/lib/projects";
 import { newSettlementHref, settlementHref } from "@/lib/routes";
+import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import type { Settlement } from "./settlements";
 
@@ -117,7 +118,7 @@ export function WaitingShipmentsTable({
       header: t("waitingColumns.bags"),
       align: "end",
       className: "text-ink font-bold",
-      cell: (shipment) => formatCount(shipment.bagCount, locale),
+      cell: (shipment) => formatCount(bagsToGrind(shipment), locale),
     },
     {
       key: "transport",

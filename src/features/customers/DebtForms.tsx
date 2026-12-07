@@ -8,13 +8,13 @@ import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import type { IconName } from "@/components/ui/Icon";
 import { ReadOnlyDateAndTime } from "@/components/ui/ReadOnlyField";
 import { useToast } from "@/components/ui/Toast";
-import { TextArea, TextField } from "@/components/ui/TextField";
+import { TextField } from "@/components/ui/TextField";
 import type { Project } from "@/lib/projects";
 import type { SaveResult } from "@/lib/api/client";
 import { nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
-import { createIncreaseSchema, createNewDebtSchema } from "./debts";
-import type { CustomerDebt, IncreaseValues, NewDebtValues } from "./debts";
-import { addCustomerDebt, increaseDebt } from "./debtsApi";
+import { createNewDebtSchema } from "./debts";
+import type { NewDebtValues } from "./debts";
+import { addCustomerDebt } from "./debtsApi";
 
 export type FormDoneProps = {
   onSaved: () => void;
@@ -130,10 +130,15 @@ export const amountInputProps = {
 
 export function NewDebtForm({
   customerId,
+  project,
   projects,
   onSaved,
   onCancel,
-}: FormDoneProps & { customerId: string; projects: readonly Project[] }) {
+}: FormDoneProps & {
+  customerId: string;
+  project?: string;
+  projects: readonly Project[];
+}) {
   const t = useTranslations("customers.debts.form");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
@@ -148,7 +153,11 @@ export function NewDebtForm({
   const { register, handleSubmit, formState, setError } = useForm<NewDebtValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
-    defaultValues: { project: onlyProjectId(projects), description: "", amount: Number.NaN },
+    defaultValues: {
+      project: project ?? onlyProjectId(projects),
+      description: "",
+      amount: Number.NaN,
+    },
   });
   const { saveFailure, save } = useDebtSave<keyof NewDebtValues>({
     fields: ["project", "description", "amount"],
@@ -192,66 +201,6 @@ export function NewDebtForm({
         submitting={formState.isSubmitting}
         submitIcon="plus"
         submitLabel={t("create")}
-        onCancel={onCancel}
-      />
-    </form>
-  );
-}
-
-export function IncreaseForm({ debt, onSaved, onCancel }: FormDoneProps & { debt: CustomerDebt }) {
-  const t = useTranslations("customers.debts.form");
-  const common = useTranslations("common");
-  const toasts = useTranslations("toasts");
-  const schema = useMemo(
-    () =>
-      createIncreaseSchema({
-        required: common("validation.required"),
-        amountInvalid: t("amountInvalid"),
-      }),
-    [t, common],
-  );
-  const { register, handleSubmit, formState, setError } = useForm<IncreaseValues>({
-    mode: "onTouched",
-    resolver: zodResolver(schema),
-    defaultValues: { amount: Number.NaN, reason: "" },
-  });
-  const { saveFailure, save } = useDebtSave<keyof IncreaseValues>({
-    fields: ["amount", "reason"],
-    savedMessage: toasts("customerDebtIncreased"),
-    onSaved,
-    showFieldError: (field, message) => setError(field, { message }),
-  });
-  const { errors } = formState;
-
-  return (
-    <form
-      noValidate
-      onSubmit={handleSubmit((values) => save((key) => increaseDebt(debt.id, values, key)))}
-      className="flex flex-col gap-5"
-    >
-      <RecordedNow />
-      <TextField
-        id="increase-amount"
-        label={t("amount")}
-        {...amountInputProps}
-        error={errors.amount?.message}
-        {...register("amount", { valueAsNumber: true })}
-      />
-      <TextArea
-        id="increase-reason"
-        label={t("reason")}
-        required
-        rows={2}
-        maxLength={200}
-        error={errors.reason?.message}
-        {...register("reason")}
-      />
-      <DebtFormEnd
-        saveFailure={saveFailure}
-        dirty={formState.isDirty}
-        submitting={formState.isSubmitting}
-        submitIcon="plus"
-        submitLabel={t("increase")}
         onCancel={onCancel}
       />
     </form>

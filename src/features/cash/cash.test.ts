@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   balanceFromApi,
-  categoryFromApi,
   createTransactionSchema,
-  formCategories,
   isEditable,
   transactionErrorsFromApi,
   transactionToApi,
 } from "./cash";
-import { categoryShown, transactionFromApi } from "@/lib/cashTransactions";
+import { transactionFromApi } from "@/lib/cashTransactions";
 import type { TransactionValues } from "./cash";
 import { apiTransaction, automaticTransaction } from "./cashTesting";
 
@@ -55,6 +53,7 @@ describe("transactionFromApi", () => {
       status: "pending",
       reviewedAt: undefined,
       reviewedByName: "",
+      cancelReason: "",
       byName: "Aicha",
     });
   });
@@ -89,6 +88,7 @@ describe("isEditable", () => {
     expect(isEditable(manual)).toBe(true);
     expect(isEditable({ ...manual, status: "approved" })).toBe(false);
     expect(isEditable({ ...manual, status: "rejected" })).toBe(false);
+    expect(isEditable({ ...manual, cashBox: "daily" })).toBe(false);
     expect(
       isEditable(
         transactionFromApi({
@@ -103,7 +103,7 @@ describe("isEditable", () => {
 });
 
 describe("balanceFromApi", () => {
-  it("reads the project's own cash apart from its refiners' cash", () => {
+  it("reads the project's own cash apart from its refiners' and daily cash", () => {
     expect(
       balanceFromApi({
         project: 4,
@@ -117,7 +117,10 @@ describe("balanceFromApi", () => {
         refiners_income: "500.00",
         refiners_expense: "0.00",
         refiners_balance: "500.00",
-        balance: "-1500.00",
+        daily_income: "300.00",
+        daily_expense: "100.00",
+        daily_balance: "200.00",
+        balance: "-1300.00",
       }),
     ).toEqual({
       project: "4",
@@ -127,38 +130,8 @@ describe("balanceFromApi", () => {
       expense: 2000,
       ownerBalance: -2000,
       refinersBalance: 500,
+      dailyBalance: 200,
     });
-  });
-});
-
-describe("categoryFromApi", () => {
-  it("keeps a known category with its label, type and whether it is automatic", () => {
-    expect(
-      categoryFromApi({
-        value: "supplier_payment",
-        label: "Paiement fournisseur",
-        transaction_type: "expense",
-        is_automatic: true,
-      }),
-    ).toEqual([
-      {
-        value: "supplier_payment",
-        label: "Paiement fournisseur",
-        type: "expense",
-        automatic: true,
-      },
-    ]);
-  });
-
-  it("leaves out a category the app does not know", () => {
-    expect(
-      categoryFromApi({
-        value: "bonus",
-        label: "Prime",
-        transaction_type: "income",
-        is_automatic: false,
-      }),
-    ).toEqual([]);
   });
 });
 
@@ -219,8 +192,11 @@ describe("transactionToApi", () => {
     });
   });
 
-  it("sends nothing for a category the app does not know", () => {
-    expect(transactionToApi("3", "income", { ...values, category: "bonus" }, at)).toBeUndefined();
+  it("sends a category users added as its id", () => {
+    expect(transactionToApi("3", "expense", { ...values, category: "4" }, at)).toMatchObject({
+      category: "4",
+      category_name: "",
+    });
   });
 });
 
@@ -239,46 +215,6 @@ describe("transactionErrorsFromApi", () => {
       customer: "Inconnu.",
       categoryName: "Requis.",
     });
-  });
-});
-
-describe("formCategories", () => {
-  const categories = [
-    { value: "wages", label: "Salaires", type: "expense", automatic: false },
-    { value: "other_expense", label: "Autres", type: "expense", automatic: false },
-    { value: "fuel", label: "Carburant", type: "expense", automatic: false },
-    { value: "supplier_payment", label: "Fournisseur", type: "expense", automatic: true },
-    { value: "grinding_income", label: "Broyage", type: "income", automatic: false },
-    { value: "settlement_return", label: "Règlement", type: "income", automatic: true },
-  ] as const;
-
-  it("offers the business's own expenses in their order, another expense last", () => {
-    expect(formCategories(categories, "expense").map((category) => category.value)).toEqual([
-      "fuel",
-      "other_expense",
-    ]);
-  });
-
-  it("offers every manual income category", () => {
-    expect(formCategories(categories, "income").map((category) => category.value)).toEqual([
-      "grinding_income",
-    ]);
-  });
-});
-
-describe("categoryShown", () => {
-  const fuel = transactionFromApi({
-    ...apiTransaction,
-    transaction_type: "expense",
-    category: "fuel",
-    source: "manual",
-  });
-
-  it("shows the typed name of another expense, else the category's label", () => {
-    expect(categoryShown(fuel)).toBe("Carburant");
-    expect(categoryShown({ ...fuel, category: "other_expense", categoryName: "Pneus" })).toBe(
-      "Pneus",
-    );
   });
 });
 

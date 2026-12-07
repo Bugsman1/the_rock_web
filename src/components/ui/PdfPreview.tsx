@@ -51,9 +51,11 @@ export function usePdfPreview(load: (language: Locale) => Promise<PdfFile | unde
 
 export function PdfPreviewDialog({
   preview,
+  title,
   onClose,
 }: {
   preview: PdfPreview | undefined;
+  title?: string;
   onClose: () => void;
 }) {
   const t = useTranslations("common.pdf");
@@ -77,7 +79,7 @@ export function PdfPreviewDialog({
         <div className="flex h-full flex-col">
           <header className="border-line flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] px-5 py-3">
             <h2 id={titleId} className="text-ink text-[18px] font-bold">
-              {t("previewTitle")}
+              {title ?? t("previewTitle")}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -106,7 +108,7 @@ export function PdfPreviewDialog({
           </header>
           <iframe
             ref={frameRef}
-            title={t("previewTitle")}
+            title={title ?? t("previewTitle")}
             src={preview.url}
             className="w-full flex-1 border-0"
           />

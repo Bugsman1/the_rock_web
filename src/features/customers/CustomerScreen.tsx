@@ -14,13 +14,13 @@ import { TablePanel } from "@/components/ui/TablePanel";
 import { useCan } from "@/lib/accessContext";
 import { notFound, tryLoad } from "@/lib/api/client";
 import { getCustomer } from "@/lib/customersApi";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { CUSTOMERS_HREF, customerHref } from "@/lib/routes";
 import { getProjects } from "@/lib/projectsApi";
 import { debtActions, debtFilterFields, debtStatuses, isDebtAction } from "./debts";
-import type { CustomerDebt, DebtAction } from "./debts";
+import type { DebtAction, DebtBalance } from "./debts";
 import { LossesTable } from "./CustomerLosses";
-import { getCustomerDebts, getCustomerLosses, getDebtHistory } from "./debtsApi";
+import { getCustomerLosses, getDebtBalances, getDebtHistory } from "./debtsApi";
 import { DebtActionForm, DebtDetails, DebtStatusBadge } from "./DebtDetails";
 import { NewDebtForm } from "./DebtForms";
 
@@ -32,11 +32,11 @@ export async function customerLoader({ params, request }: LoaderFunctionArgs) {
   }
 
   const search = new URL(request.url).searchParams;
-  const [debts, losses] = await Promise.all([
-    getCustomerDebts(customer.id),
+  const [balances, losses] = await Promise.all([
+    getDebtBalances(customer.id),
     tryLoad(() => getCustomerLosses(customer.id)),
   ]);
-  const opened = debts.find((debt) => debt.id === search.get("debt"));
+  const opened = balances.find((balance) => balance.project === search.get("project"));
   const action = search.get("action");
   const chosen =
     opened !== undefined && isDebtAction(action) && debtActions(opened).includes(action)
@@ -45,80 +45,73 @@ export async function customerLoader({ params, request }: LoaderFunctionArgs) {
 
   return {
     customer,
-    debts,
+    balances,
     losses: losses.ok ? losses.data : undefined,
-    projects:
-      (chosen !== undefined && chosen !== "increase") || search.get("new") === "1"
-        ? await getProjects()
-        : [],
+    projects: chosen === "add" || search.get("new") === "1" ? await getProjects() : [],
     acting:
-      opened === undefined || chosen === undefined ? undefined : { debt: opened, action: chosen },
+      opened === undefined || chosen === undefined
+        ? undefined
+        : { balance: opened, action: chosen },
     viewing:
       opened === undefined || chosen !== undefined
         ? undefined
-        : { debt: opened, history: await getDebtHistory(opened.id) },
+        : { balance: opened, history: await getDebtHistory(customer.id, opened.project) },
     adding: search.get("new") === "1",
   };
 }
 
 const actionIcons: Record<DebtAction, IconName> = {
-  increase: "plus",
+  add: "plus",
   decrease: "minus",
   payOff: "circle-check",
 };
 
 type DebtTableProps = {
   customerId: string;
-  debts: readonly CustomerDebt[];
+  balances: readonly DebtBalance[];
   canChange: boolean;
 };
 
-function DebtTable({ customerId, debts, canChange }: DebtTableProps) {
+function DebtTable({ customerId, balances, canChange }: DebtTableProps) {
   const t = useTranslations("customers.debts");
   const common = useTranslations("common");
   const locale = useLocale();
   const money = (amount: number) => formatMoney(amount, locale);
   const filters = useFilters(debtFilterFields);
-  const shown = debts.filter(filters.matches);
-  const columns: DataColumn<CustomerDebt>[] = [
+  const shown = balances.filter(filters.matches);
+  const columns: DataColumn<DebtBalance>[] = [
     {
-      key: "description",
-      header: t("columns.description"),
+      key: "project",
+      header: t("columns.project"),
       rowLink: true,
       className: "text-ink font-bold",
-      cell: (debt) => <span dir="auto">{debt.description}</span>,
-    },
-    {
-      key: "date",
-      header: t("columns.date"),
-      className: "text-ink-muted font-semibold",
-      cell: (debt) => formatDateTime(debt.incurredAt, locale),
+      cell: (balance) => <span dir="auto">{balance.projectName}</span>,
     },
     {
       key: "total",
       header: t("columns.total"),
       align: "end",
       className: "text-ink font-semibold",
-      cell: (debt) => money(debt.total),
+      cell: (balance) => money(balance.total),
     },
     {
       key: "paid",
       header: t("columns.paid"),
       align: "end",
       className: "text-ink font-semibold",
-      cell: (debt) => money(debt.paid),
+      cell: (balance) => money(balance.paid),
     },
     {
       key: "remaining",
       header: t("columns.remaining"),
       align: "end",
       className: "text-ink font-bold",
-      cell: (debt) => money(debt.remaining),
+      cell: (balance) => money(balance.remaining),
     },
     {
       key: "status",
       header: t("columns.status"),
-      cell: (debt) => <DebtStatusBadge status={debt.status} />,
+      cell: (balance) => <DebtStatusBadge status={balance.status} />,
     },
   ];
 
@@ -128,16 +121,16 @@ function DebtTable({ customerId, debts, canChange }: DebtTableProps) {
       header: t("columns.actions"),
       align: "center",
       interactive: true,
-      cell: (debt) => (
+      cell: (balance) => (
         <div className="flex flex-wrap justify-center gap-2">
-          {debtActions(debt).map((action) => (
+          {debtActions(balance).map((action) => (
             <ActionLink
               key={action}
-              href={customerHref(customerId, { debt: debt.id, action })}
+              href={customerHref(customerId, { project: balance.project, action })}
               icon={actionIcons[action]}
               ariaLabel={t("actions.label", {
                 action: t(`actions.${action}`),
-                debt: debt.description,
+                project: balance.projectName,
               })}
             >
               {t(`actions.${action}`)}
@@ -167,16 +160,16 @@ function DebtTable({ customerId, debts, canChange }: DebtTableProps) {
       <DataTable
         columns={columns}
         rows={shown}
-        rowKey={(debt) => debt.id}
-        empty={debts.length === 0 ? t("empty") : common("noMatch")}
-        rowLink={(debt) => ({ href: customerHref(customerId, { debt: debt.id }) })}
+        rowKey={(balance) => balance.project}
+        empty={balances.length === 0 ? t("empty") : common("noMatch")}
+        rowLink={(balance) => ({ href: customerHref(customerId, { project: balance.project }) })}
       />
     </TablePanel>
   );
 }
 
 export function CustomerScreen() {
-  const { customer, debts, losses, projects, acting, viewing, adding } =
+  const { customer, balances, losses, projects, acting, viewing, adding } =
     useLoaderData<typeof customerLoader>();
   const t = useTranslations("customers.debts");
   const common = useTranslations("common");
@@ -198,18 +191,22 @@ export function CustomerScreen() {
         ) : undefined
       }
     >
-      <DebtTable customerId={customer.id} debts={debts} canChange={canAdd} />
+      <DebtTable customerId={customer.id} balances={balances} canChange={canAdd} />
       {losses === undefined ? null : <LossesTable report={losses} />}
 
       <Drawer
         open={viewing !== undefined}
         wide
-        title={viewing?.debt.description ?? ""}
+        title={viewing?.balance.projectName ?? ""}
         closeLabel={common("close")}
         onClose={close}
       >
         {viewing === undefined ? null : (
-          <DebtDetails key={viewing.debt.id} debt={viewing.debt} history={viewing.history} />
+          <DebtDetails
+            key={viewing.balance.project}
+            balance={viewing.balance}
+            history={viewing.history}
+          />
         )}
       </Drawer>
 
@@ -221,8 +218,9 @@ export function CustomerScreen() {
       >
         {acting === undefined ? null : (
           <DebtActionForm
-            key={`${acting.debt.id}-${acting.action}`}
-            debt={acting.debt}
+            key={`${acting.balance.project}-${acting.action}`}
+            customerId={customer.id}
+            balance={acting.balance}
             action={acting.action}
             projects={projects}
             onDone={close}

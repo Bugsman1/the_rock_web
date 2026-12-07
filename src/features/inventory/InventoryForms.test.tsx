@@ -52,16 +52,42 @@ describe("ResourceChangeForm", () => {
 
     expect(readOnly(fields.quantityAfter).getByText("10")).toBeVisible();
 
+    await user.type(screen.getByLabelText(fields.purchasePrice), "300");
+    await user.click(screen.getByLabelText(text.form.paidFromCash));
     await user.type(screen.getByLabelText(fields.note), "Achat");
     await user.click(screen.getByRole("button", { name: text.form.increaseSubmit }));
 
     expect(api.changeResourceQuantity).toHaveBeenCalledWith(
       "2",
       "increase",
-      { quantity: 1.5, note: "Achat", fromSupplier: false, supplier: "", price: Number.NaN },
+      {
+        quantity: 1.5,
+        note: "Achat",
+        fromSupplier: false,
+        supplier: "",
+        price: 300,
+        paidFromCash: true,
+      },
       expect.any(String),
     );
     expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("asks the purchase price of an increase, above zero when the cash pays it", async () => {
+    const user = userEvent.setup();
+    renderChangeForm("increase");
+
+    await user.type(screen.getByLabelText(fields.quantity), "2");
+    await user.click(screen.getByRole("button", { name: text.form.increaseSubmit }));
+
+    expect(await screen.findByText(text.errors.priceInvalid)).toBeVisible();
+
+    await user.type(screen.getByLabelText(fields.purchasePrice), "0");
+    await user.click(screen.getByLabelText(text.form.paidFromCash));
+    await user.click(screen.getByRole("button", { name: text.form.increaseSubmit }));
+
+    expect(await screen.findByText(text.errors.priceAboveZero)).toBeVisible();
+    expect(api.changeResourceQuantity).not.toHaveBeenCalled();
   });
 
   it("records a decrease as a quantity and a note, with no shipment or refining", async () => {
@@ -135,9 +161,11 @@ describe("ResourceChangeForm", () => {
     expect(api.changeResourceQuantity).not.toHaveBeenCalled();
   });
 
-  it("offers no supplier on a decrease", () => {
+  it("offers no supplier, price or cash payment on a decrease", () => {
     renderChangeForm("decrease", supplied);
     expect(screen.queryByLabelText(text.form.fromSupplier)).toBeNull();
+    expect(screen.queryByLabelText(fields.purchasePrice)).toBeNull();
+    expect(screen.queryByLabelText(text.form.paidFromCash)).toBeNull();
   });
 
   it("offers no supplier for a resource without suppliers", () => {

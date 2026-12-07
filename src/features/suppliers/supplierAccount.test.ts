@@ -158,6 +158,8 @@ describe("deliveryFromApi", () => {
         delivered_at: at,
         notes: "",
         is_initial: true,
+        invoice_number: null,
+        invoiced_at: null,
         created_by_name: "Aicha",
         ...stamps,
       }),

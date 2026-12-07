@@ -38,7 +38,6 @@ export function UserForm({ user, projects, roles: roleChoices, onSaved, onCancel
       createUserSchema(
         {
           required: common("validation.required"),
-          emailInvalid: t("form.errors.emailInvalid"),
           phoneInvalid: common("validation.phoneInvalid"),
           passwordShort: t("form.errors.passwordShort", { min: PASSWORD_MIN_LENGTH }),
           projectRequired: t("form.errors.projectRequired"),
@@ -57,7 +56,6 @@ export function UserForm({ user, projects, roles: roleChoices, onSaved, onCancel
     resolver: zodResolver(schema),
     defaultValues: {
       name: user?.name ?? "",
-      email: user?.email ?? "",
       phone: user?.phone ?? "",
       role: user?.role?.id ?? "",
       password: "",
@@ -105,17 +103,6 @@ export function UserForm({ user, projects, roles: roleChoices, onSaved, onCancel
         autoComplete="off"
         error={errors.name?.message}
         {...register("name")}
-      />
-
-      <TextField
-        id="user-email"
-        type="email"
-        dir="ltr"
-        label={t("fields.email")}
-        required
-        autoComplete="off"
-        error={errors.email?.message}
-        {...register("email")}
       />
 
       <Controller

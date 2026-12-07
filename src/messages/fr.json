@@ -71,9 +71,8 @@
       "welcomeTitle": "Bon retour",
       "welcomeBody": "Connectez-vous pour poursuivre votre travail et accéder à votre tableau de bord.",
       "copyright": "© {year} {company}",
-      "email": {
-        "label": "Adresse e-mail",
-        "placeholder": "name@example.com"
+      "phone": {
+        "label": "Téléphone"
       },
       "password": {
         "label": "Mot de passe",
@@ -84,14 +83,40 @@
       "submit": "Se connecter",
       "submitting": "Connexion en cours",
       "errors": {
-        "invalidCredentials": "L'adresse e-mail ou le mot de passe est incorrect",
+        "invalidCredentials": "Le téléphone ou le mot de passe est incorrect",
         "unavailable": "Le serveur est injoignable pour le moment, réessayez plus tard",
         "noAccess": "Ce compte n'a pas de rôle autorisé, contactez le directeur",
-        "emailRequired": "L'adresse e-mail est requise",
-        "emailInvalid": "Le format de l'adresse e-mail est invalide",
-        "passwordRequired": "Le mot de passe est requis"
+        "passwordRequired": "Le mot de passe est requis",
+        "phoneRequired": "Le téléphone est requis",
+        "phoneInvalid": "Le numéro de téléphone est invalide",
+        "codeNotSent": "Le code n'a pas pu être envoyé par WhatsApp, réessayez plus tard",
+        "tooManyCodes": "Trop de codes demandés, réessayez plus tard",
+        "stepExpired": "Cette étape a expiré, reconnectez-vous"
       },
       "contactAdmin": "Si vous n'avez pas de compte, veuillez contacter votre superviseur ou le directeur."
+    },
+    "code": {
+      "title": "Code de vérification",
+      "sentTo": "Un code à 6 chiffres a été envoyé par WhatsApp au <phone></phone>",
+      "label": "Code",
+      "submit": "Confirmer",
+      "submitting": "Vérification du code",
+      "resend": "Renvoyer le code",
+      "resendIn": "Renvoyer dans {seconds} s",
+      "back": "Retour à la connexion",
+      "errors": {
+        "codeRequired": "Le code est requis",
+        "codeInvalid": "Le code comporte 6 chiffres"
+      }
+    },
+    "newPassword": {
+      "title": "Choisissez votre mot de passe",
+      "label": "Nouveau mot de passe",
+      "confirmLabel": "Confirmer le mot de passe",
+      "submit": "Enregistrer et se connecter",
+      "errors": {
+        "confirmMismatch": "Les mots de passe ne correspondent pas"
+      }
     }
   },
   "shell": {
@@ -105,6 +130,7 @@
       "shipments": "Expéditions",
       "milling": "Broyage",
       "refining": "Affinage",
+      "dailyCash": "Caisse quotidienne",
       "customers": "Clients",
       "settlement": "Règlement final",
       "accounting": "Comptabilité",
@@ -161,7 +187,7 @@
       "add": "Ajouter une dette",
       "empty": "Aucune dette pour ce client.",
       "columns": {
-        "description": "Note",
+        "project": "Projet",
         "date": "Date",
         "total": "Total",
         "paid": "Payé",
@@ -180,31 +206,29 @@
         "amount": "Montant",
         "note": "Note",
         "balance": "Solde",
-        "created": "Dette enregistrée",
-        "increase": "Augmentation",
-        "payment": "Paiement"
+        "debt": "Dette",
+        "payment": "Paiement",
+        "by": "Par"
       },
       "actions": {
-        "increase": "Augmenter",
+        "add": "Ajouter une dette",
         "decrease": "Diminuer",
         "payOff": "Payée en totalité",
-        "label": "{action} : {debt}"
+        "label": "{action} : {project}"
       },
       "form": {
         "newTitle": "Nouvelle dette",
-        "increaseTitle": "Augmenter la dette",
+        "addTitle": "Ajouter une dette",
         "decreaseTitle": "Diminuer la dette",
         "payOffTitle": "Dette payée en totalité",
         "description": "Note",
         "amount": "Montant",
-        "reason": "Raison",
         "notes": "Notes",
         "date": "Date",
         "time": "Heure",
         "amountInvalid": "Saisissez un montant supérieur à 0",
         "amountTooHigh": "Le montant ne peut pas dépasser le reste à payer ({amount})",
         "create": "Ajouter la dette",
-        "increase": "Enregistrer l'augmentation",
         "decrease": "Enregistrer le paiement",
         "payOff": "Confirmer le paiement total",
         "saving": "Enregistrement"
@@ -246,7 +270,6 @@
       "title": "Profil",
       "description": "Les informations de votre compte. Pour les modifier, contactez le directeur.",
       "name": "Nom",
-      "email": "Adresse e-mail",
       "phone": "Téléphone",
       "role": "Rôle",
       "none": "—"
@@ -297,20 +320,27 @@
       "editLabel": "Modifier la machine {number}",
       "fields": {
         "number": "Numéro de la machine",
+        "from": "Numéro de la première machine",
+        "count": "Nombre de machines",
         "status": "Statut",
         "action": "Action"
       },
       "form": {
-        "newTitle": "Nouvelle machine",
+        "newTitle": "Nouvelles machines",
         "title": "Modifier la machine",
-        "create": "Ajouter la machine",
+        "create": "{count, plural, one {Ajouter la machine} other {Ajouter les # machines}}",
         "submit": "Enregistrer les modifications",
         "saving": "Enregistrement de la machine",
         "errors": {
           "numberInvalid": "Saisissez un nombre entier entre 1 et 9999",
-          "numberTaken": "Ce numéro est déjà utilisé par une autre machine de ce projet"
+          "numberTaken": "Ce numéro est déjà utilisé par une autre machine de ce projet",
+          "countInvalid": "Saisissez un nombre entier entre 1 et 100",
+          "beyondMax": "La dernière machine dépasserait le numéro 9999",
+          "numbersTaken": "Déjà utilisés dans ce projet : {numbers}"
         },
-        "nextFree": "Prochain numéro libre : {number}"
+        "nextFree": "Prochain numéro libre : {number}",
+        "added": "Machines ajoutées",
+        "range": "{count, plural, one {Machine {from}} other {Machines {from} à {to}}}"
       }
     }
   },
@@ -327,12 +357,11 @@
     "editLabel": "Modifier {name}",
     "fields": {
       "name": "Nom complet",
-      "email": "Adresse e-mail",
       "phone": "Téléphone",
       "role": "Rôle",
       "project": "Projet",
-      "password": "Mot de passe",
-      "newPassword": "Nouveau mot de passe",
+      "password": "Mot de passe temporaire",
+      "newPassword": "Nouveau mot de passe temporaire",
       "action": "Action"
     },
     "passwordKeep": "Laissez vide pour garder le mot de passe actuel",
@@ -343,7 +372,6 @@
       "submit": "Enregistrer les modifications",
       "saving": "Enregistrement de l'utilisateur",
       "errors": {
-        "emailInvalid": "Le format de l'adresse e-mail est invalide",
         "passwordShort": "Le mot de passe doit contenir au moins {min} caractères",
         "projectRequired": "Choisissez le projet du superviseur"
       }
@@ -394,6 +422,7 @@
         "locations": "Projets et machines",
         "audit": "Journal d'audit",
         "cash": "Caisse",
+        "daily_cash": "Caisse quotidienne",
         "accounting": "Comptabilité"
       },
       "form": {
@@ -415,7 +444,7 @@
         "failed": "La suppression a échoué, réessayez dans un instant"
       }
     },
-    "searchPlaceholder": "Rechercher par nom, e-mail ou téléphone..."
+    "searchPlaceholder": "Rechercher par nom ou téléphone..."
   },
   "shipments": {
     "title": "Expéditions",
@@ -436,7 +465,6 @@
         "amountInvalid": "Saisissez un montant valide, 0 ou plus",
         "passengerCountInvalid": "Saisissez un nombre de passagers valide, 0 ou plus",
         "phoneTaken": "Ce numéro appartient au client {name}",
-        "paymentTooHigh": "Ne peut pas dépasser le total du transport",
         "totalBelowPaid": "Le total du transport ne peut pas être inférieur au montant payé ({paid}).",
         "bagsBelowTest": "Le nombre de sacs doit dépasser les sacs de test ({testBags})",
         "passengerFareRequired": "Saisissez le prix par passager : l'expédition a des passagers"
@@ -456,8 +484,6 @@
       "passengersTransportCost": "Transport des passagers",
       "transportTotal": "Total du transport",
       "sourcePlaceholder": "Écrivez la provenance de l'expédition",
-      "currentPayment": "Paiement actuel",
-      "remainingToPay": "Reste à payer",
       "unloadingFare": "Déchargement par sac",
       "unloadingTotal": "Déchargement des sacs",
       "saved": {
@@ -473,7 +499,6 @@
         "fileName": "facture-expedition-{id}-{language}.pdf",
         "debtFailed": "L'expédition est enregistrée mais la dette n'a pas pu l'être. Ajoutez-la depuis la page de l'expédition."
       },
-      "paid": "Montant payé",
       "saveChanges": "Enregistrer les modifications",
       "debt": "Dette",
       "debtNotes": "Motif de la dette"
@@ -539,21 +564,11 @@
     },
     "detail": {
       "title": "Expédition {number}",
-      "paymentsTitle": "Versements",
       "detailsTitle": "Informations de l'expédition",
       "columns": {
-        "number": "Versement",
-        "paidAt": "Date du paiement",
         "amount": "Montant",
-        "notes": "Notes",
         "incurredAt": "Date de la dette"
       },
-      "installment": "Versement {n}",
-      "noPayments": "Aucun versement sur cette expédition pour le moment.",
-      "total": "Total du transport",
-      "paid": "Payé",
-      "left": "Reste à payer",
-      "addPayment": "Ajouter un versement",
       "currentBags": "Sacs actuels",
       "testBags": "Sacs d'essai",
       "totalBags": "Total des sacs",
@@ -565,21 +580,6 @@
       "noDebt": "Aucune dette sur cette expédition.",
       "cancelledAt": "Annulée le",
       "cancelReason": "Motif de l'annulation"
-    },
-    "paymentForm": {
-      "title": "Nouveau versement",
-      "amount": "Montant",
-      "date": "Date du paiement",
-      "time": "Heure du paiement",
-      "notes": "Notes",
-      "submit": "Ajouter le versement",
-      "saving": "Enregistrement du versement",
-      "errors": {
-        "amountInvalid": "Saisissez un montant supérieur à 0.",
-        "amountTooHigh": "Le montant ne peut pas dépasser le reste à payer ({left})."
-      },
-      "leftNow": "Reste à payer actuellement",
-      "leftAfter": "Reste après ce versement"
     },
     "debt": {
       "badge": "Dette"
@@ -742,7 +742,16 @@
         "underMaintenance": "En maintenance",
         "placeholder": "Le suivi détaillé de la maintenance arrivera avec le module dédié."
       },
-      "editOperation": "Modifier le broyage"
+      "editOperation": "Modifier le broyage",
+      "cancelGrinding": "Annuler le broyage"
+    },
+    "cancel": {
+      "title": "Annuler le broyage de l'expédition {number}",
+      "question": "Les sacs reviennent à l'expédition, le mercure au stock et la machine est libérée. L'annulation est définitive.",
+      "reason": "Motif de l'annulation",
+      "confirm": "Annuler le broyage",
+      "cancelling": "Annulation…",
+      "keep": "Retour"
     },
     "end": {
       "title": "Terminer le broyage",
@@ -1036,6 +1045,14 @@
     "increase": "Augmenter",
     "decrease": "Diminuer",
     "historyListTitle": "Mouvements de quantité",
+    "purchases": {
+      "title": "Achats non payés",
+      "empty": "Aucun achat en attente de paiement.",
+      "pay": "Payer",
+      "payLabel": "Payer l'achat du {date} depuis la caisse",
+      "payTitle": "Payer un achat de {name} depuis la caisse",
+      "paySubmit": "Payer depuis la caisse"
+    },
     "changeTypes": {
       "initial": "Quantité initiale",
       "increase": "Augmentation",
@@ -1062,7 +1079,10 @@
       "supplier": "Fournisseur",
       "initialPrice": "Prix de la quantité initiale",
       "suppliers": "Fournisseurs",
-      "deliveryPrice": "Montant de la livraison"
+      "deliveryPrice": "Montant de la livraison",
+      "purchasePrice": "Prix d'achat",
+      "price": "Prix",
+      "cash": "Caisse"
     },
     "form": {
       "newTitle": "Nouvelle ressource",
@@ -1074,13 +1094,15 @@
       "decreaseSubmit": "Enregistrer la diminution",
       "noSupplier": "Sans fournisseur",
       "fromSupplier": "Reçue d'un fournisseur",
-      "supplierPlaceholder": "Choisir le fournisseur"
+      "supplierPlaceholder": "Choisir le fournisseur",
+      "paidFromCash": "Payé depuis la caisse"
     },
     "errors": {
       "quantityInvalid": "Saisissez une quantité valide d'au moins 0",
       "changeInvalid": "Saisissez une quantité supérieure à 0",
       "quantityTooMuch": "Il ne reste que {left}",
-      "priceInvalid": "Saisissez un prix valide d'au moins 0"
+      "priceInvalid": "Saisissez un prix valide d'au moins 0",
+      "priceAboveZero": "Saisissez un prix supérieur à 0 pour payer depuis la caisse"
     },
     "refiningMaterial": "Matière d'affinage",
     "grindingNumber": "broyage {number}",
@@ -1100,7 +1122,8 @@
   "suppliers": {
     "title": "Fournisseurs",
     "listTitle": "Liste des fournisseurs",
-    "count": "Fournisseurs : {count}",
+    "supplierCount": "Fournisseurs",
+    "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres.",
     "new": "Nouveau fournisseur",
     "empty": "Aucun fournisseur pour le moment.",
     "noResults": "Aucun fournisseur ne correspond.",
@@ -1153,7 +1176,11 @@
         "payment": "Paiement",
         "delivery": "Livraison",
         "initial": "Quantité initiale"
-      }
+      },
+      "invoice": "Facture",
+      "invoiceLabel": "Facture de la livraison du {date}",
+      "invoiceFailed": "La facture n'a pas pu être téléchargée, réessayez.",
+      "invoiceFileName": "facture-livraison-{id}-{language}.pdf"
     },
     "payments": {
       "add": "Enregistrer un paiement",
@@ -1198,7 +1225,7 @@
     "fields": {
       "at": "Date",
       "user": "Utilisateur",
-      "email": "E-mail",
+      "phone": "Téléphone",
       "action": "Opération",
       "model": "Type d'enregistrement",
       "object": "N° d'enregistrement",
@@ -1369,7 +1396,7 @@
     "projectAdded": "Projet ajouté",
     "projectUpdated": "Projet modifié",
     "projectDeleted": "Projet supprimé",
-    "machineAdded": "Machine ajoutée",
+    "machinesAdded": "{count, plural, one {Machine ajoutée} other {# machines ajoutées}}",
     "machineUpdated": "Machine modifiée",
     "userAdded": "Utilisateur ajouté",
     "userUpdated": "Utilisateur modifié",
@@ -1380,10 +1407,10 @@
     "settlementUpdated": "Règlement modifié",
     "settlementDeleted": "Règlement supprimé",
     "customerDebtAdded": "Dette ajoutée",
-    "customerDebtIncreased": "Dette augmentée",
     "customerDebtDecreased": "Paiement enregistré",
     "customerDebtPaidOff": "Dette payée en totalité",
     "shipmentCancelled": "Expédition annulée",
+    "grindingCancelled": "Broyage annulé",
     "testBagsSaved": "Sacs d'essai enregistrés",
     "mercuryExtraAdded": "Mercure supplémentaire ajouté",
     "employeeAdded": "Employé ajouté",
@@ -1417,18 +1444,26 @@
     "cashDeleted": "Mouvement supprimé",
     "cashApproved": "Mouvement approuvé",
     "cashRejected": "Mouvement rejeté",
-    "returnSaved": "Retour enregistré"
+    "returnSaved": "Retour enregistré",
+    "purchasePaid": "Paiement enregistré dans la caisse",
+    "cashCancelled": "Mouvement annulé",
+    "dailySpendRecorded": "Dépense enregistrée",
+    "dailySpendUpdated": "Dépense modifiée",
+    "dailySpendDeleted": "Dépense supprimée",
+    "dailyCashFunded": "Caisse quotidienne alimentée"
   },
   "cash": {
     "title": "Caisse",
     "recordIncome": "Enregistrer une entrée",
     "recordExpense": "Enregistrer une dépense",
+    "fundDaily": "Alimenter la caisse quotidienne",
     "balances": {
       "capital": "Capital",
       "income": "Entrées",
       "expense": "Dépenses",
       "balance": "Solde",
-      "refinersBalance": "Caisse des affineurs"
+      "refinersBalance": "Caisse des affineurs",
+      "dailyBalance": "Caisse quotidienne"
     },
     "list": {
       "title": "Mouvements",
@@ -1450,7 +1485,8 @@
       "actions": "Actions",
       "categoryName": "Nom de la dépense",
       "source": "Origine",
-      "cashBox": "Caisse"
+      "cashBox": "Caisse",
+      "cancelReason": "Motif d'annulation"
     },
     "types": {
       "income": "Entrée",
@@ -1458,7 +1494,8 @@
     },
     "cashBoxes": {
       "project": "Caisse du projet",
-      "refiners": "Caisse des affineurs"
+      "refiners": "Caisse des affineurs",
+      "daily": "Caisse quotidienne"
     },
     "edit": "Modifier",
     "delete": "Supprimer",
@@ -1489,14 +1526,177 @@
       "shipment_payment": "Paiement du transport d'une expédition",
       "settlement_return": "Retour d'une expédition réglée",
       "employee_withdrawal": "Retrait d'un employé",
-      "refining": "Paie d'un affineur"
+      "refining": "Paie d'un affineur",
+      "resource_purchase": "Achat de stock",
+      "shipment_debt": "Dette sur une expédition",
+      "shipment_cancellation": "Annulation d'une expédition",
+      "daily_funding": "Alimentation de la caisse quotidienne"
     },
     "statuses": {
       "pending": "En attente",
       "approved": "Approuvé",
-      "rejected": "Rejeté"
+      "rejected": "Rejeté",
+      "cancelled": "Annulé"
     },
-    "reviewedBy": "{status} par {name} le {date}"
+    "reviewedBy": "{status} par {name} le {date}",
+    "cancel": {
+      "action": "Annuler le mouvement",
+      "title": "Annuler le mouvement",
+      "question": "Annuler « {description} » ({amount}, {date}) ? Il ne comptera plus, et l'annulation est définitive.",
+      "confirm": "Confirmer l'annulation",
+      "cancelling": "Annulation"
+    },
+    "categories": {
+      "add": "Ajouter",
+      "addCategory": "Nouvelle catégorie",
+      "fields": {
+        "name": "Nom de la catégorie"
+      }
+    },
+    "fund": {
+      "title": "Alimenter la caisse quotidienne",
+      "notes": "Notes",
+      "submit": "Alimenter"
+    },
+    "transport": {
+      "title": "Transport à payer",
+      "empty": "Aucun transport à payer.",
+      "columns": {
+        "shipment": "Expédition",
+        "client": "Client",
+        "arrivedAt": "Arrivée",
+        "total": "Total du transport",
+        "paid": "Payé",
+        "left": "Reste à payer",
+        "action": "Action"
+      },
+      "pay": "Payer",
+      "payLabel": "Payer le transport de l'expédition {number}",
+      "form": {
+        "title": "Payer le transport de {number}",
+        "amount": "Montant",
+        "date": "Date du paiement",
+        "time": "Heure du paiement",
+        "notes": "Notes",
+        "submit": "Ajouter le versement",
+        "saving": "Enregistrement du versement",
+        "errors": {
+          "amountInvalid": "Saisissez un montant supérieur à 0.",
+          "amountTooHigh": "Le montant ne peut pas dépasser le reste à payer ({left})."
+        },
+        "leftNow": "Reste à payer actuellement",
+        "leftAfter": "Reste après ce versement"
+      }
+    }
+  },
+  "dailyCash": {
+    "title": "Caisse quotidienne",
+    "noProjects": "Aucun projet pour le moment.",
+    "recordSpend": "Enregistrer une dépense",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editLabel": "Modifier la dépense du {date}",
+    "deleteLabel": "Supprimer la dépense du {date}",
+    "balances": {
+      "available": "Disponible",
+      "balance": "Solde",
+      "pendingExpense": "Dépenses en attente"
+    },
+    "types": {
+      "income": "Alimentation",
+      "expense": "Dépense"
+    },
+    "fields": {
+      "date": "Date",
+      "type": "Type",
+      "description": "Description",
+      "amount": "Montant",
+      "by": "Par",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "list": {
+      "title": "Mouvements",
+      "count": "Mouvements : {count}",
+      "empty": "Aucun mouvement pour le moment.",
+      "noResults": "Aucun mouvement ne correspond à ces filtres.",
+      "searchPlaceholder": "Description"
+    },
+    "form": {
+      "newTitle": "Nouvelle dépense",
+      "editTitle": "Modifier la dépense",
+      "time": "Heure",
+      "amountInvalid": "Saisissez un montant supérieur à 0",
+      "create": "Enregistrer",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement"
+    },
+    "remove": {
+      "title": "Supprimer la dépense",
+      "question": "Supprimer « {description} » ({amount}, {date}) ? Cette action est définitive."
+    }
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "noProjects": "Aucun projet pour le moment.",
+    "report": "Rapport du jour",
+    "reportTitle": "Rapport du jour",
+    "reportFileName": "rapport-du-jour.pdf",
+    "reportFailed": "Le rapport n'a pas pu être ouvert.",
+    "attention": {
+      "title": "À traiter",
+      "empty": "Rien à traiter.",
+      "longGrindings": "{count, plural, one {# broyage en cours depuis longtemps} other {# broyages en cours depuis longtemps}}",
+      "longGrindingsDetail": "Plus de {hours} h après le début",
+      "goldNotWeighed": "{count, plural, one {# affinage sans or pesé} other {# affinages sans or pesé}}",
+      "shipmentsToSettle": "{count, plural, one {# expédition à régler} other {# expéditions à régler}}",
+      "customers": "{count, plural, one {# client} other {# clients}}",
+      "unapprovedCash": "{count, plural, one {# mouvement de caisse à approuver} other {# mouvements de caisse à approuver}}",
+      "unapprovedCashDetail": "Entrées {income} · Dépenses {expense}",
+      "unpaidTransport": "{count, plural, one {# transport non payé au chauffeur} other {# transports non payés aux chauffeurs}}",
+      "leftToPay": "Reste à payer {amount}"
+    },
+    "today": {
+      "grams": "{grams} g",
+      "bags": {
+        "title": "Sacs aujourd'hui",
+        "arrived": "Arrivés",
+        "ground": "Broyés",
+        "grinding": "En broyage",
+        "notGround": "En stock, non broyés"
+      },
+      "grinders": {
+        "title": "Machines",
+        "total": "Total",
+        "maintenance": "En maintenance"
+      },
+      "refining": {
+        "title": "Affinage aujourd'hui",
+        "gold": "Or sans mercure",
+        "goldWithMercury": "Or avec mercure",
+        "refinings": "Affinages",
+        "notWeighed": "Non pesés"
+      },
+      "mercury": {
+        "title": "Mercure",
+        "spent": "Utilisé aujourd'hui",
+        "remaining": "Reste en stock"
+      },
+      "cash": {
+        "title": "Caisse aujourd'hui",
+        "income": "Entrées approuvées",
+        "expense": "Dépenses approuvées",
+        "net": "Net",
+        "pendingIncome": "Entrées en attente",
+        "pendingExpense": "Dépenses en attente",
+        "ownerBalance": "Caisse du projet",
+        "dailyBalance": "Caisse quotidienne",
+        "refinersBalance": "Caisse des affineurs",
+        "category": "Dépenses par catégorie",
+        "amount": "Montant",
+        "noExpenses": "Aucune dépense approuvée aujourd'hui."
+      }
+    }
   },
   "accounting": {
     "title": "Comptabilité",
@@ -1549,6 +1749,7 @@
       "empty": "Aucune expédition réglée dans ce projet.",
       "settlement": "Règlement",
       "customer": "Client",
+      "phone": "Téléphone",
       "shipment": "Expédition",
       "cost": "Coût total",
       "return": "Retour",

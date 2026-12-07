@@ -35,7 +35,7 @@ function answerMe(fullName: string, role = "manager", viewable: readonly Module[
     http.get(ME_URL, () =>
       HttpResponse.json({
         full_name: fullName,
-        email: "user@mills.mr",
+        phone: "+22222411830",
         is_superuser: false,
         role: {
           id: 1,

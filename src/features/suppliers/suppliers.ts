@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
 import { fromDecimal } from "@/lib/format";
 import { formatPhone, isValidPhone, phoneToApi } from "@/lib/phone";
+import { rowOfProject } from "@/lib/projects";
+import type { ProjectId } from "@/lib/projects";
 import { kindNamed } from "@/lib/resourceKinds";
 import type { ResourceKind } from "@/lib/resourceKinds";
 
@@ -125,4 +127,36 @@ export function supplierErrorsFromApi(
     ...(errors.notes === undefined ? {} : { notes: errors.notes }),
     ...(errors.resources === undefined ? {} : { resources: errors.resources }),
   };
+}
+
+export type SuppliersSummary = {
+  suppliers: number;
+  paid: number;
+  delivered: number;
+  owed: number;
+  advance: number;
+};
+
+type ProjectSuppliersSummary = SuppliersSummary & { project: ProjectId };
+
+const noSuppliers: SuppliersSummary = { suppliers: 0, paid: 0, delivered: 0, owed: 0, advance: 0 };
+
+export function supplierSummaryFromApi(
+  rows: readonly ApiSchema<"ProjectSuppliersSummary">[],
+): readonly ProjectSuppliersSummary[] {
+  return rows.map((row) => ({
+    project: String(row.project),
+    suppliers: row.supplier_count,
+    paid: fromDecimal(row.paid_amount),
+    delivered: fromDecimal(row.delivered_amount),
+    owed: fromDecimal(row.owed_amount),
+    advance: fromDecimal(row.advance_amount),
+  }));
+}
+
+export function suppliersOf(
+  rows: readonly ProjectSuppliersSummary[],
+  project: ProjectId,
+): SuppliersSummary {
+  return rowOfProject(rows, project) ?? noSuppliers;
 }

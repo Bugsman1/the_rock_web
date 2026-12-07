@@ -55,10 +55,12 @@ export function ResourceChangeForm({ resource, type, onSaved, onCancel }: Resour
             left: formatQuantity(resource.currentQuantity, locale),
           }),
           priceInvalid: t("errors.priceInvalid"),
+          priceAboveZero: t("errors.priceAboveZero"),
         },
+        type,
         available,
       ),
-    [t, common, locale, resource.currentQuantity, available],
+    [t, common, locale, resource.currentQuantity, type, available],
   );
 
   const { control, register, handleSubmit, formState, setError } = useForm<ResourceChangeValues>({
@@ -70,6 +72,7 @@ export function ResourceChangeForm({ resource, type, onSaved, onCancel }: Resour
       fromSupplier: false,
       supplier: "",
       price: Number.NaN,
+      paidFromCash: false,
     },
   });
 
@@ -141,31 +144,42 @@ export function ResourceChangeForm({ resource, type, onSaved, onCancel }: Resour
         ) : null}
 
         {offersSupplier && fromSupplier ? (
-          <>
-            <Select
-              id="resource-change-supplier"
-              label={t("fields.supplier")}
-              required
-              placeholder={t("form.supplierPlaceholder")}
-              options={resource.suppliers.map((choice) => ({
-                value: choice.id,
-                label: choice.name,
-              }))}
-              error={errors.supplier?.message}
-              {...register("supplier")}
+          <Select
+            id="resource-change-supplier"
+            label={t("fields.supplier")}
+            required
+            placeholder={t("form.supplierPlaceholder")}
+            options={resource.suppliers.map((choice) => ({
+              value: choice.id,
+              label: choice.name,
+            }))}
+            error={errors.supplier?.message}
+            {...register("supplier")}
+          />
+        ) : null}
+
+        {type === "increase" ? (
+          <TextField
+            id="resource-change-price"
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            label={fromSupplier ? t("fields.deliveryPrice") : t("fields.purchasePrice")}
+            required
+            error={errors.price?.message}
+            {...register("price", { valueAsNumber: true })}
+          />
+        ) : null}
+
+        {type === "increase" && !fromSupplier ? (
+          <div className="self-end pb-2">
+            <Checkbox
+              id="resource-change-paid-from-cash"
+              label={t("form.paidFromCash")}
+              {...register("paidFromCash")}
             />
-            <TextField
-              id="resource-change-price"
-              type="number"
-              min={0}
-              step="any"
-              inputMode="decimal"
-              label={t("fields.deliveryPrice")}
-              required
-              error={errors.price?.message}
-              {...register("price", { valueAsNumber: true })}
-            />
-          </>
+          </div>
         ) : null}
 
         <div className="sm:col-span-2">

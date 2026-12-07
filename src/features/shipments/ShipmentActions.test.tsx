@@ -127,8 +127,8 @@ describe("test bags", () => {
     return { user, dialog: within(screen.getByRole("dialog")) };
   }
 
-  it("shows the current bags, the test bags and their total", async () => {
-    answer([firstPayment], "350.00", { bags_count: 8.5, test_bags_count: 1.5 });
+  it("shows the bags to grind, the test bags and the bags carried", async () => {
+    answer([firstPayment], "350.00", { bags_count: 10, test_bags_count: 1.5 });
     openShipment();
 
     expect(await screen.findByText(detail.currentBags)).toBeVisible();
@@ -139,13 +139,13 @@ describe("test bags", () => {
     ]);
   });
 
-  it("moves the test bags out of the current bags, keeping the total", async () => {
+  it("sends the test bags only, keeping the bags carried", async () => {
     answer([firstPayment]);
     let sent: unknown;
     server.use(
       http.patch(`${API}/shipments/52/`, async ({ request }) => {
         sent = await request.json();
-        answer([firstPayment], "350.00", { bags_count: 8.5, test_bags_count: 1.5 });
+        answer([firstPayment], "350.00", { bags_count: 10, test_bags_count: 1.5 });
         return HttpResponse.json({});
       }),
     );
@@ -157,7 +157,7 @@ describe("test bags", () => {
     await user.click(dialog.getByRole("button", { name: testBags.submit }));
 
     await waitFor(() => expect(fact(detail.testBags)).toBe("1,5"));
-    expect(sent).toEqual({ bags_count: 8.5, test_bags_count: 1.5 });
+    expect(sent).toEqual({ test_bags_count: 1.5 });
     expect(fact(detail.currentBags)).toBe("8,5");
     expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
       messages.toasts.testBagsSaved,
@@ -168,7 +168,7 @@ describe("test bags", () => {
     answer([firstPayment]);
     server.use(
       http.patch(`${API}/shipments/52/`, () => {
-        answer([firstPayment], "350.00", { bags_count: 8.5, test_bags_count: 1.5 });
+        answer([firstPayment], "350.00", { bags_count: 10, test_bags_count: 1.5 });
         return HttpResponse.json({});
       }),
     );
@@ -193,8 +193,8 @@ describe("test bags", () => {
     expect(transportTotal()).toBe("3 200");
   });
 
-  it("edits the full bag count and sends the bags left once the test bags are taken out", async () => {
-    answer([firstPayment], "350.00", { bags_count: 8.5, test_bags_count: 1.5 });
+  it("edits the bags carried, test bags included, and sends them as typed", async () => {
+    answer([firstPayment], "350.00", { bags_count: 10, test_bags_count: 1.5 });
     let sent: unknown;
     server.use(
       http.patch(`${API}/shipments/52/`, async ({ request }) => {
@@ -213,12 +213,12 @@ describe("test bags", () => {
     await user.click(screen.getByRole("button", { name: form.saveChanges }));
 
     await screen.findByRole("heading", { name: "project shipments" });
-    expect(sent).toMatchObject({ bags_count: 10.5 });
+    expect(sent).toMatchObject({ bags_count: 12 });
     expect(sent).not.toHaveProperty("test_bags_count");
   });
 
-  it("clears the test bags with 0, putting them back into the current bags", async () => {
-    answer([firstPayment], "350.00", { bags_count: 8.5, test_bags_count: 1.5 });
+  it("clears the test bags with 0", async () => {
+    answer([firstPayment], "350.00", { bags_count: 10, test_bags_count: 1.5 });
     let sent: unknown;
     server.use(
       http.patch(`${API}/shipments/52/`, async ({ request }) => {
@@ -235,7 +235,7 @@ describe("test bags", () => {
     await user.type(field, "0");
     await user.click(dialog.getByRole("button", { name: testBags.submit }));
 
-    await waitFor(() => expect(sent).toEqual({ bags_count: 10, test_bags_count: 0 }));
+    await waitFor(() => expect(sent).toEqual({ test_bags_count: 0 }));
   });
 
   it("refuses as many test bags as the shipment has, and sends nothing", async () => {

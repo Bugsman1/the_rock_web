@@ -47,7 +47,6 @@ const roles = [manager, supervisor, refiner];
 const aicha: User = {
   id: "4",
   name: "Aicha Mint Mohamed",
-  email: "aicha@mills.mr",
   phone: "+222 22 41 18 30",
   role: supervisor,
   project: "2",
@@ -94,7 +93,6 @@ async function replace(label: string, value: string) {
 async function fillNewUser(role = "Raffineur") {
   await userEvent.setup().selectOptions(screen.getByLabelText(fields.role), role);
   await replace(fields.name, "Sidi Salem");
-  await replace(fields.email, "sidi@mills.mr");
   await replace(fields.phone, "46109325");
   const user = await replace(fields.password, "secret123");
   await user.selectOptions(screen.getByLabelText(fields.project), "Sfariyat 1");
@@ -106,7 +104,6 @@ describe("UserForm when adding", () => {
     renderForm();
 
     expect(screen.getByLabelText(fields.name)).toHaveValue("");
-    expect(screen.getByLabelText(fields.email)).toHaveValue("");
     expect(screen.getByLabelText(fields.role)).toHaveValue("");
     expect(screen.getByLabelText(fields.password)).toHaveValue("");
     expect(screen.queryByLabelText(fields.project)).not.toBeInTheDocument();
@@ -122,7 +119,6 @@ describe("UserForm when adding", () => {
       expect(createUserMock).toHaveBeenCalledWith(
         {
           name: "Sidi Salem",
-          email: "sidi@mills.mr",
           phone: "46109325",
           role: "5",
           password: "secret123",
@@ -154,7 +150,6 @@ describe("UserForm when adding", () => {
 
     await userEvent.setup().selectOptions(screen.getByLabelText(fields.role), "Raffineur");
     await replace(fields.name, "Sidi Salem");
-    await replace(fields.email, "sidi@mills.mr");
     await replace(fields.phone, "46109325");
     const user = await replace(fields.password, "secret123");
     await user.click(screen.getByRole("button", { name: form.create }));
@@ -169,24 +164,24 @@ describe("UserForm when adding", () => {
 
     await user.click(screen.getByRole("button", { name: form.create }));
 
-    expect(await screen.findAllByText(validation.required)).toHaveLength(5);
+    expect(await screen.findAllByText(validation.required)).toHaveLength(4);
     expect(createUserMock).not.toHaveBeenCalled();
   });
 
-  it("rejects an invalid email and a short password", async () => {
+  it("rejects an invalid phone and a short password", async () => {
     renderForm();
 
-    await replace(fields.email, "sidi@");
+    await replace(fields.phone, "4610");
     await replace(fields.password, "abc");
 
-    expect(await screen.findByText(form.errors.emailInvalid)).toBeVisible();
+    expect(await screen.findByText(messages.common.validation.phoneInvalid)).toBeVisible();
     expect(screen.getByText(form.errors.passwordShort.replace("{min}", "8"))).toBeVisible();
   });
 
   it("shows the errors the server returns on their fields and stays open", async () => {
     createUserMock.mockResolvedValue({
       ok: false,
-      fieldErrors: { email: "Cet e-mail existe déjà." },
+      fieldErrors: { phone: "Ce téléphone existe déjà." },
       failed: false,
     });
     renderForm();
@@ -194,7 +189,7 @@ describe("UserForm when adding", () => {
     const user = await fillNewUser();
     await user.click(screen.getByRole("button", { name: form.create }));
 
-    expect(await screen.findByText("Cet e-mail existe déjà.")).toBeVisible();
+    expect(await screen.findByText("Ce téléphone existe déjà.")).toBeVisible();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -215,7 +210,6 @@ describe("UserForm when editing", () => {
     renderForm(aicha);
 
     expect(screen.getByLabelText(fields.name)).toHaveValue("Aicha Mint Mohamed");
-    expect(screen.getByLabelText(fields.email)).toHaveValue("aicha@mills.mr");
     expect(screen.getByLabelText(fields.phone)).toHaveValue("+222 22 41 18 30");
     expect(screen.getByLabelText(fields.role)).toHaveValue("2");
     expect(screen.getByLabelText(fields.newPassword)).toHaveValue("");
@@ -233,7 +227,6 @@ describe("UserForm when editing", () => {
         "4",
         {
           name: "Aicha Mint Mohamed",
-          email: "aicha@mills.mr",
           phone: "+222 22 41 18 30",
           role: "2",
           password: "",

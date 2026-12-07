@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 import { useToast } from "@/components/ui/Toast";
 import { DrawerActions, useRouteDrawer } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
@@ -11,7 +11,6 @@ import { PageLayout } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { notFound } from "@/lib/api/client";
-import { formatCount } from "@/lib/format";
 import {
   activityStatuses,
   createGrinderSchema,
@@ -19,29 +18,24 @@ import {
   isGrinderField,
 } from "@/lib/projects";
 import type { Grinder, GrinderValues, ProjectId } from "@/lib/projects";
-import { createGrinder, updateGrinder } from "@/lib/projectsApi";
+import { updateGrinder } from "@/lib/projectsApi";
 import { settingsProjectHref } from "@/lib/routes";
+import { NewGrindersForm } from "./NewGrindersForm";
 import { loadProjectWithGrinders } from "./ProjectSettingsScreen";
-import type { FormProps } from "./ProjectForm";
 
-type GrinderFormProps = FormProps<Grinder> & {
+type GrinderFormProps = {
   project: ProjectId;
-  nextNumber: number;
+  grinder: Grinder;
+  onSaved: () => void;
+  onCancel: () => void;
 };
 
-export function GrinderForm({
-  project,
-  item: grinder,
-  nextNumber,
-  onSaved,
-  onCancel,
-}: GrinderFormProps) {
+export function GrinderForm({ project, grinder, onSaved, onCancel }: GrinderFormProps) {
   const t = useTranslations("settings.grinders");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
   const statuses = useTranslations("activityStatuses");
-  const locale = useLocale();
   const saveFailure = useSaveFailure();
 
   const schema = useMemo(
@@ -53,8 +47,8 @@ export function GrinderForm({
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
-      number: grinder?.number ?? Number.NaN,
-      status: grinder?.status ?? "active",
+      number: grinder.number,
+      status: grinder.status,
     },
   });
 
@@ -68,13 +62,10 @@ export function GrinderForm({
     saveFailure.clear();
 
     const numberTaken = t("form.errors.numberTaken");
-    const result =
-      grinder === undefined
-        ? await createGrinder(project, values, numberTaken)
-        : await updateGrinder(project, grinder.id, values, numberTaken);
+    const result = await updateGrinder(project, grinder.id, values, numberTaken);
 
     if (result.ok) {
-      toast(grinder === undefined ? toasts("machineAdded") : toasts("machineUpdated"));
+      toast(toasts("machineUpdated"));
       onSaved();
       return;
     }
@@ -104,12 +95,6 @@ export function GrinderForm({
         {...register("number", { valueAsNumber: true })}
       />
 
-      {grinder === undefined ? (
-        <p className="text-ink-muted -mt-3 text-[13px] font-semibold">
-          {t("form.nextFree", { number: formatCount(nextNumber, locale) })}
-        </p>
-      ) : null}
-
       <Select
         id="grinder-status"
         label={t("fields.status")}
@@ -125,8 +110,8 @@ export function GrinderForm({
         dirty={formState.isDirty}
         locked={saveFailure.unknown}
         submitting={formState.isSubmitting}
-        submitIcon={grinder === undefined ? "plus" : "circle-check"}
-        submitLabel={grinder === undefined ? t("form.create") : t("form.submit")}
+        submitIcon="circle-check"
+        submitLabel={t("form.submit")}
         savingLabel={t("form.saving")}
         cancelLabel={common("cancel")}
         onCancel={onCancel}
@@ -164,13 +149,16 @@ export function GrinderFormScreen() {
       description={common("projectTitle", { name: project.name })}
     >
       <section className="rounded-card border-line bg-surface shadow-subtle border-[1.5px] p-6">
-        <GrinderForm
-          project={project.id}
-          item={grinder}
-          nextNumber={nextNumber}
-          onCancel={close}
-          onSaved={close}
-        />
+        {grinder === undefined ? (
+          <NewGrindersForm
+            project={project.id}
+            nextNumber={nextNumber}
+            onCancel={close}
+            onSaved={close}
+          />
+        ) : (
+          <GrinderForm project={project.id} grinder={grinder} onCancel={close} onSaved={close} />
+        )}
       </section>
     </PageLayout>
   );

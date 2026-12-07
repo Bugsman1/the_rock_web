@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 import {
   DebtBadge,
   PaymentStatus,
+  usePaymentColumnHeader,
   ShipmentStatusBadge,
 } from "@/components/shipments/ShipmentBadges";
 import { TablePager, useTablePages } from "@/components/ui/Pagination";
@@ -17,6 +18,7 @@ import type { ListQuery } from "@/lib/filters";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { requireProject } from "@/lib/projectsApi";
 import { shipmentHref, shipmentsHistoryHref, shipmentsProjectHref } from "@/lib/routes";
+import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { getShipmentPage } from "@/lib/shipmentsApi";
 import type { ShipmentListFilter, ShipmentSlice } from "@/lib/shipmentsApi";
@@ -55,7 +57,7 @@ export function ShipmentHistory({
   clientName,
 }: ShipmentHistoryProps) {
   const t = useTranslations("shipments.history");
-  const payment = useTranslations("shipments.payment");
+  const paymentHeader = usePaymentColumnHeader();
   const invoice = useTranslations("shipments.invoice");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -65,7 +67,7 @@ export function ShipmentHistory({
   );
   const results = pages.rows;
   const complete = pages.pageCount === 1;
-  const bags = results.reduce((total, record) => total + record.bagCount, 0);
+  const bags = results.reduce((total, record) => total + bagsToGrind(record), 0);
   const listHref = (changes: Partial<ListQuery>) =>
     shipmentsHistoryHref(project, listQueryParams({ ...list, ...changes }));
 
@@ -100,7 +102,7 @@ export function ShipmentHistory({
       header: t("columns.bags"),
       align: "end",
       className: "text-ink font-bold",
-      cell: (record) => formatCount(record.bagCount, locale),
+      cell: (record) => formatCount(bagsToGrind(record), locale),
     },
     {
       key: "status",
@@ -109,7 +111,7 @@ export function ShipmentHistory({
     },
     {
       key: "payment",
-      header: payment("column"),
+      header: paymentHeader,
       cell: (record) => (
         <div className="flex flex-col items-start gap-1">
           <PaymentStatus shipment={record} />

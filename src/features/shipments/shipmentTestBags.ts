@@ -24,8 +24,8 @@ export function bagsLeftAfterTest(totalBags: number, testBags: number): number |
   return isTestBagCount(testBags) && testBags < totalBags ? totalBags - testBags : undefined;
 }
 
-export function testBagsToApi(totalBags: number, values: TestBagsValues) {
-  return { bags_count: totalBags - values.testBags, test_bags_count: values.testBags };
+export function testBagsToApi(values: TestBagsValues) {
+  return { test_bags_count: values.testBags };
 }
 
 export function testBagsErrorsFromApi(

@@ -1,26 +1,44 @@
-import { requestTokens } from "@/lib/api/auth";
+import { requestTokens, setOwnPassword } from "@/lib/api/auth";
+import type { AuthFailure, CodeChallenge } from "@/lib/api/auth";
 import { saveSession } from "@/lib/api/session";
 import { decodeJwtPayload } from "@/lib/jwt";
+import { phoneToApi } from "@/lib/phone";
 import type { LoginValues } from "./schemas/loginSchema";
 
-export type SignInFailure = "invalidCredentials" | "unavailable" | "noAccess";
+export type SignInFailure = AuthFailure | "noAccess";
 
-type SignInResult = { ok: true } | { ok: false; reason: SignInFailure };
+type SignedIn = { kind: "signedIn" };
 
-export async function signIn({ email, password, rememberMe }: LoginValues): Promise<SignInResult> {
-  const result = await requestTokens({ email, password });
+type Failed = { kind: "failed"; reason: SignInFailure };
 
-  if (!result.ok) {
-    return result;
-  }
-
-  const role = decodeJwtPayload(result.access)?.role;
+function startSession(access: string, rememberMe: boolean): SignedIn | Failed {
+  const role = decodeJwtPayload(access)?.role;
 
   if (typeof role !== "string" || role === "") {
-    return { ok: false, reason: "noAccess" };
+    return { kind: "failed", reason: "noAccess" };
   }
 
-  saveSession(result.access, rememberMe);
+  saveSession(access, rememberMe);
 
-  return { ok: true };
+  return { kind: "signedIn" };
+}
+
+export async function signIn({
+  phone,
+  password,
+  rememberMe,
+}: LoginValues): Promise<SignedIn | Failed | { kind: "codeSent"; code: CodeChallenge }> {
+  const result = await requestTokens({ phone: phoneToApi(phone), password });
+
+  return result.kind === "session" ? startSession(result.access, rememberMe) : result;
+}
+
+export async function setPasswordAndSignIn(
+  passwordToken: string,
+  newPassword: string,
+  rememberMe: boolean,
+): Promise<SignedIn | Failed | { kind: "refused"; message: string }> {
+  const result = await setOwnPassword(passwordToken, newPassword);
+
+  return result.kind === "session" ? startSession(result.access, rememberMe) : result;
 }

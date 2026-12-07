@@ -3,6 +3,7 @@ import {
   ACCOUNTING_HREF,
   AUDIT_LOG_HREF,
   CASH_HREF,
+  DAILY_CASH_HREF,
   CUSTOMERS_HREF,
   DASHBOARD_HREF,
   EMPLOYEES_HREF,
@@ -34,6 +35,7 @@ export const modules = [
   "locations",
   "audit",
   "cash",
+  "daily_cash",
   "accounting",
 ] as const;
 
@@ -68,6 +70,7 @@ export function emptyRights(): Rights {
     locations: noRights,
     audit: noRights,
     cash: noRights,
+    daily_cash: noRights,
     accounting: noRights,
   };
 }
@@ -124,6 +127,7 @@ const sectionModules: readonly (readonly [string, Module])[] = [
   [SETTINGS_PROJECTS_HREF, "locations"],
   [AUDIT_LOG_HREF, "audit"],
   [CASH_HREF, "cash"],
+  [DAILY_CASH_HREF, "daily_cash"],
   [ACCOUNTING_HREF, "accounting"],
 ];
 
@@ -167,6 +171,7 @@ const homeCandidates: readonly string[] = [
   SHIPMENTS_HREF,
   MILLING_HREF,
   REFINING_HREF,
+  DAILY_CASH_HREF,
   INVENTORY_HREF,
   CUSTOMERS_HREF,
   USERS_HREF,

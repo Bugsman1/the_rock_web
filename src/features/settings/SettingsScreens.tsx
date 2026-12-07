@@ -128,8 +128,7 @@ export function ProfileScreen() {
         <DetailList
           items={[
             { label: t("name"), value: profile.name },
-            { label: t("email"), value: profile.email },
-            { label: t("phone"), value: profile.phone === "" ? t("none") : profile.phone },
+            { label: t("phone"), value: profile.phone, dir: "ltr" },
             { label: t("role"), value: role },
           ]}
         />

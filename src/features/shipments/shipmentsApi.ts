@@ -7,31 +7,25 @@ import {
   unwrap,
 } from "@/lib/api/client";
 import type { SaveResult } from "@/lib/api/client";
+import { cancelReasonErrorsFromApi, cancelReasonToApi } from "@/lib/cancelReason";
+import type { CancelReasonValues } from "@/lib/cancelReason";
 import { customerToApi, matchCustomer } from "@/lib/customers";
 import { getCustomersWithPhone } from "@/lib/customersApi";
 import type { Locale } from "@/i18n/locales";
 import { combineDateAndTime } from "@/lib/datetime";
 import { amountOrZero } from "@/lib/format";
-import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
-import { newShipmentToApi, shipmentErrorsFromApi, shipmentToApi } from "./shipments";
+import { shipmentErrorsFromApi, shipmentToApi } from "./shipments";
 import { shipmentDetailFromApi } from "./shipmentDetail";
 import type { ShipmentDetail } from "./shipmentDetail";
-import {
-  paymentErrorsFromApi,
-  paymentToApi,
-  debtErrorsFromApi,
-  debtToApi,
-} from "./shipmentPayments";
-import { cancelErrorsFromApi, cancelToApi } from "./shipmentCancel";
-import type { CancelShipmentValues } from "./shipmentCancel";
+import { debtErrorsFromApi, debtToApi } from "./shipmentPayments";
 import { testBagsErrorsFromApi, testBagsToApi } from "./shipmentTestBags";
 import { storageFromApi, topCustomersFromApi } from "./shipmentStorage";
 import type { ProjectStorage, ProjectTopCustomers } from "./shipmentStorage";
 import type { TestBagsValues } from "./shipmentTestBags";
 import type { NewShipmentValues } from "./shipments";
-import type { DebtValues, PaymentValues } from "./shipmentPayments";
+import type { DebtValues } from "./shipmentPayments";
 
 type SaveShipmentResult = SaveResult<keyof NewShipmentValues>;
 
@@ -79,7 +73,7 @@ export async function createShipment(
   }
 
   const { data, response, error } = await apiClient.POST("/api/v1/shipments/", {
-    body: newShipmentToApi(values, { customerId: customer.id, arrivedAt }),
+    body: shipmentToApi(values, { customerId: customer.id, arrivedAt }),
   });
 
   if (data !== undefined) {
@@ -98,7 +92,6 @@ export async function createShipment(
 
 export async function updateShipment(
   shipmentId: string,
-  testBags: number,
   values: NewShipmentValues,
   phoneTaken: (owner: string) => string,
 ): Promise<SaveShipmentResult> {
@@ -116,7 +109,7 @@ export async function updateShipment(
 
   const { response, error } = await apiClient.PATCH("/api/v1/shipments/{id}/", {
     params: { path: { id: Number(shipmentId) } },
-    body: shipmentToApi(values, { customerId: customer.id, arrivedAt, testBags }),
+    body: shipmentToApi(values, { customerId: customer.id, arrivedAt }),
   });
 
   return saveOutcome(response, error, shipmentErrorsFromApi);
@@ -147,38 +140,25 @@ export async function addDebt(
   return saveOutcome(response, error, debtErrorsFromApi);
 }
 
-export async function addPayment(
-  shipmentId: string,
-  values: PaymentValues,
-  paidAt: IsoTimestamp,
-): Promise<SaveResult<keyof PaymentValues>> {
-  const { response, error } = await apiClient.POST("/api/v1/shipment-payments/", {
-    body: paymentToApi(values, shipmentId, paidAt),
-  });
-
-  return saveOutcome(response, error, paymentErrorsFromApi);
-}
-
 export async function cancelShipment(
   shipmentId: string,
-  values: CancelShipmentValues,
-): Promise<SaveResult<keyof CancelShipmentValues>> {
+  values: CancelReasonValues,
+): Promise<SaveResult<keyof CancelReasonValues>> {
   const { response, error } = await apiClient.POST("/api/v1/shipments/{id}/cancel/", {
     params: { path: { id: Number(shipmentId) } },
-    body: cancelToApi(values),
+    body: cancelReasonToApi(values),
   });
 
-  return saveOutcome(response, error, cancelErrorsFromApi);
+  return saveOutcome(response, error, cancelReasonErrorsFromApi);
 }
 
 export async function setTestBags(
   shipmentId: string,
-  totalBags: number,
   values: TestBagsValues,
 ): Promise<SaveResult<keyof TestBagsValues>> {
   const { response, error } = await apiClient.PATCH("/api/v1/shipments/{id}/", {
     params: { path: { id: Number(shipmentId) } },
-    body: testBagsToApi(totalBags, values),
+    body: testBagsToApi(values),
   });
 
   return saveOutcome(response, error, testBagsErrorsFromApi);

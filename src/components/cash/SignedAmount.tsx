@@ -3,7 +3,11 @@ import { Icon } from "@/components/ui/Icon";
 import type { CashTransaction } from "@/lib/cashTransactions";
 import { formatMoney } from "@/lib/format";
 
-export function SignedAmount({ transaction }: { transaction: CashTransaction }) {
+export function SignedAmount({
+  transaction,
+}: {
+  transaction: Pick<CashTransaction, "type" | "amount">;
+}) {
   const locale = useLocale();
   const income = transaction.type === "income";
 

@@ -18,12 +18,12 @@ const refiner: Role = {
 
 const backendUser = {
   id: 4,
-  email: "aicha@mills.mr",
   full_name: "عائشة بنت محمد",
-  phone: "+222 22 41 18 30",
+  phone: "+22222411830",
   role: 2,
   project: 3,
   is_active: true,
+  must_change_password: false,
 };
 
 const API = `${window.location.origin}/api/v1`;
@@ -65,16 +65,15 @@ describe("userFromApi", () => {
     expect(userFromApi(backendUser, [supervisor, refiner])).toEqual({
       id: "4",
       name: "عائشة بنت محمد",
-      email: "aicha@mills.mr",
       phone: "+222 22 41 18 30",
       role: supervisor,
       project: "3",
     });
   });
 
-  it("falls back to the email when there is no name", () => {
+  it("falls back to the phone when there is no name", () => {
     expect(userFromApi({ ...backendUser, full_name: "" }, [supervisor]).name).toBe(
-      "aicha@mills.mr",
+      "+222 22 41 18 30",
     );
   });
 

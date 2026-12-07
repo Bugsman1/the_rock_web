@@ -5,7 +5,7 @@ import { DetailList } from "@/components/ui/Cards";
 import { PageTitle } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/format";
-import { totalBags } from "@/lib/shipments";
+import { bagsToGrind } from "@/lib/shipments";
 import { InvoiceDownload } from "./InvoiceDownload";
 import type { ShipmentDetail } from "./shipmentDetail";
 
@@ -27,7 +27,7 @@ export function ShipmentDetails({
           { label: t("customerName"), value: shipment.customerName },
           { label: t("phone"), value: shipment.phone },
           { label: t("arrivalDate"), value: formatDateTime(shipment.arrivedAt, locale) },
-          { label: t("bagCount"), value: formatCount(totalBags(shipment), locale) },
+          { label: t("bagCount"), value: formatCount(shipment.bagCount, locale) },
           { label: t("transportMethod"), value: transports(shipment.transportMethod) },
           { label: t("source"), value: shipment.source },
           ...(shipment.unloadingFare === undefined
@@ -92,9 +92,11 @@ export function ShipmentHeader({
         </HeaderFact>
         <HeaderFact label={t("project")}>{projectName}</HeaderFact>
         <HeaderFact label={t("arrivedAt")}>{formatDateTime(shipment.arrivedAt, locale)}</HeaderFact>
-        <HeaderFact label={t("currentBags")}>{formatCount(shipment.bagCount, locale)}</HeaderFact>
+        <HeaderFact label={t("currentBags")}>
+          {formatCount(bagsToGrind(shipment), locale)}
+        </HeaderFact>
         <HeaderFact label={t("testBags")}>{formatCount(shipment.testBags, locale)}</HeaderFact>
-        <HeaderFact label={t("totalBags")}>{formatCount(totalBags(shipment), locale)}</HeaderFact>
+        <HeaderFact label={t("totalBags")}>{formatCount(shipment.bagCount, locale)}</HeaderFact>
         {shipment.cancellation === undefined ? null : (
           <>
             <HeaderFact label={t("cancelledAt")}>

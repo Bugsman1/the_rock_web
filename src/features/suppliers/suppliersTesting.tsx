@@ -9,6 +9,7 @@ import type { Access } from "@/lib/access";
 import { AccessContext } from "@/lib/accessContext";
 import messages from "@/messages/fr.json";
 import { SupplierScreen, supplierLoader } from "./SupplierScreen";
+import { SuppliersProjectScreen, suppliersProjectLoader } from "./SuppliersProjectScreen";
 import { SuppliersScreen, suppliersLoader } from "./SuppliersScreen";
 
 export const API = `${window.location.origin}/api/v1`;
@@ -109,6 +110,8 @@ export const apiDelivery = {
   delivered_at: "2026-10-12T10:00:00Z",
   notes: "",
   is_initial: false,
+  invoice_number: null,
+  invoiced_at: null,
   created_by_name: "Aicha",
   ...stamps,
 };
@@ -136,6 +139,7 @@ export function serveSuppliers(sent: Sent[]) {
     server.use(
       http.get(`${API}/suppliers/`, () => page([apiSupplier])),
       http.get(`${API}/suppliers/5/`, () => HttpResponse.json(apiSupplier)),
+      http.get(`${API}/suppliers/summary/`, () => HttpResponse.json([])),
       http.get(`${API}/projects/`, () =>
         page([
           { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" },
@@ -172,9 +176,14 @@ export function openAt(path: string, access: Access = allRights) {
   const router = createMemoryRouter(
     [
       {
-        path: "/fr",
+        path: "/:locale",
         children: [
           { path: "suppliers", loader: suppliersLoader, element: <SuppliersScreen /> },
+          {
+            path: "suppliers/projects/:project",
+            loader: suppliersProjectLoader,
+            element: <SuppliersProjectScreen />,
+          },
           { path: "suppliers/:supplier", loader: supplierLoader, element: <SupplierScreen /> },
         ],
       },

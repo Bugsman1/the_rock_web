@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
-  createGrinder,
+  createGrinders,
   createProject,
   getGrinders,
   getProjects,
@@ -123,33 +123,59 @@ describe("createProject and updateProject", () => {
   });
 });
 
-describe("createGrinder and updateGrinder", () => {
-  it("sends the machine with a code unique to the project", async () => {
+describe("createGrinders", () => {
+  const numbersTaken = (numbers: readonly number[]) => `taken ${numbers.join(" ")}`;
+
+  it("adds every machine of the range in one request", async () => {
     let body: unknown;
     server.use(
       grinders([{ id: 1, code: "P3-1" }]),
-      http.post(`${API}/grinders/`, async ({ request }) => {
+      http.post(`${API}/grinders/bulk/`, async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({}, { status: 201 });
+        return HttpResponse.json([], { status: 201 });
       }),
     );
 
-    expect(await createGrinder("3", { number: 2, status: "active" }, NUMBER_TAKEN)).toEqual({
-      ok: true,
-    });
-    expect(body).toEqual({ project: 3, code: "P3-2", status: "active" });
-  });
-
-  it("refuses a number another machine of the project already has", async () => {
-    server.use(grinders([{ id: 1, code: "P3-2" }]));
-
-    expect(await createGrinder("3", { number: 2, status: "active" }, NUMBER_TAKEN)).toEqual({
-      ok: false,
-      fieldErrors: { number: NUMBER_TAKEN },
-      failed: false,
+    expect(
+      await createGrinders("3", { from: 2, count: 2, status: "active" }, numbersTaken),
+    ).toEqual({ ok: true });
+    expect(body).toEqual({
+      project: 3,
+      grinders: [
+        { code: "P3-2", status: "active" },
+        { code: "P3-3", status: "active" },
+      ],
     });
   });
 
+  it("names the numbers other machines of the project already have, and sends nothing", async () => {
+    server.use(
+      grinders([
+        { id: 1, code: "P3-3" },
+        { id: 2, code: "P3-4" },
+      ]),
+    );
+
+    expect(
+      await createGrinders("3", { from: 2, count: 4, status: "active" }, numbersTaken),
+    ).toEqual({ ok: false, fieldErrors: { from: "taken 3 4" }, failed: false });
+  });
+
+  it("names the numbers the backend refused", async () => {
+    server.use(
+      grinders([]),
+      http.post(`${API}/grinders/bulk/`, () =>
+        HttpResponse.json({ grinders: [{}, { code: ["Déjà pris."] }] }, { status: 400 }),
+      ),
+    );
+
+    expect(
+      await createGrinders("3", { from: 5, count: 2, status: "active" }, numbersTaken),
+    ).toEqual({ ok: false, fieldErrors: { from: "taken 6" }, failed: false });
+  });
+});
+
+describe("updateGrinder", () => {
   it("lets a machine keep its own number", async () => {
     server.use(
       grinders([{ id: 1, code: "P3-2" }]),

@@ -284,6 +284,16 @@ export function serveEmployeeData(
 
       return HttpResponse.json({ count: results.length, results });
     }),
+    http.get(`${API}/employees/next-matricule/`, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const job = query.get("job_title") ?? "";
+
+      return HttpResponse.json({
+        project: Number(query.get("project")),
+        job_title: job,
+        matricule: `${job}-003`,
+      });
+    }),
     http.get(`${API}/employees/:id/`, ({ params }) => {
       const employee = employees.find((candidate) => String(candidate.id) === params.id);
 

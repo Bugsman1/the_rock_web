@@ -213,7 +213,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Email and password in, {"access": ...} out: the session token, never refreshed. */
+        /**
+         * @description Phone and password in, {"access": ...} out: the session token, never refreshed. A user
+         *     who must change the password an admin gave them gets no session yet: a code is sent to
+         *     their WhatsApp and the answer carries `password_change_required` and the `challenge` to
+         *     confirm it with at /auth/otp/verify/ (503 when WhatsApp could not be reached).
+         */
         post: operations["auth_login_create"];
         delete?: never;
         options?: never;
@@ -259,6 +264,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/otp/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A new WhatsApp code for the challenge's user, once OTP_RESEND_SECONDS have passed since
+         *     the last (429 before, with Retry-After): a new challenge, the old code no longer used.
+         */
+        post: operations["auth_otp_resend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/otp/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The challenge and the 6-digit code in; the password token for /auth/set-password/
+         *     out. A wrong code is a 400 and counts: after OTP_MAX_ATTEMPTS the code is spent.
+         */
+        post: operations["auth_otp_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/set-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The password token and the user's own password in (the password rules apply, and it
+         *     must differ from the one the admin gave); the session token out, as at login.
+         */
+        post: operations["auth_set_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        get: operations["cash_categories_list"];
+        put?: never;
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        post: operations["cash_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        get: operations["cash_categories_retrieve"];
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        put: operations["cash_categories_update"];
+        post?: never;
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        delete: operations["cash_categories_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The income and expense categories users add themselves ("Tyres", "Rent"), picked on
+         *     later transactions as their category (its id). Global, not per project; the cash
+         *     module's permissions (create: can_add, rename: can_edit, delete: can_delete). The name is
+         *     unique per transaction type, ignoring case; the type is fixed once created. A category
+         *     is deleted (soft) only while no active transaction uses it.
+         */
+        patch: operations["cash_categories_partial_update"];
+        trace?: never;
+    };
     "/api/v1/cash-transactions/": {
         parameters: {
             query?: never;
@@ -268,7 +407,7 @@ export interface paths {
         };
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -277,14 +416,15 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         get: operations["cash_transactions_list"];
         put?: never;
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -293,8 +433,9 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         post: operations["cash_transactions_create"];
         delete?: never;
@@ -312,7 +453,7 @@ export interface paths {
         };
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -321,13 +462,14 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         get: operations["cash_transactions_retrieve"];
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -336,14 +478,15 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         put: operations["cash_transactions_update"];
         post?: never;
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -352,15 +495,16 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         delete: operations["cash_transactions_destroy"];
         options?: never;
         head?: never;
         /**
          * @description The cash of each project: its income and expenses, newest first. Every transaction
-         *     starts pending (?status=pending|approved|rejected); a project's balance
+         *     starts pending (?status=pending|approved|rejected|cancelled); a project's balance
          *     (/cash-transactions/balance/) is its capital plus its approved income less its approved
          *     expenses, in its own cash box (?cash_box=project); its gold refiners' cash box
          *     (?cash_box=refiners) holds their pay apart: what their weighed refinings earned them (each
@@ -369,8 +513,9 @@ export interface paths {
          *     customer debt payments, settlement returns, employee withdrawals, refiners' pay) are
          *     read-only and follow their source. Any of them is approved or rejected after review (the
          *     accounting module's edit permission; a refiner's pay, both halves together), which locks
-         *     it and its source until it is unapproved. The accounting reports read the project's own
-         *     cash, approved rows only.
+         *     it and its source until it is unapproved. A manual one may be cancelled (/cancel/, the same
+         *     permission; final): no longer counted, its money back in the cash. The accounting reports
+         *     read the project's own cash, approved rows only.
          */
         patch: operations["cash_transactions_partial_update"];
         trace?: never;
@@ -391,6 +536,30 @@ export interface paths {
          *     deleted — until it is unapproved.
          */
         post: operations["cash_transactions_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-transactions/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Cancels a manual transaction, pending or approved (the accounting module's edit
+         *     permission), with an optional reason: records who and when. It is kept, listed as
+         *     cancelled, and no longer counts in its project's balance nor the accounting reports —
+         *     an approved expense's money is back in the cash, an approved income's taken out. The
+         *     cancellation is final: the transaction is locked and cannot be approved, rejected or
+         *     unapproved again. An automatic transaction is not cancelled here (its source is).
+         */
+        post: operations["cash_transactions_cancel_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -475,7 +644,9 @@ export interface paths {
         };
         /**
          * @description The categories of each transaction type, with their label in the request's
-         *     language; the automatic ones are written by their source only.
+         *     language; the automatic ones are written by their source only. The built-in ones
+         *     first (id null), then those users added (/cash-categories/: their id, value = the id
+         *     as text, label = their name); a transaction's category takes the value.
          */
         get: operations["cash_transactions_categories_list"];
         put?: never;
@@ -494,18 +665,24 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         get: operations["customer_debts_list"];
         put?: never;
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         post: operations["customer_debts_create"];
         delete?: never;
@@ -522,34 +699,46 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         get: operations["customer_debts_retrieve"];
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         put: operations["customer_debts_update"];
         post?: never;
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         delete: operations["customer_debts_destroy"];
         options?: never;
         head?: never;
         /**
-         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments.
-         *     Each keeps its increases and payments; its balance and status follow them. Each belongs
-         *     to a project (the accounting's receivables per project, ?project=), but debts stay
-         *     global, like customers: every user with the debts module sees them all.
+         * @description Customers' debts (cash advances, fuel, spare parts, …), apart from their shipments,
+         *     each in a project. Payments are not made on a debt but by the
+         *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
+         *     each project, and its status, is at /customer-debts/balances/, its history at
+         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
+         *     module sees them all. A debt may not be lowered, deleted or moved to another project
+         *     when the customer would then owe there less than they paid there.
          */
         patch: operations["customer_debts_partial_update"];
         trace?: never;
@@ -574,7 +763,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/customer-debts/{id}/history/": {
+    "/api/v1/customer-debts/balances/": {
         parameters: {
             query?: never;
             header?: never;
@@ -582,8 +771,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The debt's history, oldest first: its creation, increases and payments, each with
-         *     the remaining balance after it.
+         * @description Each customer's debt in each project: total_amount (their debts there),
+         *     paid_amount (their payments there), remaining_amount and status — open
+         *     (nothing paid yet), partially_paid or paid. Largest left first. Filters: ?customer=,
+         *     ?project=, ?status=, ?has_remaining=true|false.
+         */
+        get: operations["customer_debts_balances_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-debts/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The customer's debt in the project (?customer= and ?project=, both required),
+         *     newest first: each debt recorded and payment, with what was left after it.
          */
         get: operations["customer_debts_history_list"];
         put?: never;
@@ -676,6 +887,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/daily-cash/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        get: operations["daily_cash_list"];
+        put?: never;
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        post: operations["daily_cash_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-cash-fundings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        get: operations["daily_cash_fundings_list"];
+        put?: never;
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        post: operations["daily_cash_fundings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/daily-cash-fundings/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        get: operations["daily_cash_fundings_retrieve"];
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        put: operations["daily_cash_fundings_update"];
+        post?: never;
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        delete: operations["daily_cash_fundings_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Money handed over from a project's cash to its daily cash, newest first: an expense
+         *     of the project's cash and the same income in its daily cash, pending until approved
+         *     (both together, at /cash-transactions/), locked once reviewed. The cash module's
+         *     permissions: a role with only the daily cash module (a receptionist) never funds it. An
+         *     edit or delete that would leave the daily cash below what was already spent from it is
+         *     refused.
+         */
+        patch: operations["daily_cash_fundings_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/daily-cash/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        get: operations["daily_cash_retrieve"];
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        put: operations["daily_cash_update"];
+        post?: never;
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        delete: operations["daily_cash_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Each project's daily cash, the money the daily uses are paid from, newest first: its
+         *     approved fundings from the project's cash (income, written by /daily-cash-fundings/, the
+         *     cash module's; a pending or rejected one is not listed) and what was spent on the daily
+         *     uses (expense, category daily_expenses, the only one written here). The daily cash
+         *     module's permissions: a role with only its view and add (a receptionist) sees the daily
+         *     cash and its balance and spends from it, never funds it. An expense is never more than
+         *     what the daily cash still holds (/balance/: available, under the project's lock). Each
+         *     starts pending and is reviewed at /cash-transactions/ (approve, reject, unapprove,
+         *     cancel) like any other; a pending one may be edited or deleted here (can_edit /
+         *     can_delete).
+         */
+        patch: operations["daily_cash_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/daily-cash/balance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Each active project's daily cash (a project-scoped user's own only), by name: its
+         *     approved fundings (income), approved expenses (expense), balance (income − expense),
+         *     the expenses waiting for review (pending_expense) and available — what may still be
+         *     spent: balance − pending_expense. ?project= keeps that one project.
+         */
+        get: operations["daily_cash_balance_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/attention/": {
         parameters: {
             query?: never;
@@ -709,7 +1126,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/debt-increases/": {
+    "/api/v1/dashboard/today/": {
         parameters: {
             query?: never;
             header?: never;
@@ -717,23 +1134,36 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
+         * @description Today (TIME_ZONE), per active project (a project-scoped user's own only;
+         *     ?project= keeps one). Each section is there only when the role can
+         *     view its module:
+         *
+         *     - bags (shipments): bags that arrived today, whose grinding ended today, being
+         *       ground now, and waiting in storage now (not ground yet).
+         *     - grinders (grinding): the project's grinders now, and how many are under
+         *       maintenance.
+         *     - refining (refining): the gold without mercury of today's refinings in grams (the
+         *       weighed ones), their gold with mercury, how many refinings and how many are not
+         *       weighed yet.
+         *     - mercury (inventory): the mercury, in grams, that left the stock today through
+         *       its use (taken by grindings, less what refinings and deleted or cancelled
+         *       grindings gave back, plus what was taken out by hand; purchases and deliveries
+         *       not counted), and what is left in stock now (null when the project has none).
+         *     - cash (cash): today's approved income and expenses of the project's own cash, the
+         *       expenses grouped by category (largest first), today's income and expenses still
+         *       waiting for review, and what the cash holds now (owner_balance; daily_balance and
+         *       refiners_balance apart; balance, the three together).
          */
-        get: operations["debt_increases_list"];
+        get: operations["dashboard_today_retrieve"];
         put?: never;
-        /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
-         */
-        post: operations["debt_increases_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/debt-increases/{id}/": {
+    "/api/v1/dashboard/today/pdf/": {
         parameters: {
             query?: never;
             header?: never;
@@ -741,28 +1171,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
+         * @description One project's daily report, a one-page PDF to download: today's figures of
+         *     /dashboard/today/ for that project — bags, grinders under maintenance, gold
+         *     refined, mercury spent and left, the cash's income and
+         *     expenses by category and what it holds now —, with the sections the role can view
+         *     only. ?project= is required, except for a project-scoped user (their own project;
+         *     another one is 404). ?lang=fr prints it in French.
          */
-        get: operations["debt_increases_retrieve"];
-        /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
-         */
-        put: operations["debt_increases_update"];
+        get: operations["dashboard_today_pdf_retrieve"];
+        put?: never;
         post?: never;
-        /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
-         */
-        delete: operations["debt_increases_destroy"];
+        delete?: never;
         options?: never;
         head?: never;
-        /**
-         * @description Amounts added to debts, each with its date and reason. Each write recomputes the
-         *     debt's balance; lowering or deleting one may not take the total below what was paid.
-         */
-        patch: operations["debt_increases_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/api/v1/debt-payments/": {
@@ -773,18 +1195,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         get: operations["debt_payments_list"];
         put?: never;
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         post: operations["debt_payments_create"];
         delete?: never;
@@ -801,34 +1223,34 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         get: operations["debt_payments_retrieve"];
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         put: operations["debt_payments_update"];
         post?: never;
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         delete: operations["debt_payments_destroy"];
         options?: never;
         head?: never;
         /**
-         * @description The payments (installments) of debts, each with its date and notes. Each write
-         *     recomputes the debt's balance and status; a payment may not exceed what is left. Each
-         *     is an income of its project's cash (written, corrected and removed with it; locked
-         *     while that transaction is approved).
+         * @description A customer's payments toward their debts in a project — not toward one debt: each
+         *     lowers what they owe there, and may not exceed what is left. Each is an income of the
+         *     project's cash (written, corrected and removed with it; locked while that transaction is
+         *     approved).
          */
         patch: operations["debt_payments_partial_update"];
         trace?: never;
@@ -1321,6 +1743,28 @@ export interface paths {
         patch: operations["employees_partial_update"];
         trace?: never;
     };
+    "/api/v1/employees/next-matricule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The matricule an employee of this project and job title would get if saved now
+         *     (?project=, ?job_title=), shown on the form before it is saved; nothing is taken.
+         *     Only a preview: the number is given on save, so one saved in between takes it first.
+         *     A project-scoped user asks for their own project only (403 otherwise).
+         */
+        get: operations["employees_next_matricule_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/summary/": {
         parameters: {
             query?: never;
@@ -1380,6 +1824,28 @@ export interface paths {
         patch: operations["grinders_partial_update"];
         trace?: never;
     };
+    "/api/v1/grinders/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Several grinders of one project at once ({"project", "grinders": [{"code",
+         *     "status"}]}, up to MAX_BULK_GRINDERS): all created, or none when one is refused. Each
+         *     is audit-logged like a single create; a project-scoped user adds to their own project
+         *     only (403).
+         */
+        post: operations["grinders_bulk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/grinding-operations/": {
         parameters: {
             query?: never;
@@ -1387,10 +1853,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         get: operations["grinding_operations_list"];
         put?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         post: operations["grinding_operations_create"];
         delete?: never;
         options?: never;
@@ -1405,17 +1881,60 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         get: operations["grinding_operations_retrieve"];
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         put: operations["grinding_operations_update"];
         post?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         delete: operations["grinding_operations_destroy"];
         options?: never;
         head?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         patch: operations["grinding_operations_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/grinding-operations/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Cancels a running grinding for good, with an optional reason: its bags go back to
+         *     the shipment's bags left to grind, its grinder is free for another grinding, and the
+         *     mercury it took (its first quantity and the extra ones) goes back to the project's
+         *     stock. A finished grinding cannot be cancelled. The cancelled grinding is still read
+         *     (its detail, ?cancelled=true on the list) but no longer counted anywhere.
+         */
+        post: operations["grinding_operations_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/grinding-operations/summary/": {
@@ -1642,7 +2161,7 @@ export interface paths {
         /**
          * @description The refining of each active project (a project-scoped user's own only), by name:
          *     the grindings waiting for their refining and their bags (finished, mercury added, no
-         *     active refining, shipment not cancelled: those a refining can be recorded for), the
+         *     active refining: those a refining can be recorded for, a cancelled shipment's too), the
          *     refinings dated today (TIME_ZONE) and all the refinings. A project with none comes
          *     with zeros; ?project= keeps that one project.
          */
@@ -1763,6 +2282,49 @@ export interface paths {
         put?: never;
         /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
         post: operations["resources_increase_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{id}/increases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The resource's purchases not paid yet, newest first: its increases (quantities
+         *     bought outside the suppliers; a supplier's are its deliveries) and its initial
+         *     quantity when bought without a supplier, none paid from the cash yet. One leaves the
+         *     list once paid (pay_increase). Paginated.
+         */
+        get: operations["resources_increases_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{id}/increases/{entry_id}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Pays a purchase of the list above from the project's cash: a materials expense,
+         *     pending until approved, dated now. A line with no price yet (recorded before prices
+         *     were) takes the one given; one with a price is paid that price.
+         */
+        post: operations["resources_increases_pay_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1978,9 +2540,10 @@ export interface paths {
         };
         /**
          * @description The settlements of each active project (a project-scoped user's own only), by
-         *     name: the shipments waiting for one (completed or cancelled, in no active settlement:
-         *     those a settlement picks by default) and the active settlements made. A project with
-         *     none comes with zeros; ?project= keeps that one project.
+         *     name: the shipments waiting for one (completed, or cancelled with every grinding
+         *     refined; in no active settlement: those a settlement picks by default) and the active
+         *     settlements made. A project with none comes with zeros; ?project= keeps that one
+         *     project.
          */
         get: operations["settlements_summary_list"];
         put?: never;
@@ -2000,13 +2563,17 @@ export interface paths {
         };
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         get: operations["shipment_debts_list"];
         put?: never;
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         post: operations["shipment_debts_create"];
         delete?: never;
@@ -2024,25 +2591,33 @@ export interface paths {
         };
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         get: operations["shipment_debts_retrieve"];
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         put: operations["shipment_debts_update"];
         post?: never;
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         delete: operations["shipment_debts_destroy"];
         options?: never;
         head?: never;
         /**
          * @description The debts of shipments, each with its date and time. Each write recomputes the
-         *     shipment's debt; the debts of a shipment an active settlement holds cannot change.
+         *     shipment's debt and keeps its cash expense in step (locked once approved or rejected);
+         *     the debts of a shipment an active settlement holds, or of a cancelled one, cannot
+         *     change.
          */
         patch: operations["shipment_debts_partial_update"];
         trace?: never;
@@ -2122,10 +2697,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         get: operations["shipments_list"];
         put?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         post: operations["shipments_create"];
         delete?: never;
         options?: never;
@@ -2140,16 +2725,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         get: operations["shipments_retrieve"];
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         put: operations["shipments_update"];
         post?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         delete: operations["shipments_destroy"];
         options?: never;
         head?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description A Django ValidationError raised by a model's save() during the request (a cancelled
+         *     shipment's transport refund that would change while approved, see
+         *     Shipment.refresh_refund) answers a 400 with its messages instead of a 500. The write's
+         *     transaction is already rolled back when it gets here.
+         */
         patch: operations["shipments_partial_update"];
         trace?: never;
     };
@@ -2163,9 +2768,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Cancels the shipment for good, with an optional reason. It takes no new grinding or
-         *     refining afterwards (its operations already recorded stay, and a running grinding can
-         *     still be ended); its transport charges stay. A completed shipment cannot be cancelled.
+         * @description Cancels the shipment for good, with an optional reason. It takes no new grinding
+         *     afterwards; the grindings it has are still ground and refined, then it goes to its
+         *     final settlement. The customer is charged the transport of the bags its grindings
+         *     took (not its test bags nor its unground bags, nor its passengers) and the unloading
+         *     of every bag carried; what was paid for its transport beyond that goes back
+         *     to the project's cash (an income, transport_refund), as does each debt taken on it
+         *     (an income, shipment_debt_return; its settlement no longer charges them). A completed
+         *     shipment cannot be cancelled.
          */
         post: operations["shipments_cancel_create"];
         delete?: never;
@@ -2298,6 +2908,26 @@ export interface paths {
          *     taken back on delete, each move written in the resource's history).
          */
         patch: operations["supplier_deliveries_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/supplier-deliveries/{id}/invoice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The delivery's invoice, as a PDF to download (the supplier's copy above the
+         *     mill's). The first download gives the delivery its invoice number.
+         */
+        get: operations["supplier_deliveries_invoice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/supplier-payments/": {
@@ -2462,6 +3092,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The suppliers of each active project (a project-scoped user's own only), by name,
+         *     with the same rules as /suppliers/?project=: the suppliers dealing with it, and their
+         *     figures with it only — paid from its cash, delivered to its resources, what it owes
+         *     them (their negative balances, as a positive amount) and what it paid in advance
+         *     (their positive balances). A project with none comes with zeros; ?project= keeps
+         *     that one project.
+         */
+        get: operations["suppliers_summary_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/": {
         parameters: {
             query?: never;
@@ -2504,6 +3158,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccessResponse: {
+            access: string;
+        };
         /**
          * @description * `create` - Create
          *     * `update` - Update
@@ -2547,8 +3204,7 @@ export interface components {
             /** المستخدم */
             user: $Read<number | null>;
             user_name: $Read<string>;
-            /** Format: email */
-            user_email: $Read<string>;
+            user_phone: $Read<string>;
             old_values: $Read<unknown>;
             new_values: $Read<unknown>;
             changes: $Read<{
@@ -2560,17 +3216,40 @@ export interface components {
             model_name: string;
         };
         /**
+         * @description One grinder of a bulk create: its code (unique, soft-deleted grinders' too) and
+         *     status (active by default).
+         */
+        BulkGrinderItem: {
+            code: string;
+            status?: components["schemas"]["StatusEnum"];
+        };
+        /**
          * @description * `project` - Project cash
          *     * `refiners` - Gold refiners' cash
+         *     * `daily` - Daily cash
          * @enum {string}
          */
-        CashBoxEnum: "project" | "refiners";
+        CashBoxEnum: "project" | "refiners" | "daily";
+        /** @description A cancellation's input: why, optional. */
+        CashCancel: {
+            /** @default  */
+            reason: string;
+        };
+        /**
+         * @description One row of /cash-transactions/categories/: a built-in category (id null) or one users
+         *     added (its id; value is the id as text).
+         */
         CashCategory: {
+            /** @description A custom category's id; null when built in. */
+            id: number | null;
+            /** @description What a transaction's category takes. */
             value: string;
             label: string;
             transaction_type: components["schemas"]["TransactionTypeEnum"];
             /** @description Written by its source, never by hand. */
             is_automatic: boolean;
+            /** @description Added by users (/cash-categories/). */
+            is_custom: boolean;
         };
         /**
          * @description A cash transaction of a project. Only manual ones are written here; the automatic
@@ -2587,8 +3266,10 @@ export interface components {
             cash_box_display: $Read<string>;
             transaction_type: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display: $Read<string>;
-            category: components["schemas"]["CategoryEnum"];
+            /** @description A built-in category's value, or a custom category's id (the values /cash-transactions/categories/ lists). */
+            category: string;
             category_display: $Read<string>;
+            custom_category: $Read<number | null>;
             category_name?: string;
             /** Format: decimal */
             amount: string;
@@ -2608,8 +3289,12 @@ export interface components {
             debt_payment: $Read<number | null>;
             shipment_payment: $Read<number | null>;
             settlement_return: $Read<number | null>;
+            cancelled_shipment: $Read<number | null>;
+            shipment_debt: $Read<number | null>;
             employee_withdrawal: $Read<number | null>;
             refining_operation: $Read<number | null>;
+            /** Daily cash funding */
+            daily_funding: $Read<number | null>;
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
             is_approved: $Read<boolean>;
@@ -2619,6 +3304,11 @@ export interface components {
             /** Format: date-time */
             rejected_at: $Read<string | null>;
             rejected_by_name: $Read<string | null>;
+            /** Format: date-time */
+            cancelled_at: $Read<string | null>;
+            cancelled_by_name: $Read<string | null>;
+            /** Cancellation reason */
+            cancel_reason: $Read<string>;
             created_by_name: $Read<string | null>;
             /**
              * أنشئت في
@@ -2632,9 +3322,10 @@ export interface components {
          * @description * `pending` - Pending
          *     * `approved` - Approved
          *     * `rejected` - Rejected
+         *     * `cancelled` - Cancelled
          * @enum {string}
          */
-        CashTransactionStatusEnum: "pending" | "approved" | "rejected";
+        CashTransactionStatusEnum: "pending" | "approved" | "rejected" | "cancelled";
         CategoryAmount: {
             category: string;
             label: string;
@@ -2649,7 +3340,10 @@ export interface components {
          *     * `other_services` - Other services
          *     * `customer_debt_payment` - Customer debt payment
          *     * `settlement_return` - Settlement return
+         *     * `transport_refund` - Transport refund
+         *     * `shipment_debt_return` - Shipment debt returned
          *     * `refiners_earnings` - Gold refiners' earnings
+         *     * `project_funding` - Funding from the project cash
          *     * `other_income` - Other income
          *     * `grinding_expense` - Grinding
          *     * `refining_expense` - Refining
@@ -2663,15 +3357,18 @@ export interface components {
          *     * `supplier_payment` - Supplier payment
          *     * `employee_withdrawal` - Employee withdrawal
          *     * `refiners_pay` - Gold refiners' pay
+         *     * `shipment_debt` - Shipment debt
+         *     * `daily_cash_funding` - Daily cash funding
          *     * `daily_expenses` - Daily expenses
          *     * `water` - Water
          *     * `machinery_equipment` - Machinery and equipment
          *     * `small_vehicles` - Small vehicles
          *     * `trucks` - Trucks
          *     * `other_expense` - Other expenses
+         *     * `custom` - Custom category
          * @enum {string}
          */
-        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "refiners_earnings" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense";
+        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
         /**
          * @description * `initial` - Initial quantity
          *     * `increase` - Increase
@@ -2683,6 +3380,25 @@ export interface components {
          * @enum {string}
          */
         ChangeTypeEnum: "initial" | "increase" | "decrease" | "taken" | "returned" | "delivered" | "delivery_corrected";
+        /**
+         * @description A category users add for their income or expenses. Its name is unique per type,
+         *     ignoring case; its type is fixed once created.
+         */
+        CustomCashCategory: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display: $Read<string>;
+            is_active: $Read<boolean>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /** Format: date-time */
+            updated_at: $Read<string>;
+        };
         /**
          * @description ModelSerializer whose generated unique checks (unique=True fields) also see soft-deleted
          *     rows: they keep their value in the database's unique index, so missing them would turn a
@@ -2730,20 +3446,9 @@ export interface components {
             incurred_at?: string;
             /** Format: decimal */
             original_amount: string;
-            /** Format: decimal */
-            increased_amount: $Read<string>;
-            /** Format: decimal */
-            total_amount: $Read<string>;
-            /** Format: decimal */
-            paid_amount: $Read<string>;
-            /** Format: decimal */
-            remaining_amount: $Read<string>;
-            status: $Read<components["schemas"]["DebtStatusEnum"]>;
             /** Format: date-time */
             approved_at: $Read<string | null>;
             approved_by_name: $Read<string | null>;
-            increases: $Read<components["schemas"]["DebtIncreaseSummary"][]>;
-            payments: $Read<components["schemas"]["DebtPaymentSummary"][]>;
             created_by_name: $Read<string | null>;
             /**
              * أنشئت في
@@ -2798,14 +3503,128 @@ export interface components {
             /** Format: decimal */
             total: string;
         };
+        DailyCashBalance: {
+            project: number;
+            project_name: string;
+            project_site: string;
+            /**
+             * Format: decimal
+             * @description Approved fundings from the project's cash.
+             */
+            income: string;
+            /**
+             * Format: decimal
+             * @description Approved daily expenses.
+             */
+            expense: string;
+            /**
+             * Format: decimal
+             * @description Income − expenses (approved only).
+             */
+            balance: string;
+            /**
+             * Format: decimal
+             * @description Daily expenses waiting for review.
+             */
+            pending_expense: string;
+            /**
+             * Format: decimal
+             * @description What may still be spent: balance − pending expenses.
+             */
+            available: string;
+        };
         /**
-         * @description One line of a debt's history: its creation, an increase or a payment, with the
-         *     remaining balance after it.
+         * @description Money handed over from a project's cash to its daily cash. Its two transactions (the
+         *     project's expense, the daily cash's income) are listed with their status.
+         */
+        DailyCashFunding: {
+            id: $Read<number>;
+            project: number;
+            project_name: $Read<string>;
+            /** Format: decimal */
+            amount: string;
+            /**
+             * Funding date
+             * Format: date-time
+             */
+            funded_at?: string;
+            notes?: string;
+            status: $Read<string | null>;
+            status_display: $Read<string | null>;
+            created_by_name: $Read<string | null>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /** Format: date-time */
+            updated_at: $Read<string>;
+        };
+        /**
+         * @description A transaction of a project's daily cash. Only expenses on the daily uses are written
+         *     here (their category is always daily_expenses); its fundings (income) are listed, written
+         *     by /daily-cash-fundings/.
+         */
+        DailyExpense: {
+            id: $Read<number>;
+            project: number;
+            project_name: $Read<string>;
+            transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            transaction_type_display: $Read<string>;
+            category: $Read<components["schemas"]["CategoryEnum"]>;
+            category_display: $Read<string>;
+            /** Format: decimal */
+            amount: string;
+            /** Format: date-time */
+            transaction_date?: string;
+            description: string;
+            /** Daily cash funding */
+            daily_funding: $Read<number | null>;
+            status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
+            status_display: $Read<string>;
+            /** Format: date-time */
+            approved_at: $Read<string | null>;
+            /** Format: date-time */
+            rejected_at: $Read<string | null>;
+            /** Format: date-time */
+            cancelled_at: $Read<string | null>;
+            /** Cancellation reason */
+            cancel_reason: $Read<string>;
+            created_by_name: $Read<string | null>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /** Format: date-time */
+            updated_at: $Read<string>;
+        };
+        /** @description A customer's debt in a project: what they owe there, paid, left, and its status. */
+        DebtBalance: {
+            customer: number;
+            customer_name: string;
+            customer_phone: string;
+            project: number | null;
+            project_name: string | null;
+            /** Format: decimal */
+            total_amount: string;
+            /** Format: decimal */
+            paid_amount: string;
+            /** Format: decimal */
+            remaining_amount: string;
+            status: components["schemas"]["DebtStatusEnum"];
+        };
+        /**
+         * @description One line of a customer's debt in a project: a debt recorded or a payment, with what
+         *     is left after it.
          */
         DebtHistoryEntry: {
             type: components["schemas"]["DebtHistoryEntryTypeEnum"];
-            /** @description The debt's, the increase's or the payment's id. */
+            /** @description The debt's or the payment's id. */
             id: number;
+            /** @description The debt of a debt line; null for a payment. */
+            debt: number | null;
+            debt_description: string | null;
             /** Format: date-time */
             date: string;
             /** Format: decimal */
@@ -2818,61 +3637,20 @@ export interface components {
             balance: string;
         };
         /**
-         * @description * `created` - created
-         *     * `increase` - increase
+         * @description * `debt` - debt
          *     * `payment` - payment
          * @enum {string}
          */
-        DebtHistoryEntryTypeEnum: "created" | "increase" | "payment";
+        DebtHistoryEntryTypeEnum: "debt" | "payment";
         /**
-         * @description An increase or a payment of a debt: fixed to its debt, dated after it and not in the
-         *     future.
-         */
-        DebtIncrease: {
-            id: $Read<number>;
-            debt: number;
-            debt_description: $Read<string>;
-            customer: $Read<number>;
-            customer_name: $Read<string>;
-            /** Format: decimal */
-            amount: string;
-            /**
-             * Increase date
-             * Format: date-time
-             */
-            increased_at?: string;
-            reason: string;
-            created_by_name: $Read<string | null>;
-            /**
-             * أنشئت في
-             * Format: date-time
-             */
-            created_at: $Read<string>;
-            /** Format: date-time */
-            updated_at: $Read<string>;
-        };
-        /** @description An increase as listed on its debt. */
-        DebtIncreaseSummary: {
-            id: $Read<number>;
-            /** Format: decimal */
-            amount: $Read<string>;
-            /**
-             * Increase date
-             * Format: date-time
-             */
-            increased_at: $Read<string>;
-            reason: $Read<string>;
-        };
-        /**
-         * @description An increase or a payment of a debt: fixed to its debt, dated after it and not in the
-         *     future.
+         * @description A customer's payment toward their debts in a project (not toward one debt). The
+         *     project's cash received it: an income there. The customer is fixed.
          */
         DebtPayment: {
             id: $Read<number>;
-            debt: number;
-            debt_description: $Read<string>;
-            customer: $Read<number>;
+            customer: number;
             customer_name: $Read<string>;
+            customer_phone: $Read<string>;
             project: number;
             project_name: $Read<string>;
             /** Format: decimal */
@@ -2891,19 +3669,6 @@ export interface components {
             created_at: $Read<string>;
             /** Format: date-time */
             updated_at: $Read<string>;
-        };
-        /** @description A payment as listed on its debt. */
-        DebtPaymentSummary: {
-            id: $Read<number>;
-            project: $Read<number | null>;
-            /** Format: decimal */
-            amount: $Read<string>;
-            /**
-             * Payment date
-             * Format: date-time
-             */
-            paid_at: $Read<string>;
-            notes: $Read<string>;
         };
         /**
          * @description * `open` - Open
@@ -3179,6 +3944,13 @@ export interface components {
             /** Format: date-time */
             updated_at: $Read<string>;
         };
+        ExpenseCategory: {
+            /** @description A built-in category's value, or a custom category's id. */
+            category: string;
+            label: string;
+            /** Format: decimal */
+            amount: string;
+        };
         FinancialSummary: {
             project: number;
             project_name: string;
@@ -3209,7 +3981,7 @@ export interface components {
             capital: string;
             /**
              * Format: decimal
-             * @description All the money the project holds, all time: the owner's (capital + approved income − expenses) plus the gold refiners' cash.
+             * @description All the money the project holds, all time: the owner's (capital + approved income − expenses) plus the gold refiners' cash and the daily cash.
              */
             cash_balance: string;
             /** @description Transactions pending review (neither approved nor rejected). */
@@ -3239,6 +4011,15 @@ export interface components {
             created_at: $Read<string>;
             /** Format: date-time */
             updated_at: $Read<string>;
+        };
+        /** @description Several grinders of one project at once: all created, or none. */
+        GrinderBulkCreate: {
+            project: number;
+            grinders: components["schemas"]["BulkGrinderItem"][];
+        };
+        /** @description Input of the cancel action. */
+        GrindingCancel: {
+            reason?: string;
         };
         GrindingOperation: {
             id: $Read<number>;
@@ -3278,6 +4059,11 @@ export interface components {
             /** Format: decimal */
             grinding_cost?: string;
             notes?: string;
+            is_cancelled: $Read<boolean>;
+            /** Format: date-time */
+            cancelled_at: $Read<string | null>;
+            cancelled_by_name: $Read<string>;
+            cancellation_reason: $Read<string>;
             /**
              * أنشئت في
              * Format: date-time
@@ -3313,10 +4099,26 @@ export interface components {
          * @enum {string}
          */
         JobTitleEnum: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF";
-        /** @description Email and password in, the session token out as {"access": ...}: no refresh token. */
+        /**
+         * @description Phone and password in. The session token out as {"access": ...} (no refresh token), or,
+         *     for a user who must change the password an admin gave them, a WhatsApp code sent and the
+         *     challenge to confirm it with (see apps/accounts/otp.py).
+         */
         Login: {
-            email: $Write<string>;
+            phone: $Write<string>;
             password: $Write<string>;
+        };
+        /** @description `access` alone, or the other fields when the password must be changed first. */
+        LoginResponse: {
+            access?: string;
+            password_change_required?: boolean;
+            challenge?: string;
+            /** @description Masked: +222****3680 */
+            phone?: string;
+            /** @description Seconds the code lasts */
+            expires_in?: number;
+            /** @description Seconds before a new code may be asked for */
+            resend_in?: number;
         };
         /** @description Grindings still running long_grinding_hours after their start. */
         LongGrindings: {
@@ -3326,13 +4128,8 @@ export interface components {
         };
         Me: {
             id: $Read<number>;
-            /**
-             * عنوان بريد إلكتروني
-             * Format: email
-             */
-            email: $Read<string>;
-            full_name: $Read<string>;
             phone: $Read<string>;
+            full_name: $Read<string>;
             role: $Read<components["schemas"]["MeRole"]>;
             /**
              * حالة المستخدم الفائق
@@ -3384,12 +4181,31 @@ export interface components {
          *     * `suppliers` - Suppliers
          *     * `audit` - Audit log
          *     * `cash` - Cash
+         *     * `daily_cash` - Daily cash
          *     * `accounting` - Accounting
          * @enum {string}
          */
-        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "accounting";
+        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting";
+        /** @description The matricule the employee would get if saved now. */
+        NextMatricule: {
+            project: number;
+            job_title: string;
+            matricule: string;
+        };
         /** @enum {unknown} */
         NullEnum: null;
+        OTPChallenge: {
+            challenge: string;
+        };
+        OTPVerify: {
+            challenge: string;
+            code: string;
+        };
+        OTPVerifyResponse: {
+            password_token: string;
+            /** @description Seconds left to set the password */
+            expires_in: number;
+        };
         Operator: {
             id: $Read<number>;
             name: $Read<string>;
@@ -3424,6 +4240,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["CashTransaction"][];
         };
+        PaginatedCustomCashCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CustomCashCategory"][];
+        };
         PaginatedCustomerDebtList: {
             /** @example 123 */
             count: number;
@@ -3454,7 +4285,7 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Customer"][];
         };
-        PaginatedDebtIncreaseList: {
+        PaginatedDailyCashFundingList: {
             /** @example 123 */
             count: number;
             /**
@@ -3467,7 +4298,22 @@ export interface components {
              * @example http://api.example.org/accounts/?page=2
              */
             previous?: string | null;
-            results: components["schemas"]["DebtIncrease"][];
+            results: components["schemas"]["DailyCashFunding"][];
+        };
+        PaginatedDailyExpenseList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["DailyExpense"][];
         };
         PaginatedDebtPaymentList: {
             /** @example 123 */
@@ -3874,8 +4720,10 @@ export interface components {
             cash_box_display?: $Read<string>;
             transaction_type?: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display?: $Read<string>;
-            category?: components["schemas"]["CategoryEnum"];
+            /** @description A built-in category's value, or a custom category's id (the values /cash-transactions/categories/ lists). */
+            category?: string;
             category_display?: $Read<string>;
+            custom_category?: $Read<number | null>;
             category_name?: string;
             /** Format: decimal */
             amount?: string;
@@ -3895,8 +4743,12 @@ export interface components {
             debt_payment?: $Read<number | null>;
             shipment_payment?: $Read<number | null>;
             settlement_return?: $Read<number | null>;
+            cancelled_shipment?: $Read<number | null>;
+            shipment_debt?: $Read<number | null>;
             employee_withdrawal?: $Read<number | null>;
             refining_operation?: $Read<number | null>;
+            /** Daily cash funding */
+            daily_funding?: $Read<number | null>;
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
             is_approved?: $Read<boolean>;
@@ -3906,7 +4758,31 @@ export interface components {
             /** Format: date-time */
             rejected_at?: $Read<string | null>;
             rejected_by_name?: $Read<string | null>;
+            /** Format: date-time */
+            cancelled_at?: $Read<string | null>;
+            cancelled_by_name?: $Read<string | null>;
+            /** Cancellation reason */
+            cancel_reason?: $Read<string>;
             created_by_name?: $Read<string | null>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /** Format: date-time */
+            updated_at?: $Read<string>;
+        };
+        /**
+         * @description A category users add for their income or expenses. Its name is unique per type,
+         *     ignoring case; its type is fixed once created.
+         */
+        PatchedCustomCashCategory: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            transaction_type?: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display?: $Read<string>;
+            is_active?: $Read<boolean>;
             /**
              * أنشئت في
              * Format: date-time
@@ -3952,20 +4828,9 @@ export interface components {
             incurred_at?: string;
             /** Format: decimal */
             original_amount?: string;
-            /** Format: decimal */
-            increased_amount?: $Read<string>;
-            /** Format: decimal */
-            total_amount?: $Read<string>;
-            /** Format: decimal */
-            paid_amount?: $Read<string>;
-            /** Format: decimal */
-            remaining_amount?: $Read<string>;
-            status?: $Read<components["schemas"]["DebtStatusEnum"]>;
             /** Format: date-time */
             approved_at?: $Read<string | null>;
             approved_by_name?: $Read<string | null>;
-            increases?: $Read<components["schemas"]["DebtIncreaseSummary"][]>;
-            payments?: $Read<components["schemas"]["DebtPaymentSummary"][]>;
             created_by_name?: $Read<string | null>;
             /**
              * أنشئت في
@@ -3976,23 +4841,23 @@ export interface components {
             updated_at?: $Read<string>;
         };
         /**
-         * @description An increase or a payment of a debt: fixed to its debt, dated after it and not in the
-         *     future.
+         * @description Money handed over from a project's cash to its daily cash. Its two transactions (the
+         *     project's expense, the daily cash's income) are listed with their status.
          */
-        PatchedDebtIncrease: {
+        PatchedDailyCashFunding: {
             id?: $Read<number>;
-            debt?: number;
-            debt_description?: $Read<string>;
-            customer?: $Read<number>;
-            customer_name?: $Read<string>;
+            project?: number;
+            project_name?: $Read<string>;
             /** Format: decimal */
             amount?: string;
             /**
-             * Increase date
+             * Funding date
              * Format: date-time
              */
-            increased_at?: string;
-            reason?: string;
+            funded_at?: string;
+            notes?: string;
+            status?: $Read<string | null>;
+            status_display?: $Read<string | null>;
             created_by_name?: $Read<string | null>;
             /**
              * أنشئت في
@@ -4003,15 +4868,53 @@ export interface components {
             updated_at?: $Read<string>;
         };
         /**
-         * @description An increase or a payment of a debt: fixed to its debt, dated after it and not in the
-         *     future.
+         * @description A transaction of a project's daily cash. Only expenses on the daily uses are written
+         *     here (their category is always daily_expenses); its fundings (income) are listed, written
+         *     by /daily-cash-fundings/.
+         */
+        PatchedDailyExpense: {
+            id?: $Read<number>;
+            project?: number;
+            project_name?: $Read<string>;
+            transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            transaction_type_display?: $Read<string>;
+            category?: $Read<components["schemas"]["CategoryEnum"]>;
+            category_display?: $Read<string>;
+            /** Format: decimal */
+            amount?: string;
+            /** Format: date-time */
+            transaction_date?: string;
+            description?: string;
+            /** Daily cash funding */
+            daily_funding?: $Read<number | null>;
+            status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
+            status_display?: $Read<string>;
+            /** Format: date-time */
+            approved_at?: $Read<string | null>;
+            /** Format: date-time */
+            rejected_at?: $Read<string | null>;
+            /** Format: date-time */
+            cancelled_at?: $Read<string | null>;
+            /** Cancellation reason */
+            cancel_reason?: $Read<string>;
+            created_by_name?: $Read<string | null>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /** Format: date-time */
+            updated_at?: $Read<string>;
+        };
+        /**
+         * @description A customer's payment toward their debts in a project (not toward one debt). The
+         *     project's cash received it: an income there. The customer is fixed.
          */
         PatchedDebtPayment: {
             id?: $Read<number>;
-            debt?: number;
-            debt_description?: $Read<string>;
-            customer?: $Read<number>;
+            customer?: number;
             customer_name?: $Read<string>;
+            customer_phone?: $Read<string>;
             project?: number;
             project_name?: $Read<string>;
             /** Format: decimal */
@@ -4306,6 +5209,11 @@ export interface components {
             /** Format: decimal */
             grinding_cost?: string;
             notes?: string;
+            is_cancelled?: $Read<boolean>;
+            /** Format: date-time */
+            cancelled_at?: $Read<string | null>;
+            cancelled_by_name?: $Read<string>;
+            cancellation_reason?: $Read<string>;
             /**
              * أنشئت في
              * Format: date-time
@@ -4405,6 +5313,8 @@ export interface components {
             initial_supplier?: $Write<number | null>;
             /** Format: decimal */
             initial_price?: $Write<string | null>;
+            /** @default false */
+            initial_paid_from_cash: $Write<boolean>;
             /** Format: decimal */
             current_quantity?: $Read<string>;
             /** Used by refining */
@@ -4631,6 +5541,12 @@ export interface components {
             notes?: string;
             /** Initial quantity */
             is_initial?: $Read<boolean>;
+            invoice_number?: $Read<string | null>;
+            /**
+             * Invoice date
+             * Format: date-time
+             */
+            invoiced_at?: $Read<string | null>;
             created_by_name?: $Read<string | null>;
             /**
              * أنشئت في
@@ -4663,15 +5579,15 @@ export interface components {
             /** Format: date-time */
             updated_at?: $Read<string>;
         };
+        /**
+         * @description A user. The password an admin sets (required on create, optional on update) is a
+         *     temporary one: the user must confirm a WhatsApp code and choose their own at their next
+         *     login, and their open sessions end.
+         */
         PatchedUser: {
             id?: $Read<number>;
-            /**
-             * عنوان بريد إلكتروني
-             * Format: email
-             */
-            email?: string;
-            full_name?: string;
             phone?: string;
+            full_name?: string;
             role?: number | null;
             project?: number | null;
             /**
@@ -4679,6 +5595,7 @@ export interface components {
              * @description يحدد ما إذا كان المستخدم سيُعامل على أنّه نشط. أزل تحديد هذا الحقل بدلاً من حذف الحسابات.
              */
             is_active?: boolean;
+            must_change_password?: $Read<boolean>;
             password?: $Write<string>;
         };
         Payables: {
@@ -4792,7 +5709,22 @@ export interface components {
             refiners_balance: string;
             /**
              * Format: decimal
-             * @description All the money the project holds: owner_balance + refiners_balance.
+             * @description Daily cash: its approved fundings from the project's cash.
+             */
+            daily_income: string;
+            /**
+             * Format: decimal
+             * @description Daily cash: what was spent on the daily uses (approved).
+             */
+            daily_expense: string;
+            /**
+             * Format: decimal
+             * @description The daily cash's money: its income − expenses.
+             */
+            daily_balance: string;
+            /**
+             * Format: decimal
+             * @description All the money the project holds: owner_balance + refiners_balance + daily_balance.
              */
             balance: string;
         };
@@ -4856,6 +5788,37 @@ export interface components {
             /** Format: decimal */
             bags_in_storage: string;
         };
+        /**
+         * @description One project's suppliers at a glance: those dealing with it, and their figures with it
+         *     only (as on /suppliers/?project=).
+         */
+        ProjectSuppliersSummary: {
+            project: number;
+            project_name: string;
+            supplier_count: number;
+            /** Format: decimal */
+            paid_amount: string;
+            /** Format: decimal */
+            delivered_amount: string;
+            /** Format: decimal */
+            owed_amount: string;
+            /** Format: decimal */
+            advance_amount: string;
+        };
+        /**
+         * @description The sections, each present only when the role can view its module: bags
+         *     (shipments), grinders (grinding), refining (refining), mercury (inventory), cash
+         *     (cash).
+         */
+        ProjectToday: {
+            bags?: components["schemas"]["TodayBags"];
+            grinders?: components["schemas"]["TodayGrinders"];
+            refining?: components["schemas"]["TodayRefining"];
+            mercury?: components["schemas"]["TodayMercury"];
+            cash?: components["schemas"]["TodayCash"];
+            project: number;
+            project_name: string;
+        };
         /** @description One project's bags and the customers with the largest share of them. */
         ProjectTopCustomersByBags: {
             project: number;
@@ -4863,6 +5826,14 @@ export interface components {
             /** Format: decimal */
             total_bags: string;
             results: components["schemas"]["CustomerBagsShare"][];
+        };
+        /**
+         * @description Input of paying a purchase from the cash: its price, needed only when the line has
+         *     none (recorded before prices were).
+         */
+        PurchasePayment: {
+            /** Format: decimal */
+            price?: string | null;
         };
         Receivables: {
             customers: components["schemas"]["CustomerReceivable"][];
@@ -4954,6 +5925,8 @@ export interface components {
             initial_supplier?: $Write<number | null>;
             /** Format: decimal */
             initial_price?: $Write<string | null>;
+            /** @default false */
+            initial_paid_from_cash: $Write<boolean>;
             /** Format: decimal */
             current_quantity: $Read<string>;
             /** Used by refining */
@@ -4966,12 +5939,24 @@ export interface components {
             /** Format: date-time */
             updated_at: $Read<string>;
         };
-        /** @description Input of the increase / decrease actions of a resource. */
+        /**
+         * @description Input of the increase / decrease actions of a resource.
+         *
+         *     An increase is a quantity bought outside the suppliers (a supplier's is recorded as its
+         *     delivery, on /supplier-deliveries/): it gives its price (the whole quantity's, as given),
+         *     either paid from the project's cash at once (paid_from_cash: a pending materials expense)
+         *     or kept on the history line only, the cash entered by hand later. A decrease takes
+         *     neither.
+         */
         ResourceAdjustment: {
             /** Format: decimal */
             quantity: string;
             refining_operation?: number | null;
             note?: string;
+            /** Format: decimal */
+            price?: string | null;
+            /** @default false */
+            paid_from_cash: boolean;
         };
         /**
          * @description A stock line with the shipment, grinding number and machine it moved for (null on a
@@ -4997,6 +5982,10 @@ export interface components {
             loss: $Read<string | null>;
             supplier_delivery: $Read<number | null>;
             supplier_name: $Read<string>;
+            /** Format: decimal */
+            price: $Read<string | null>;
+            paid_from_cash: $Read<boolean>;
+            cash_status: $Read<string | null>;
             note: $Read<string>;
             created_by_name: $Read<string>;
             /**
@@ -5037,6 +6026,10 @@ export interface components {
             can_edit?: boolean;
             can_delete?: boolean;
             can_approve?: boolean;
+        };
+        SetPassword: {
+            password_token: string;
+            new_password: string;
         };
         Settlement: {
             id: $Read<number>;
@@ -5113,6 +6106,7 @@ export interface components {
              *     * `pending` - Pending
              *     * `approved` - Approved
              *     * `rejected` - Rejected
+             *     * `cancelled` - Cancelled
              */
             cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
             /** @description Its income is approved or rejected: the return can no longer change. */
@@ -5310,9 +6304,13 @@ export interface components {
          *     * `settlement_return` - Settlement return
          *     * `employee_withdrawal` - Employee withdrawal
          *     * `refining` - Refiner's pay for a refining
+         *     * `resource_purchase` - Stock purchase
+         *     * `shipment_cancellation` - Cancelled shipment's transport refund
+         *     * `shipment_debt` - Shipment debt
+         *     * `daily_funding` - Daily cash funding
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "daily_funding";
         /**
          * @description * `active` - Active
          *     * `inactive` - Inactive
@@ -5378,6 +6376,12 @@ export interface components {
             notes?: string;
             /** Initial quantity */
             is_initial: $Read<boolean>;
+            invoice_number: $Read<string | null>;
+            /**
+             * Invoice date
+             * Format: date-time
+             */
+            invoiced_at: $Read<string | null>;
             created_by_name: $Read<string | null>;
             /**
              * أنشئت في
@@ -5450,6 +6454,123 @@ export interface components {
             /** Format: decimal */
             balance: string;
         };
+        Today: {
+            /** Format: date */
+            date: string;
+            projects: components["schemas"]["ProjectToday"][];
+        };
+        /** @description The day's bags (shipments module). */
+        TodayBags: {
+            /**
+             * Format: decimal
+             * @description Bags of the shipments that arrived today.
+             */
+            arrived: string;
+            /**
+             * Format: decimal
+             * @description Bags whose grinding ended today.
+             */
+            ground: string;
+            /**
+             * Format: decimal
+             * @description Bags being ground now (running grindings).
+             */
+            grinding: string;
+            /**
+             * Format: decimal
+             * @description Bags waiting in storage now, not given to a grinding yet (cancelled shipments left out).
+             */
+            not_ground: string;
+        };
+        /**
+         * @description The day in the project's own cash (cash module): approved figures, as the balance
+         *     counts them, and those pending review apart; and what the cash holds now.
+         */
+        TodayCash: {
+            /**
+             * Format: decimal
+             * @description Today's approved income.
+             */
+            income: string;
+            /**
+             * Format: decimal
+             * @description Today's approved expenses.
+             */
+            expense: string;
+            /**
+             * Format: decimal
+             * @description income − expense.
+             */
+            net: string;
+            /**
+             * Format: decimal
+             * @description Today's income waiting for review.
+             */
+            pending_income: string;
+            /**
+             * Format: decimal
+             * @description Today's expenses waiting for review.
+             */
+            pending_expense: string;
+            expenses_by_category: components["schemas"]["ExpenseCategory"][];
+            /**
+             * Format: decimal
+             * @description The project's own cash now: capital + income − expenses.
+             */
+            owner_balance: string;
+            /**
+             * Format: decimal
+             * @description Its daily cash now.
+             */
+            daily_balance: string;
+            /**
+             * Format: decimal
+             * @description Its gold refiners' cash now.
+             */
+            refiners_balance: string;
+            /**
+             * Format: decimal
+             * @description All the money it holds now: the three together.
+             */
+            balance: string;
+        };
+        /** @description The project's grinders now (grinding module). */
+        TodayGrinders: {
+            /** @description The project's grinders. */
+            total: number;
+            /** @description Of them, those under maintenance. */
+            maintenance: number;
+        };
+        /** @description The project's mercury, in grams (inventory module). */
+        TodayMercury: {
+            /**
+             * Format: decimal
+             * @description Mercury that left the stock today through its use: taken by grindings, less what was given back, plus what was taken out by hand (negative when more came back than was taken). Purchases and deliveries are not counted.
+             */
+            spent_grams: string;
+            /**
+             * Format: decimal
+             * @description Mercury left in stock now; null when the project has none.
+             */
+            remaining_grams: string | null;
+        };
+        /** @description The day's refinings (refining module). */
+        TodayRefining: {
+            /**
+             * Format: decimal
+             * @description Gold without mercury of today's refinings, in grams.
+             */
+            gold_grams: string;
+            /**
+             * Format: decimal
+             * @description Their gold with mercury, in grams.
+             */
+            gold_with_mercury_grams: string;
+            /** @description Refinings dated today. */
+            refinings: number;
+            /** @description Of them, those whose gold without mercury is not weighed yet. */
+            not_weighed: number;
+        };
         /**
          * @description * `income` - Income
          *     * `expense` - Expense
@@ -5481,15 +6602,15 @@ export interface components {
             /** Format: decimal */
             amount: string;
         };
+        /**
+         * @description A user. The password an admin sets (required on create, optional on update) is a
+         *     temporary one: the user must confirm a WhatsApp code and choose their own at their next
+         *     login, and their open sessions end.
+         */
         User: {
             id: $Read<number>;
-            /**
-             * عنوان بريد إلكتروني
-             * Format: email
-             */
-            email: string;
+            phone: string;
             full_name?: string;
-            phone?: string;
             role?: number | null;
             project?: number | null;
             /**
@@ -5497,6 +6618,7 @@ export interface components {
              * @description يحدد ما إذا كان المستخدم سيُعامل على أنّه نشط. أزل تحديد هذا الحقل بدلاً من حذف الحسابات.
              */
             is_active?: boolean;
+            must_change_password: $Read<boolean>;
             password?: $Write<string>;
         };
     };
@@ -5791,12 +6913,57 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The session, or for a first login the code sent and its challenge. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Login"];
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description The phone or the password is missing. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Wrong phone or password, or the user is deactivated. No code is sent. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Too many codes for this user: at most OTP_MAX_PER_HOUR an hour, and one every OTP_RESEND_SECONDS. The Retry-After header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description The code could not be sent: WAHA unreachable, its session not linked, or the phone has no WhatsApp. Nothing is kept. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -5838,6 +7005,296 @@ export interface operations {
             };
         };
     };
+    auth_otp_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OTPChallenge"];
+                "application/x-www-form-urlencoded": components["schemas"]["OTPChallenge"];
+                "multipart/form-data": components["schemas"]["OTPChallenge"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description The challenge cannot be used. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Too many codes for this user: at most OTP_MAX_PER_HOUR an hour, and one every OTP_RESEND_SECONDS. The Retry-After header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description The code could not be sent: WAHA unreachable, its session not linked, or the phone has no WhatsApp. Nothing is kept. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    auth_otp_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OTPVerify"];
+                "application/x-www-form-urlencoded": components["schemas"]["OTPVerify"];
+                "multipart/form-data": components["schemas"]["OTPVerify"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OTPVerifyResponse"];
+                };
+            };
+            /** @description The code is refused (a wrong one counts as a try), or the challenge cannot be used. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    auth_set_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPassword"];
+                "application/x-www-form-urlencoded": components["schemas"]["SetPassword"];
+                "multipart/form-data": components["schemas"]["SetPassword"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessResponse"];
+                };
+            };
+            /** @description The password token cannot be used, or the new password breaks a rule. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    cash_categories_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `income` - Income
+                 *     * `expense` - Expense
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCustomCashCategoryList"];
+                };
+            };
+        };
+    };
+    cash_categories_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomCashCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["CustomCashCategory"];
+                "multipart/form-data": components["schemas"]["CustomCashCategory"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCashCategory"];
+                };
+            };
+        };
+    };
+    cash_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash category. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCashCategory"];
+                };
+            };
+        };
+    };
+    cash_categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash category. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomCashCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["CustomCashCategory"];
+                "multipart/form-data": components["schemas"]["CustomCashCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCashCategory"];
+                };
+            };
+        };
+    };
+    cash_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash category. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cash_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash category. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCustomCashCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCustomCashCategory"];
+                "multipart/form-data": components["schemas"]["PatchedCustomCashCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCashCategory"];
+                };
+            };
+        };
+    };
     cash_transactions_list: {
         parameters: {
             query?: {
@@ -5845,8 +7302,9 @@ export interface operations {
                 /**
                  * @description * `project` - Project cash
                  *     * `refiners` - Gold refiners' cash
+                 *     * `daily` - Daily cash
                  */
-                cash_box?: "project" | "refiners";
+                cash_box?: "daily" | "project" | "refiners";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -5855,7 +7313,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -5869,14 +7330,17 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category?: "customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -5885,7 +7349,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -5899,14 +7366,18 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category__in?: ("customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                custom_category?: number;
                 customer?: number;
                 employee?: number;
                 grinder?: number;
@@ -5920,6 +7391,7 @@ export interface operations {
                 refining_operation?: number;
                 /** @description A search term. */
                 search?: string;
+                shipment_debt?: number;
                 /**
                  * @description * `zouerat` - Zouérat
                  *     * `sfariyat` - Sfariyat
@@ -5933,14 +7405,19 @@ export interface operations {
                  *     * `settlement_return` - Settlement return
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refining` - Refiner's pay for a refining
+                 *     * `resource_purchase` - Stock purchase
+                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_funding` - Daily cash funding
                  */
-                source?: "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "settlement_return" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
                  *     * `rejected` - Rejected
+                 *     * `cancelled` - Cancelled
                  */
-                status?: "approved" | "pending" | "rejected";
+                status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
@@ -6115,6 +7592,34 @@ export interface operations {
             };
         };
     };
+    cash_transactions_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash transaction. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CashCancel"];
+                "application/x-www-form-urlencoded": components["schemas"]["CashCancel"];
+                "multipart/form-data": components["schemas"]["CashCancel"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashTransaction"];
+                };
+            };
+        };
+    };
     cash_transactions_reject_create: {
         parameters: {
             query?: never;
@@ -6166,8 +7671,9 @@ export interface operations {
                 /**
                  * @description * `project` - Project cash
                  *     * `refiners` - Gold refiners' cash
+                 *     * `daily` - Daily cash
                  */
-                cash_box?: "project" | "refiners";
+                cash_box?: "daily" | "project" | "refiners";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -6176,7 +7682,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -6190,14 +7699,17 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category?: "customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -6206,7 +7718,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -6220,14 +7735,18 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category__in?: ("customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                custom_category?: number;
                 customer?: number;
                 /** @description Income and expenses up to the end of this day (YYYY-MM-DD). */
                 date__lte?: string;
@@ -6240,6 +7759,7 @@ export interface operations {
                 refining_operation?: number;
                 /** @description A search term. */
                 search?: string;
+                shipment_debt?: number;
                 /**
                  * @description * `zouerat` - Zouérat
                  *     * `sfariyat` - Sfariyat
@@ -6253,14 +7773,19 @@ export interface operations {
                  *     * `settlement_return` - Settlement return
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refining` - Refiner's pay for a refining
+                 *     * `resource_purchase` - Stock purchase
+                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_funding` - Daily cash funding
                  */
-                source?: "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "settlement_return" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
                  *     * `rejected` - Rejected
+                 *     * `cancelled` - Cancelled
                  */
-                status?: "approved" | "pending" | "rejected";
+                status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
@@ -6293,8 +7818,9 @@ export interface operations {
                 /**
                  * @description * `project` - Project cash
                  *     * `refiners` - Gold refiners' cash
+                 *     * `daily` - Daily cash
                  */
-                cash_box?: "project" | "refiners";
+                cash_box?: "daily" | "project" | "refiners";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -6303,7 +7829,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -6317,14 +7846,17 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category?: "customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -6333,7 +7865,10 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `transport_refund` - Transport refund
+                 *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
+                 *     * `project_funding` - Funding from the project cash
                  *     * `other_income` - Other income
                  *     * `grinding_expense` - Grinding
                  *     * `refining_expense` - Refining
@@ -6347,14 +7882,18 @@ export interface operations {
                  *     * `supplier_payment` - Supplier payment
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refiners_pay` - Gold refiners' pay
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_cash_funding` - Daily cash funding
                  *     * `daily_expenses` - Daily expenses
                  *     * `water` - Water
                  *     * `machinery_equipment` - Machinery and equipment
                  *     * `small_vehicles` - Small vehicles
                  *     * `trucks` - Trucks
                  *     * `other_expense` - Other expenses
+                 *     * `custom` - Custom category
                  */
-                category__in?: ("customer_debt_payment" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                custom_category?: number;
                 customer?: number;
                 employee?: number;
                 grinder?: number;
@@ -6364,6 +7903,7 @@ export interface operations {
                 refining_operation?: number;
                 /** @description A search term. */
                 search?: string;
+                shipment_debt?: number;
                 /**
                  * @description * `zouerat` - Zouérat
                  *     * `sfariyat` - Sfariyat
@@ -6377,14 +7917,19 @@ export interface operations {
                  *     * `settlement_return` - Settlement return
                  *     * `employee_withdrawal` - Employee withdrawal
                  *     * `refining` - Refiner's pay for a refining
+                 *     * `resource_purchase` - Stock purchase
+                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
+                 *     * `shipment_debt` - Shipment debt
+                 *     * `daily_funding` - Daily cash funding
                  */
-                source?: "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "settlement_return" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
                  *     * `rejected` - Rejected
+                 *     * `cancelled` - Cancelled
                  */
-                status?: "approved" | "pending" | "rejected";
+                status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
@@ -6414,7 +7959,6 @@ export interface operations {
         parameters: {
             query?: {
                 customer?: number;
-                has_remaining?: boolean;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -6424,12 +7968,6 @@ export interface operations {
                 project?: number;
                 /** @description A search term. */
                 search?: string;
-                /**
-                 * @description * `open` - Open
-                 *     * `partially_paid` - Partially paid
-                 *     * `paid` - Fully paid
-                 */
-                status?: "open" | "paid" | "partially_paid";
             };
             header?: never;
             path?: never;
@@ -6596,28 +8134,44 @@ export interface operations {
             };
         };
     };
-    customer_debts_history_list: {
+    customer_debts_balances_list: {
         parameters: {
             query?: {
                 customer?: number;
-                has_remaining?: boolean;
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
+                /** @description true: something left to pay */
+                has_remaining?: boolean | null;
                 project?: number;
-                /** @description A search term. */
-                search?: string;
                 /**
                  * @description * `open` - Open
                  *     * `partially_paid` - Partially paid
                  *     * `paid` - Fully paid
                  */
-                status?: "open" | "paid" | "partially_paid";
+                status?: "open" | "partially_paid" | "paid";
             };
             header?: never;
-            path: {
-                /** @description A unique integer value identifying this customer debt. */
-                id: number;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtBalance"][];
+                };
             };
+        };
+    };
+    customer_debts_history_list: {
+        parameters: {
+            query: {
+                customer: number;
+                project: number;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -6828,6 +8382,372 @@ export interface operations {
             };
         };
     };
+    daily_cash_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `pending` - Pending
+                 *     * `approved` - Approved
+                 *     * `rejected` - Rejected
+                 *     * `cancelled` - Cancelled
+                 */
+                status?: "approved" | "cancelled" | "pending" | "rejected";
+                transaction_date__date__gte?: string;
+                transaction_date__date__lte?: string;
+                /**
+                 * @description * `income` - Income
+                 *     * `expense` - Expense
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDailyExpenseList"];
+                };
+            };
+        };
+    };
+    daily_cash_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyExpense"];
+                "application/x-www-form-urlencoded": components["schemas"]["DailyExpense"];
+                "multipart/form-data": components["schemas"]["DailyExpense"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyExpense"];
+                };
+            };
+        };
+    };
+    daily_cash_fundings_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDailyCashFundingList"];
+                };
+            };
+        };
+    };
+    daily_cash_fundings_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyCashFunding"];
+                "application/x-www-form-urlencoded": components["schemas"]["DailyCashFunding"];
+                "multipart/form-data": components["schemas"]["DailyCashFunding"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashFunding"];
+                };
+            };
+        };
+    };
+    daily_cash_fundings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this daily cash funding. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashFunding"];
+                };
+            };
+        };
+    };
+    daily_cash_fundings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this daily cash funding. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyCashFunding"];
+                "application/x-www-form-urlencoded": components["schemas"]["DailyCashFunding"];
+                "multipart/form-data": components["schemas"]["DailyCashFunding"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashFunding"];
+                };
+            };
+        };
+    };
+    daily_cash_fundings_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this daily cash funding. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    daily_cash_fundings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this daily cash funding. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDailyCashFunding"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDailyCashFunding"];
+                "multipart/form-data": components["schemas"]["PatchedDailyCashFunding"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashFunding"];
+                };
+            };
+        };
+    };
+    daily_cash_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash transaction. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyExpense"];
+                };
+            };
+        };
+    };
+    daily_cash_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash transaction. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyExpense"];
+                "application/x-www-form-urlencoded": components["schemas"]["DailyExpense"];
+                "multipart/form-data": components["schemas"]["DailyExpense"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyExpense"];
+                };
+            };
+        };
+    };
+    daily_cash_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash transaction. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    daily_cash_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this cash transaction. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDailyExpense"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDailyExpense"];
+                "multipart/form-data": components["schemas"]["PatchedDailyExpense"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyExpense"];
+                };
+            };
+        };
+    };
+    daily_cash_balance_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description Only this project (a project's own page). */
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `pending` - Pending
+                 *     * `approved` - Approved
+                 *     * `rejected` - Rejected
+                 *     * `cancelled` - Cancelled
+                 */
+                status?: "approved" | "cancelled" | "pending" | "rejected";
+                transaction_date__date__gte?: string;
+                transaction_date__date__lte?: string;
+                /**
+                 * @description * `income` - Income
+                 *     * `expense` - Expense
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashBalance"][];
+                };
+            };
+        };
+    };
     dashboard_attention_retrieve: {
         parameters: {
             query?: {
@@ -6850,19 +8770,11 @@ export interface operations {
             };
         };
     };
-    debt_increases_list: {
+    dashboard_today_retrieve: {
         parameters: {
             query?: {
-                debt?: number;
-                debt__customer?: number;
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
-                /** @description A search term. */
-                search?: string;
+                /** @description Only this project (a project's own page). */
+                project?: number;
             };
             header?: never;
             path?: never;
@@ -6875,49 +8787,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedDebtIncreaseList"];
+                    "application/json": components["schemas"]["Today"];
                 };
             };
         };
     };
-    debt_increases_create: {
+    dashboard_today_pdf_retrieve: {
         parameters: {
-            query?: never;
-            header?: {
-                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
-                "Idempotency-Key"?: string;
+            query?: {
+                format?: "json" | "pdf";
+                /** @description Language of the report (`ar` by default; the letterhead stays Arabic). */
+                lang?: "ar" | "fr";
+                /** @description The report's project (a project-scoped user's own by default). */
+                project?: number;
             };
+            header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DebtIncrease"];
-                "application/x-www-form-urlencoded": components["schemas"]["DebtIncrease"];
-                "multipart/form-data": components["schemas"]["DebtIncrease"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DebtIncrease"];
-                };
-            };
-        };
-    };
-    debt_increases_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this debt increase. */
-                id: number;
-            };
-            cookie?: never;
-        };
         requestBody?: never;
         responses: {
             200: {
@@ -6925,84 +8812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DebtIncrease"];
-                };
-            };
-        };
-    };
-    debt_increases_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this debt increase. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DebtIncrease"];
-                "application/x-www-form-urlencoded": components["schemas"]["DebtIncrease"];
-                "multipart/form-data": components["schemas"]["DebtIncrease"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DebtIncrease"];
-                };
-            };
-        };
-    };
-    debt_increases_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this debt increase. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    debt_increases_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A unique integer value identifying this debt increase. */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedDebtIncrease"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedDebtIncrease"];
-                "multipart/form-data": components["schemas"]["PatchedDebtIncrease"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DebtIncrease"];
+                    "application/pdf": string;
                 };
             };
         };
@@ -7010,8 +8820,7 @@ export interface operations {
     debt_payments_list: {
         parameters: {
             query?: {
-                debt?: number;
-                debt__customer?: number;
+                customer?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -8361,6 +10170,39 @@ export interface operations {
             };
         };
     };
+    employees_next_matricule_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `ADM` - الإدارة
+                 *     * `CHF` - Drivers
+                 *     * `ENG` - Heavy Equipment Operators
+                 *     * `MOU` - Mill Workers
+                 *     * `MIN` - Miners
+                 *     * `MEC` - Mechanics
+                 *     * `SOU` - Welders
+                 *     * `TEC` - Technicians
+                 *     * `SAF` - Gold Refiners
+                 */
+                job_title: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF";
+                project: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextMatricule"];
+                };
+            };
+        };
+    };
     employees_summary_list: {
         parameters: {
             query?: {
@@ -8545,9 +10387,54 @@ export interface operations {
             };
         };
     };
+    grinders_bulk_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `active` - Active
+                 *     * `inactive` - Inactive
+                 *     * `maintenance` - Maintenance
+                 */
+                status?: "active" | "inactive" | "maintenance";
+            };
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrinderBulkCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["GrinderBulkCreate"];
+                "multipart/form-data": components["schemas"]["GrinderBulkCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedGrinderList"];
+                };
+            };
+        };
+    };
     grinding_operations_list: {
         parameters: {
             query?: {
+                cancelled?: boolean;
                 grinder?: number;
                 is_running?: boolean;
                 operator?: number;
@@ -8697,6 +10584,34 @@ export interface operations {
                 "application/json": components["schemas"]["PatchedGrindingOperation"];
                 "application/x-www-form-urlencoded": components["schemas"]["PatchedGrindingOperation"];
                 "multipart/form-data": components["schemas"]["PatchedGrindingOperation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrindingOperation"];
+                };
+            };
+        };
+    };
+    grinding_operations_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this grinding operation. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GrindingCancel"];
+                "application/x-www-form-urlencoded": components["schemas"]["GrindingCancel"];
+                "multipart/form-data": components["schemas"]["GrindingCancel"];
             };
         };
         responses: {
@@ -9538,6 +11453,72 @@ export interface operations {
             };
         };
     };
+    resources_increases_list: {
+        parameters: {
+            query?: {
+                is_stockable?: boolean;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+                supplier?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this resource. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResourceHistoryList"];
+                };
+            };
+        };
+    };
+    resources_increases_pay_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entry_id: string;
+                /** @description A unique integer value identifying this resource. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchasePayment"];
+                "application/x-www-form-urlencoded": components["schemas"]["PurchasePayment"];
+                "multipart/form-data": components["schemas"]["PurchasePayment"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceHistory"];
+                };
+            };
+        };
+    };
     role_permissions_list: {
         parameters: {
             query?: {
@@ -9555,9 +11536,10 @@ export interface operations {
                  *     * `suppliers` - Suppliers
                  *     * `audit` - Audit log
                  *     * `cash` - Cash
+                 *     * `daily_cash` - Daily cash
                  *     * `accounting` - Accounting
                  */
-                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "refining" | "settlements" | "shipments" | "suppliers";
+                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "refining" | "settlements" | "shipments" | "suppliers";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -10860,6 +12842,32 @@ export interface operations {
             };
         };
     };
+    supplier_deliveries_invoice_retrieve: {
+        parameters: {
+            query?: {
+                format?: "json" | "pdf";
+                /** @description Language of the invoice (`ar` by default; the letterhead stays Arabic). */
+                lang?: "ar" | "fr";
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this supplier delivery. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     supplier_payments_list: {
         parameters: {
             query?: {
@@ -11214,6 +13222,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierHistoryEntry"][];
+                };
+            };
+        };
+    };
+    suppliers_summary_list: {
+        parameters: {
+            query?: {
+                /** @description Only this project (a project's own page). */
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSuppliersSummary"][];
                 };
             };
         };

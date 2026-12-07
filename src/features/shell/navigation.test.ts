@@ -37,6 +37,13 @@ describe("navGroupsFor", () => {
     expect(groups[0]?.items.map((item) => item.key)).toEqual(["settlement"]);
   });
 
+  it("gives a receptionist only the daily cash, among the operations", () => {
+    const groups = navGroupsFor(viewing(["daily_cash"]));
+
+    expect(groups.map((group) => group.key)).toEqual(["operations"]);
+    expect(groups[0]?.items.map((item) => item.key)).toEqual(["dailyCash"]);
+  });
+
   it("shows the audit log only to a role that can view it", () => {
     expect(navGroupsFor(viewing(["accounts"]))[0]?.items.map((item) => item.key)).toEqual([
       "users",

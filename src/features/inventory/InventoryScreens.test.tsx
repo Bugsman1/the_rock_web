@@ -173,8 +173,8 @@ describe("InventoryScreen", () => {
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
     expect(await screen.findByRole("heading", { name: kinds.water })).toBeVisible();
-    expect(screen.getAllByRole("row").slice(1).map(cellsOf)).toEqual([
-      ["12/10/2026 08:00", text.changeTypes.initial, "5", "0", "5", "—", "—"],
+    expect(cardOf(text.historyListTitle).getAllByRole("row").slice(1).map(cellsOf)).toEqual([
+      ["12/10/2026 08:00", text.changeTypes.initial, "5", "0", "5", "—", "—", "—", "—"],
     ]);
   });
 });

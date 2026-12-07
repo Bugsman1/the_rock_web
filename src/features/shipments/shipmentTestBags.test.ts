@@ -30,12 +30,9 @@ describe("test bags", () => {
     expect(bagsLeftAfterTest(10, Number.NaN)).toBeUndefined();
   });
 
-  it("moves the test bags out of the shipment's bags, keeping their total", () => {
-    expect(testBagsToApi(10, { testBags: 1.5 })).toEqual({
-      bags_count: 8.5,
-      test_bags_count: 1.5,
-    });
-    expect(testBagsToApi(10, { testBags: 0 })).toEqual({ bags_count: 10, test_bags_count: 0 });
+  it("sends the test bags only, the bags carried staying as they are", () => {
+    expect(testBagsToApi({ testBags: 1.5 })).toEqual({ test_bags_count: 1.5 });
+    expect(testBagsToApi({ testBags: 0 })).toEqual({ test_bags_count: 0 });
   });
 
   it("shows the backend's refusal of either count on the test bags", () => {

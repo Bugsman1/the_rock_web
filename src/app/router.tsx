@@ -10,6 +10,13 @@ import {
 import { AuditLogScreen, auditLogLoader } from "@/features/audit";
 import { LoginScreen } from "@/features/auth";
 import { CashProjectScreen, cashProjectLoader, CashScreen, cashLoader } from "@/features/cash";
+import { DashboardScreen, dashboardLoader } from "@/features/dashboard";
+import {
+  DailyCashProjectScreen,
+  DailyCashScreen,
+  dailyCashLoader,
+  dailyCashProjectLoader,
+} from "@/features/dailyCash";
 import {
   CustomerScreen,
   customerLoader,
@@ -86,6 +93,8 @@ import {
 import {
   SupplierScreen,
   supplierLoader,
+  SuppliersProjectScreen,
+  suppliersProjectLoader,
   SuppliersScreen,
   suppliersLoader,
 } from "@/features/suppliers";
@@ -165,6 +174,7 @@ function SignedInLayout() {
 }
 
 const sectionRoutes: RouteObject[] = [
+  { path: "dashboard", loader: dashboardLoader, element: <DashboardScreen /> },
   { path: "customers", loader: customersLoader, element: <CustomersScreen /> },
   { path: "customers/:customer", loader: customerLoader, element: <CustomerScreen /> },
   { path: "settlements", loader: settlementsLoader, element: <SettlementsScreen /> },
@@ -226,6 +236,11 @@ const sectionRoutes: RouteObject[] = [
   },
   { path: "employees/:employee", loader: employeeLoader, element: <EmployeeScreen /> },
   { path: "suppliers", loader: suppliersLoader, element: <SuppliersScreen /> },
+  {
+    path: "suppliers/projects/:project",
+    loader: suppliersProjectLoader,
+    element: <SuppliersProjectScreen />,
+  },
   { path: "suppliers/:supplier", loader: supplierLoader, element: <SupplierScreen /> },
   { path: "audit-log", loader: auditLogLoader, element: <AuditLogScreen /> },
   { path: "accounting", loader: accountingLoader, element: <AccountingScreen /> },
@@ -236,6 +251,12 @@ const sectionRoutes: RouteObject[] = [
   },
   { path: "cash", loader: cashLoader, element: <CashScreen /> },
   { path: "cash/projects/:project", loader: cashProjectLoader, element: <CashProjectScreen /> },
+  { path: "daily-cash", loader: dailyCashLoader, element: <DailyCashScreen /> },
+  {
+    path: "daily-cash/projects/:project",
+    loader: dailyCashProjectLoader,
+    element: <DailyCashProjectScreen />,
+  },
   { path: "settings", element: <SettingsHomeScreen /> },
   { path: "settings/profile", loader: profileLoader, element: <ProfileScreen /> },
   { path: "settings/language", element: <LanguageScreen /> },

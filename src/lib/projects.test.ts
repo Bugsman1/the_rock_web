@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createGrinderSchema,
+  createNewGrindersSchema,
   createProjectSchema,
   findProject,
   grinderErrorsFromApi,
@@ -10,6 +11,8 @@ import {
   isGrinderField,
   isInService,
   isProjectField,
+  newGrindersToApi,
+  refusedGrinderNumbers,
   isRecordId,
   isSiteKey,
   projectErrorsFromApi,
@@ -17,7 +20,7 @@ import {
   projectToApi,
   rowOfProject,
 } from "./projects";
-import type { Grinder, Project } from "./projects";
+import type { Grinder, NewGrindersValues, Project } from "./projects";
 
 const projects: readonly Project[] = [
   { id: "1", name: "Zouérat 1", site: "zouerat", status: "active", capital: 0 },
@@ -105,6 +108,57 @@ describe("createProjectSchema", () => {
           ?.issues[0]?.message,
       ).toBe("capital");
     }
+  });
+});
+
+describe("createNewGrindersSchema", () => {
+  const schema = createNewGrindersSchema({
+    numberInvalid: "numberInvalid",
+    countInvalid: "countInvalid",
+    beyondMax: "beyondMax",
+  });
+  const issue = (from: number, count: number) =>
+    schema.safeParse({ from, count, status: "active" }).error?.issues[0]?.message;
+
+  it("accepts 1 to 100 machines from a whole first number", () => {
+    expect(issue(6, 20)).toBeUndefined();
+    expect(issue(1, 100)).toBeUndefined();
+  });
+
+  it("refuses a wrong first number, a wrong count or numbers beyond 9999", () => {
+    expect(issue(0, 5)).toBe("numberInvalid");
+    expect(issue(6, 0)).toBe("countInvalid");
+    expect(issue(6, 101)).toBe("countInvalid");
+    expect(issue(6, 1.5)).toBe("countInvalid");
+    expect(issue(9990, 20)).toBe("beyondMax");
+  });
+});
+
+describe("newGrindersToApi", () => {
+  it("sends one code per machine, numbered from the first one", () => {
+    expect(newGrindersToApi({ from: 6, count: 3, status: "maintenance" }, "3")).toEqual({
+      project: 3,
+      grinders: [
+        { code: "P3-6", status: "maintenance" },
+        { code: "P3-7", status: "maintenance" },
+        { code: "P3-8", status: "maintenance" },
+      ],
+    });
+  });
+});
+
+describe("refusedGrinderNumbers", () => {
+  const values: NewGrindersValues = { from: 6, count: 3, status: "active" };
+
+  it("reads the machines the backend refused, by their place in the request", () => {
+    expect(refusedGrinderNumbers({ grinders: [{}, { code: ["Déjà pris."] }, {}] }, values)).toEqual(
+      [7],
+    );
+  });
+
+  it("finds none in any other answer", () => {
+    expect(refusedGrinderNumbers({ grinders: ["Chaque code une fois."] }, values)).toEqual([]);
+    expect(refusedGrinderNumbers({ project: ["Inconnu."] }, values)).toEqual([]);
   });
 });
 

@@ -5,8 +5,8 @@ import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { StatusBadge } from "@/components/ui/TablePanel";
 import type { StatusTone } from "@/components/ui/TablePanel";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import type { CustomerDebt, DebtAction, DebtHistoryEntry, DebtStatus } from "./debts";
-import { IncreaseForm } from "./DebtForms";
+import type { DebtAction, DebtBalance, DebtHistoryEntry, DebtStatus } from "./debts";
+import { NewDebtForm } from "./DebtForms";
 import type { Project } from "@/lib/projects";
 import { DebtPaymentForm } from "./DebtPaymentForm";
 
@@ -58,6 +58,12 @@ function DebtHistory({ entries }: { entries: readonly DebtHistoryEntry[] }) {
       ),
     },
     {
+      key: "by",
+      header: t("by"),
+      className: "text-ink-muted font-semibold whitespace-normal",
+      cell: (entry) => <bdi>{entry.createdBy === "" ? "—" : entry.createdBy}</bdi>,
+    },
+    {
       key: "balance",
       header: t("balance"),
       align: "end",
@@ -77,10 +83,10 @@ function DebtHistory({ entries }: { entries: readonly DebtHistoryEntry[] }) {
 }
 
 export function DebtDetails({
-  debt,
+  balance,
   history,
 }: {
-  debt: CustomerDebt;
+  balance: DebtBalance;
   history: readonly DebtHistoryEntry[];
 }) {
   const t = useTranslations("customers.debts.columns");
@@ -89,17 +95,17 @@ export function DebtDetails({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <ReadOnlyField label={t("total")} value={formatMoney(debt.total, locale)} />
-        <ReadOnlyField label={t("paid")} value={formatMoney(debt.paid, locale)} />
+        <ReadOnlyField label={t("total")} value={formatMoney(balance.total, locale)} />
+        <ReadOnlyField label={t("paid")} value={formatMoney(balance.paid, locale)} />
         <ReadOnlyField
           label={t("remaining")}
-          value={formatMoney(debt.remaining, locale)}
+          value={formatMoney(balance.remaining, locale)}
           emphasis
         />
         <div className="flex flex-col gap-1.5">
           <span className="text-ink-label text-[14px] font-semibold">{t("status")}</span>
           <span>
-            <DebtStatusBadge status={debt.status} />
+            <DebtStatusBadge status={balance.status} />
           </span>
         </div>
       </div>
@@ -110,20 +116,33 @@ export function DebtDetails({
 }
 
 type DebtActionFormProps = {
-  debt: CustomerDebt;
+  customerId: string;
+  balance: DebtBalance;
   action: DebtAction;
   projects: readonly Project[];
   onDone: () => void;
 };
 
-export function DebtActionForm({ debt, action, projects, onDone }: DebtActionFormProps) {
-  return action === "increase" ? (
-    <IncreaseForm debt={debt} onSaved={onDone} onCancel={onDone} />
+export function DebtActionForm({
+  customerId,
+  balance,
+  action,
+  projects,
+  onDone,
+}: DebtActionFormProps) {
+  return action === "add" ? (
+    <NewDebtForm
+      customerId={customerId}
+      project={balance.project}
+      projects={projects}
+      onSaved={onDone}
+      onCancel={onDone}
+    />
   ) : (
     <DebtPaymentForm
-      debt={debt}
+      customerId={customerId}
+      balance={balance}
       payOff={action === "payOff"}
-      projects={projects}
       onSaved={onDone}
       onCancel={onDone}
     />

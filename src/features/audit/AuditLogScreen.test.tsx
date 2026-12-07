@@ -72,7 +72,7 @@ describe("AuditLogScreen", () => {
             ...apiUpdate,
             user: null,
             user_name: null,
-            user_email: null,
+            user_phone: null,
             project: null,
             project_name: null,
           },
@@ -165,7 +165,7 @@ describe("AuditLogScreen", () => {
 
     const dialog = within(await screen.findByRole("dialog", { name: text.entry.title }));
     expect(router.state.location.search).toBe("?action=update&entry=12");
-    expect(dialog.getByText("aicha@mills.mr")).toBeVisible();
+    expect(dialog.getByText("+22222411830")).toBeVisible();
     expect(cellsOf(dialog.getAllByRole("row")[1])).toEqual(["Quantité actuelle", "8.500", "7.000"]);
     expect(cellsOf(dialog.getAllByRole("row")[2])).toEqual(["notes", "—", "Vérifié"]);
 

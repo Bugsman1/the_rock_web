@@ -1,14 +1,27 @@
 import { useLocale, useTranslations } from "use-intl";
 import { Icon } from "@/components/ui/Icon";
 import type { IconName } from "@/components/ui/Icon";
+import { useCan } from "@/lib/accessContext";
 import { formatMoney } from "@/lib/format";
 import type { ShipmentRecord, ShipmentStage } from "@/lib/shipments";
 
 const pillClasses =
   "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-bold";
 
+export function usePaymentColumnHeader(): string {
+  const payment = useTranslations("shipments.payment");
+  const debt = useTranslations("shipments.debt");
+
+  return useCan()("cash", "view") ? payment("column") : debt("badge");
+}
+
 export function PaymentStatus({ shipment }: { shipment: ShipmentRecord }) {
   const t = useTranslations("shipments.payment");
+  const canSeePayments = useCan()("cash", "view");
+
+  if (!canSeePayments) {
+    return null;
+  }
 
   return shipment.fullyPaid ? (
     <span className={`${pillClasses} border-success-300 bg-success-50 text-success-700`}>

@@ -29,6 +29,7 @@ import { findMachine, millingShipments, millingStatuses } from "./milling";
 import { machineHistoryFilter, machineHistoryGroups } from "./millingFilters";
 import { MercuryAdditionsList } from "./MercuryAdditions";
 import { MercuryStatus } from "./MercuryForm";
+import { CancelGrindingAction } from "./CancelGrindingAction";
 import { EditOperationDrawer, EndMillingAction } from "./MillingForms";
 import { MachineStatusLabel } from "./MillingScreens";
 import { MACHINE_NUMBER } from "./MillingProjectScreen";
@@ -146,6 +147,7 @@ export function MachineDetailScreen() {
               defaultDate={todayAsInputValue(now)}
               defaultTime={nowAsTimeValue(now)}
             />
+            <CancelGrindingAction operation={operation} />
           </div>
         )}
         {can("grinding", "edit") ? (

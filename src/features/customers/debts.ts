@@ -12,13 +12,13 @@ export type DebtHistoryEntry = {
   date: IsoTimestamp;
   amount: number;
   text: string;
+  createdBy: string;
   balance: number;
 };
 
-export type CustomerDebt = {
-  id: string;
-  description: string;
-  incurredAt: IsoTimestamp;
+export type DebtBalance = {
+  project: string;
+  projectName: string;
   total: number;
   paid: number;
   remaining: number;
@@ -31,86 +31,80 @@ const NOTES_MAX_LENGTH = 1000;
 
 export const debtStatuses: readonly DebtStatus[] = ["open", "partially_paid", "paid"];
 
-export const debtFilterFields: FilterFields<CustomerDebt> = {
+export const debtFilterFields: FilterFields<DebtBalance> = {
   groups: [
     {
       key: "status",
       options: debtStatuses.map((status) => ({
         value: status,
-        matches: (debt) => debt.status === status,
+        matches: (balance) => balance.status === status,
       })),
     },
   ],
 };
 
-export function debtFromApi(debt: ApiSchema<"CustomerDebt">): CustomerDebt {
-  return {
-    id: String(debt.id),
-    description: debt.description,
-    incurredAt: debt.incurred_at ?? debt.created_at,
-    total: fromDecimal(debt.total_amount),
-    paid: fromDecimal(debt.paid_amount),
-    remaining: fromDecimal(debt.remaining_amount),
-    status: debt.status,
-  };
+export function debtBalancesFromApi(
+  balances: readonly ApiSchema<"DebtBalance">[],
+): readonly DebtBalance[] {
+  return balances.flatMap(({ project, project_name, ...balance }) =>
+    project === null
+      ? []
+      : [
+          {
+            project: String(project),
+            projectName: project_name ?? "",
+            total: fromDecimal(balance.total_amount),
+            paid: fromDecimal(balance.paid_amount),
+            remaining: fromDecimal(balance.remaining_amount),
+            status: balance.status,
+          },
+        ],
+  );
 }
 
 export function debtHistoryFromApi(entry: ApiSchema<"DebtHistoryEntry">): DebtHistoryEntry {
   return {
-    key: `${entry.type}-${entry.id}`,
+    key: `${entry.type}-${String(entry.id)}`,
     type: entry.type,
     date: entry.date,
     amount: fromDecimal(entry.amount),
     text: entry.text,
+    createdBy: entry.created_by_name ?? "",
     balance: fromDecimal(entry.balance),
   };
 }
 
-export type DebtAction = "increase" | "decrease" | "payOff";
+export type DebtAction = "add" | "decrease" | "payOff";
 
-const everyAction: readonly DebtAction[] = ["increase", "decrease", "payOff"];
+const everyAction: readonly DebtAction[] = ["add", "decrease", "payOff"];
 
 export function isDebtAction(value: string | null): value is DebtAction {
   return everyAction.some((action) => action === value);
 }
 
-export function debtActions(debt: CustomerDebt): readonly DebtAction[] {
-  return debt.status === "paid" ? ["increase"] : everyAction;
+export function debtActions(balance: DebtBalance): readonly DebtAction[] {
+  return balance.status === "paid" ? ["add"] : everyAction;
 }
 
 function amountSchema(amountInvalid: string) {
   return z.number({ error: amountInvalid }).positive(amountInvalid);
 }
 
-function requiredText(required: string) {
-  return z.string().trim().min(1, required).max(DEBT_TEXT_MAX_LENGTH);
-}
-
 export function createNewDebtSchema(messages: { required: string; amountInvalid: string }) {
   return z.object({
     project: z.string().min(1, messages.required),
-    description: requiredText(messages.required),
+    description: z.string().trim().min(1, messages.required).max(DEBT_TEXT_MAX_LENGTH),
     amount: amountSchema(messages.amountInvalid),
   });
 }
 
 export type NewDebtValues = z.infer<ReturnType<typeof createNewDebtSchema>>;
 
-export function createIncreaseSchema(messages: { required: string; amountInvalid: string }) {
-  return z.object({
-    amount: amountSchema(messages.amountInvalid),
-    reason: requiredText(messages.required),
-  });
-}
-
-export type IncreaseValues = z.infer<ReturnType<typeof createIncreaseSchema>>;
-
 export function createPaymentSchema(
-  messages: { required: string; amountInvalid: string; amountTooHigh: string },
+  messages: { amountInvalid: string; amountTooHigh: string },
   remaining: number,
 ) {
   return z.object({
-    project: z.string().min(1, messages.required),
     amount: amountSchema(messages.amountInvalid).max(remaining, messages.amountTooHigh),
     notes: z.string().max(NOTES_MAX_LENGTH),
   });
@@ -127,18 +121,10 @@ export function newDebtToApi(customerId: string, values: NewDebtValues) {
   };
 }
 
-export function increaseToApi(debtId: string, values: IncreaseValues) {
+export function paymentToApi(customerId: string, project: string, values: PaymentValues) {
   return {
-    debt: Number(debtId),
-    amount: toMoneyDecimal(values.amount),
-    reason: values.reason.trim(),
-  };
-}
-
-export function paymentToApi(debtId: string, values: PaymentValues) {
-  return {
-    debt: Number(debtId),
-    project: Number(values.project),
+    customer: Number(customerId),
+    project: Number(project),
     amount: toMoneyDecimal(values.amount),
     notes: values.notes.trim(),
   };
@@ -152,19 +138,11 @@ export function newDebtErrorsFromApi(errors: BackendFieldErrors): FieldErrors<ke
   };
 }
 
-export function increaseErrorsFromApi(
-  errors: BackendFieldErrors,
-): FieldErrors<keyof IncreaseValues> {
-  return {
-    ...(errors.amount === undefined ? {} : { amount: errors.amount }),
-    ...(errors.reason === undefined ? {} : { reason: errors.reason }),
-  };
-}
-
 export function paymentErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof PaymentValues> {
+  const amount = errors.amount ?? errors.customer ?? errors.project;
+
   return {
-    ...(errors.project === undefined ? {} : { project: errors.project }),
-    ...(errors.amount === undefined ? {} : { amount: errors.amount }),
+    ...(amount === undefined ? {} : { amount }),
     ...(errors.notes === undefined ? {} : { notes: errors.notes }),
   };
 }

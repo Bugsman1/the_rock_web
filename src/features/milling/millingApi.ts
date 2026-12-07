@@ -1,5 +1,7 @@
 import { apiClient, saveOutcome, unwrap } from "@/lib/api/client";
 import type { BackendFieldErrors, FieldErrors, SaveResult } from "@/lib/api/client";
+import { cancelReasonErrorsFromApi, cancelReasonToApi } from "@/lib/cancelReason";
+import type { CancelReasonValues } from "@/lib/cancelReason";
 import { toDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import type { MillingOperation } from "@/lib/grinding";
@@ -72,4 +74,16 @@ export async function addMercury(
   });
 
   return saveOutcome(response, error, mercuryAdditionErrorsFromApi);
+}
+
+export async function cancelGrinding(
+  operationId: string,
+  values: CancelReasonValues,
+): Promise<SaveResult<keyof CancelReasonValues>> {
+  const { response, error } = await apiClient.POST("/api/v1/grinding-operations/{id}/cancel/", {
+    params: { path: { id: Number(operationId) } },
+    body: cancelReasonToApi(values),
+  });
+
+  return saveOutcome(response, error, cancelReasonErrorsFromApi);
 }

@@ -6,10 +6,8 @@ import {
   passengersCost,
   shipmentErrorsFromApi,
   shipmentToApi,
-  newShipmentToApi,
   transportTotal,
   createNewShipmentSchema,
-  remainingToPay,
 } from "./shipments";
 
 describe("transport cost", () => {
@@ -65,9 +63,9 @@ describe("backend form", () => {
   const values = filledShipmentValues;
 
   describe("shipmentToApi", () => {
-    it("sends the fares as typed, the ids as numbers and trimmed texts, and no status", () => {
+    it("sends the fares as typed, the ids as numbers and trimmed texts, and no status or payment", () => {
       expect(
-        newShipmentToApi(values, { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" }),
+        shipmentToApi(values, { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" }),
       ).toEqual({
         customer: 7,
         arrival_date: "2026-10-10T08:30:00.000Z",
@@ -76,22 +74,15 @@ describe("backend form", () => {
         passengers_count: 2,
         passenger_transport_cost_per_person: "50.5",
         unloading_cost_per_bag: "40",
-        current_payment: "1000.5",
         transport_method: "hilux",
         source: "Chami",
         project: 3,
         notes: "Sacs mouillés",
       });
     });
-
-    it("sends no payment when an existing shipment is edited", () => {
-      expect(
-        shipmentToApi(values, { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" }),
-      ).not.toHaveProperty("current_payment");
-    });
   });
 
-  describe("current payment", () => {
+  describe("shipment form", () => {
     const schema = createNewShipmentSchema({
       required: "required",
       bagCountInvalid: "bags",
@@ -101,35 +92,20 @@ describe("backend form", () => {
       amountInvalid: "amount",
       passengerCountInvalid: "passengers",
       passengerFareRequired: "fare required",
-      paymentTooHigh: "too high",
       totalBelowPaid: "below paid",
       bagsBelowTest: "below test",
     });
-    const issues = (currentPayment: number) =>
-      (schema.safeParse({ ...values, phone: "46109325", currentPayment }).error?.issues ?? []).map(
-        (issue) => [issue.path.join("."), issue.message],
-      );
 
     it("takes whole or half bags, never another fraction", () => {
       const bagIssues = (bagCount: number) =>
-        (
-          schema.safeParse({ ...values, bagCount, currentPayment: Number.NaN }).error?.issues ?? []
-        ).map((issue) => issue.message);
+        (schema.safeParse({ ...values, bagCount }).error?.issues ?? []).map(
+          (issue) => issue.message,
+        );
 
       expect(bagIssues(12.5)).toEqual([]);
       expect(bagIssues(0.5)).toEqual([]);
       expect(bagIssues(12.3)).toEqual(["bags"]);
       expect(bagIssues(0)).toEqual(["bags"]);
-    });
-
-    it("may stay empty and is sent as zero", () => {
-      expect(issues(Number.NaN)).toEqual([]);
-      expect(
-        newShipmentToApi(
-          { ...values, currentPayment: Number.NaN },
-          { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" },
-        ).current_payment,
-      ).toBe("0");
     });
 
     it("takes a shipment with no passengers and sends them as zero", () => {
@@ -187,12 +163,6 @@ describe("backend form", () => {
       ).not.toHaveProperty("debt");
     });
 
-    it("is never negative nor more than the transport total", () => {
-      expect(issues(-1)).toEqual([["currentPayment", "amount"]]);
-      expect(issues(3302)).toEqual([["currentPayment", "too high"]]);
-      expect(issues(3301)).toEqual([]);
-    });
-
     it("keeps the transport total at or above what was already paid", () => {
       const editSchema = createNewShipmentSchema(
         {
@@ -204,13 +174,12 @@ describe("backend form", () => {
           amountInvalid: "amount",
           passengerCountInvalid: "passengers",
           passengerFareRequired: "fare required",
-          paymentTooHigh: "too high",
           totalBelowPaid: "below paid",
           bagsBelowTest: "below test",
         },
         3000,
       );
-      const edited = { ...values, currentPayment: Number.NaN };
+      const edited = values;
 
       expect(editSchema.safeParse(edited).success).toBe(true);
       expect(
@@ -230,11 +199,10 @@ describe("backend form", () => {
         amountInvalid: "amount",
         passengerCountInvalid: "passengers",
         passengerFareRequired: "fare required",
-        paymentTooHigh: "too high",
         totalBelowPaid: "below paid",
         bagsBelowTest: "below test",
       };
-      const edited = { ...values, bagCount: 20, currentPayment: Number.NaN };
+      const edited = { ...values, bagCount: 20 };
       const issues = (bagCount: number) =>
         createNewShipmentSchema(messages, 0, 10)
           .safeParse({ ...edited, bagCount })
@@ -243,17 +211,8 @@ describe("backend form", () => {
       expect(issues(20)).toBeUndefined();
       expect(issues(10)).toEqual([["bagCount", "below test"]]);
       expect(
-        shipmentToApi(edited, {
-          customerId: "7",
-          arrivedAt: "2026-10-10T08:30:00.000Z",
-          testBags: 10,
-        }),
-      ).toMatchObject({ bags_count: 10, bag_transport_cost_per_bag: "200" });
-    });
-
-    it("leaves the rest of the transport total to pay", () => {
-      expect(remainingToPay(3301, 1000.5)).toBe(2300.5);
-      expect(remainingToPay(3301, Number.NaN)).toBe(3301);
+        shipmentToApi(edited, { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" }),
+      ).toMatchObject({ bags_count: 20, bag_transport_cost_per_bag: "200" });
     });
   });
 

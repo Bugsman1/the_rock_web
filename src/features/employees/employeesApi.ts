@@ -11,6 +11,7 @@ import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pagination";
 import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
+import type { JobTitle } from "./employeeJobs";
 import { absenceErrorsFromApi, absenceFromApi, absenceToApi } from "./employeeAbsences";
 import type { Absence, AbsenceValues } from "./employeeAbsences";
 import {
@@ -78,6 +79,27 @@ export async function getWithdrawals(employee: string): Promise<readonly Withdra
   );
 
   return withdrawals.map(withdrawalFromApi);
+}
+
+export async function getNextMatricule(
+  project: ProjectId,
+  job: JobTitle,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  if (!isRecordId(project)) {
+    return undefined;
+  }
+
+  try {
+    const { data } = await apiClient.GET("/api/v1/employees/next-matricule/", {
+      params: { query: { project: Number(project), job_title: job } },
+      signal,
+    });
+
+    return data?.matricule;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function createEmployee(

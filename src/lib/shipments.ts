@@ -53,8 +53,8 @@ export type ShipmentRecord = {
   debt: number;
 };
 
-export function totalBags(record: ShipmentRecord): number {
-  return record.bagCount + record.testBags;
+export function bagsToGrind(record: ShipmentRecord): number {
+  return record.bagCount - record.testBags;
 }
 
 export function isInProgress(record: ShipmentRecord): boolean {

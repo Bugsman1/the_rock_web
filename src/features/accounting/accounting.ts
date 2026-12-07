@@ -3,6 +3,7 @@ import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/clien
 import type { CashStatus, CashTransaction } from "@/lib/cashTransactions";
 import { isIsoDate, todayAsInputValue } from "@/lib/datetime";
 import { fromDecimal, toMoneyDecimal } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 import { isRecordId } from "@/lib/projects";
 
 export type Period = { from: string; to: string };
@@ -48,6 +49,7 @@ export type ShipmentReturn = {
   settlement: string;
   settlementNumber: string;
   customerName: string;
+  customerPhone: string;
   shipment: string;
   shipmentNumber: string;
   totalCost: number;
@@ -153,6 +155,7 @@ export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): Shi
     settlement: String(settlement.id),
     settlementNumber: settlement.number,
     customerName: settlement.customer_name,
+    customerPhone: formatPhone(settlement.customer_phone),
     shipment: String(row.shipment),
     shipmentNumber: row.shipment_number,
     totalCost: fromDecimal(row.total_cost),

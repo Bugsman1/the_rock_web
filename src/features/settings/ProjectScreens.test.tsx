@@ -7,11 +7,12 @@ import type { Grinder, Project } from "@/lib/projects";
 import messages from "@/messages/fr.json";
 import { ProjectForm } from "./ProjectForm";
 import { GrinderForm } from "./GrinderForm";
+import { NewGrindersForm } from "./NewGrindersForm";
 
 const api = vi.hoisted(() => ({
   createProject: vi.fn(),
   updateProject: vi.fn(),
-  createGrinder: vi.fn(),
+  createGrinders: vi.fn(),
   updateGrinder: vi.fn(),
 }));
 
@@ -58,9 +59,15 @@ function renderProjectForm(project?: Project) {
   return inFrench(<ProjectForm item={project} onSaved={onSaved} onCancel={vi.fn()} />);
 }
 
-function renderGrinderForm(grinder?: Grinder) {
+function renderGrinderForm(grinder: Grinder) {
   return inFrench(
-    <GrinderForm project="3" item={grinder} nextNumber={8} onSaved={onSaved} onCancel={vi.fn()} />,
+    <GrinderForm project="3" grinder={grinder} onSaved={onSaved} onCancel={vi.fn()} />,
+  );
+}
+
+function renderNewGrindersForm() {
+  return inFrench(
+    <NewGrindersForm project="3" nextNumber={8} onSaved={onSaved} onCancel={vi.fn()} />,
   );
 }
 
@@ -162,57 +169,65 @@ describe("ProjectForm when editing", () => {
   });
 });
 
-describe("GrinderForm when adding", () => {
-  it("starts empty, hints the next free number and adds the machine", async () => {
+describe("NewGrindersForm", () => {
+  const form = grinderText.form;
+
+  it("hints the next free number and adds the machines of the range", async () => {
     const user = userEvent.setup();
-    renderGrinderForm();
+    renderNewGrindersForm();
 
-    expect(screen.getByLabelText(grinderText.fields.number)).toHaveValue(null);
+    expect(screen.getByLabelText(grinderText.fields.from)).toHaveValue(null);
     expect(screen.getByText("Prochain numéro libre : 8")).toBeVisible();
+    expect(screen.getByLabelText(grinderText.fields.count)).toHaveValue(1);
 
-    await user.type(screen.getByLabelText(grinderText.fields.number), "8");
+    await user.type(screen.getByLabelText(grinderText.fields.from), "8");
+    expect(screen.getByText("Machine 8")).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: grinderText.form.create }));
+    await user.clear(screen.getByLabelText(grinderText.fields.count));
+    await user.type(screen.getByLabelText(grinderText.fields.count), "20");
+    expect(screen.getByText("Machines 8 à 27")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Ajouter les 20 machines" }));
 
     await waitFor(() => {
-      expect(api.createGrinder).toHaveBeenCalledWith(
+      expect(api.createGrinders).toHaveBeenCalledWith(
         "3",
-        { number: 8, status: "active" },
-        grinderText.form.errors.numberTaken,
+        { from: 8, count: 20, status: "active" },
+        expect.any(Function),
       );
     });
     expect(onSaved).toHaveBeenCalled();
   });
 
-  it("rejects an empty or invalid number", async () => {
+  it("rejects an invalid first number or count, and sends nothing", async () => {
     const user = userEvent.setup();
-    renderGrinderForm();
+    renderNewGrindersForm();
 
-    await user.clear(screen.getByLabelText(grinderText.fields.number));
-    await user.tab();
+    await user.type(screen.getByLabelText(grinderText.fields.from), "0");
+    await user.clear(screen.getByLabelText(grinderText.fields.count));
+    await user.type(screen.getByLabelText(grinderText.fields.count), "101");
+    await user.click(screen.getByRole("button", { name: "Ajouter la machine" }));
 
-    expect(await screen.findByText(grinderText.form.errors.numberInvalid)).toBeVisible();
-
-    await user.type(screen.getByLabelText(grinderText.fields.number), "0");
-    await user.click(screen.getByRole("button", { name: grinderText.form.create }));
-
-    expect(await screen.findByText(grinderText.form.errors.numberInvalid)).toBeVisible();
-    expect(api.createGrinder).not.toHaveBeenCalled();
+    expect(await screen.findByText(form.errors.numberInvalid)).toBeVisible();
+    expect(screen.getByText(form.errors.countInvalid)).toBeVisible();
+    expect(api.createGrinders).not.toHaveBeenCalled();
   });
 
-  it("shows a number already used in the project", async () => {
-    api.createGrinder.mockResolvedValue({
-      ok: false,
-      fieldErrors: { number: grinderText.form.errors.numberTaken },
-      failed: false,
-    });
+  it("names the numbers already used in the project", async () => {
+    api.createGrinders.mockImplementation(
+      (_project: string, _values: unknown, numbersTaken: (numbers: number[]) => string) => ({
+        ok: false,
+        fieldErrors: { from: numbersTaken([8, 9]) },
+        failed: false,
+      }),
+    );
     const user = userEvent.setup();
-    renderGrinderForm();
+    renderNewGrindersForm();
 
-    await user.type(screen.getByLabelText(grinderText.fields.number), "7");
-    await user.click(screen.getByRole("button", { name: grinderText.form.create }));
+    await user.type(screen.getByLabelText(grinderText.fields.from), "8");
+    await user.click(screen.getByRole("button", { name: "Ajouter la machine" }));
 
-    expect(await screen.findByText(grinderText.form.errors.numberTaken)).toBeVisible();
+    expect(await screen.findByText("Déjà utilisés dans ce projet : 8, 9")).toBeVisible();
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

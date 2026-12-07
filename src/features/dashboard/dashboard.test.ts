@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { attentionFromApi, chosenProject, projectChoices, todayFromApi } from "./dashboard";
+import { apiProjectAttention, apiProjectToday, apiToday } from "./dashboardTesting";
+
+describe("dashboard", () => {
+  it("opens on the project asked for, or the first one", () => {
+    const choices = projectChoices(apiToday);
+
+    expect(choices).toEqual([
+      { id: "3", name: "Zouérat 1" },
+      { id: "4", name: "Sfariyat 1" },
+    ]);
+    expect(chosenProject(choices, "4")?.id).toBe("4");
+    expect(chosenProject(choices, "99")?.id).toBe("3");
+    expect(chosenProject(choices, null)?.id).toBe("3");
+    expect(chosenProject([], null)).toBeUndefined();
+  });
+
+  it("reads today's figures and keeps out the sections the role cannot see", () => {
+    const figures = todayFromApi("2026-12-05", apiProjectToday);
+
+    expect(figures.bags).toEqual({ arrived: 120, ground: 80, grinding: 40, notGround: 300 });
+    expect(figures.mercury).toEqual({ spentGrams: 25, remainingGrams: undefined });
+    expect(figures.cash?.expensesByCategory).toEqual([
+      { category: "fuel", label: "Carburant", amount: 12000 },
+    ]);
+    expect(todayFromApi("2026-12-05", { project: 4, project_name: "Sfariyat 1" })).toEqual({
+      date: "2026-12-05",
+    });
+  });
+
+  it("lists only what is waiting on someone", () => {
+    expect(attentionFromApi(apiProjectAttention, 8)).toEqual([
+      { kind: "longGrindings", count: 2, hours: 8 },
+      { kind: "shipmentsToSettle", count: 5, customers: 3 },
+      {
+        kind: "unapprovedCash",
+        incomeCount: 1,
+        incomeAmount: 4000,
+        expenseCount: 2,
+        expenseAmount: 3000,
+      },
+    ]);
+    expect(attentionFromApi({ project: 3, project_name: "Zouérat 1" }, 8)).toEqual([]);
+  });
+});

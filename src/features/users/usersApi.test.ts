@@ -42,17 +42,16 @@ const knownRoles = [manager, supervisor];
 
 const aicha = {
   id: 4,
-  email: "aicha@mills.mr",
   full_name: "Aicha",
-  phone: "+222 22 41 18 30",
+  phone: "+22222411830",
   role: 2,
   project: 3,
   is_active: true,
+  must_change_password: true,
 };
 
 const values = {
   name: "Sidi Salem",
-  email: "sidi@mills.mr",
   phone: "46109325",
   role: "2",
   password: "secret123",
@@ -76,7 +75,6 @@ describe("getUserPage", () => {
       {
         id: "4",
         name: "Aicha",
-        email: "aicha@mills.mr",
         phone: "+222 22 41 18 30",
         role: supervisor,
         project: "3",
@@ -113,7 +111,6 @@ describe("createUser", () => {
     expect(await createUser(values, knownRoles)).toEqual({ ok: true });
     expect(body).toEqual({
       full_name: "Sidi Salem",
-      email: "sidi@mills.mr",
       phone: "+22246109325",
       role: 2,
       project: 3,
@@ -124,13 +121,13 @@ describe("createUser", () => {
   it("shows the backend field errors on our fields", async () => {
     server.use(
       http.post(`${API}/users/`, () =>
-        HttpResponse.json({ email: ["Existe déjà."] }, { status: 400 }),
+        HttpResponse.json({ phone: ["Existe déjà."] }, { status: 400 }),
       ),
     );
 
     expect(await createUser(values, knownRoles)).toEqual({
       ok: false,
-      fieldErrors: { email: "Existe déjà." },
+      fieldErrors: { phone: "Existe déjà." },
       failed: false,
     });
   });
@@ -151,7 +148,6 @@ describe("updateUser", () => {
     });
     expect(body).toEqual({
       full_name: "Sidi Salem",
-      email: "sidi@mills.mr",
       phone: "+22246109325",
       role: 1,
       project: null,

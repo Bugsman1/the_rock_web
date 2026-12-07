@@ -28,6 +28,7 @@ import {
   shipmentsHistoryHref,
   shipmentsProjectHref,
 } from "@/lib/routes";
+import { bagsToGrind } from "@/lib/shipments";
 import { getShipmentPage, getShipments } from "@/lib/shipmentsApi";
 import { getOperators } from "@/lib/users";
 import { getStorageSummary } from "./shipmentsApi";
@@ -107,7 +108,7 @@ function StartGrindingDrawer({
             id: shipment.id,
             shipmentNumber: shipment.shipmentNumber,
             client: shipment.customerName,
-            bags: shipment.bagCount,
+            bags: bagsToGrind(shipment),
             remainingBags: shipment.remainingBags,
             arrivedAt: shipment.arrivedAt,
           }))}

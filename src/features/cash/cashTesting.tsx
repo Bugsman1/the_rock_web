@@ -65,6 +65,13 @@ export const apiTransaction: ApiSchema<"CashTransaction"> = {
   approved_by_name: null,
   rejected_at: null,
   rejected_by_name: null,
+  custom_category: null,
+  cancelled_at: null,
+  cancelled_by_name: null,
+  cancel_reason: "",
+  cancelled_shipment: null,
+  shipment_debt: null,
+  daily_funding: null,
   created_by_name: "Aicha",
   ...stamps,
 };
@@ -86,11 +93,22 @@ export const automaticTransaction: ApiSchema<"CashTransaction"> = {
 };
 
 const category = (value: string, label: string, type: string, automatic = false) => ({
+  id: null,
   value,
   label,
   transaction_type: type,
   is_automatic: automatic,
+  is_custom: false,
 });
+
+export const apiCustomCategory = {
+  id: 4,
+  name: "Pneus",
+  transaction_type: "expense",
+  transaction_type_display: "Dépense",
+  is_active: true,
+  ...stamps,
+};
 
 export const apiCategories = [
   category("grinding_income", "Broyage", "income"),
@@ -101,6 +119,7 @@ export const apiCategories = [
   category("trucks", "Camions", "expense"),
   category("daily_expenses", "Dépenses quotidiennes", "expense"),
   category("other_expense", "Autres dépenses", "expense"),
+  { ...category("4", "Pneus", "expense"), id: 4, is_custom: true },
 ];
 
 export const project = (id: number, name: string, site: string) => ({
@@ -173,6 +192,7 @@ export function serveCash(sent: Sent[]) {
       http.get(`${API}/cash-transactions/`, () => page([apiTransaction, automaticTransaction])),
       http.get(`${API}/cash-transactions/9/`, () => HttpResponse.json(apiTransaction)),
       http.get(`${API}/cash-transactions/10/`, () => HttpResponse.json(automaticTransaction)),
+      http.get(`${API}/shipments/`, () => page([])),
       http.get(`${API}/projects/`, () =>
         page([project(3, "Zouérat 1", "zouerat"), project(4, "Sfariyat 1", "sfariyat")]),
       ),
@@ -198,6 +218,15 @@ export function serveCash(sent: Sent[]) {
       http.post(`${API}/cash-transactions/`, record(201, apiTransaction)),
       http.patch(`${API}/cash-transactions/9/`, record(200, apiTransaction)),
       http.delete(`${API}/cash-transactions/9/`, record(204, null)),
+      http.post(`${API}/daily-cash-fundings/`, record(201, {})),
+      http.post(
+        `${API}/cash-transactions/9/cancel/`,
+        record(200, { ...apiTransaction, status: "cancelled" }),
+      ),
+      http.post(
+        `${API}/cash-categories/`,
+        record(201, { ...apiCustomCategory, id: 6, name: "Loyer" }),
+      ),
     );
   });
   afterEach(() => server.resetHandlers());

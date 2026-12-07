@@ -50,8 +50,37 @@ describe("ResourceForm", () => {
       initialQuantity: 10.5,
       supplier: "",
       initialPrice: Number.NaN,
+      paidFromCash: false,
     });
     expect(onSaved).toHaveBeenCalledWith("9");
+  });
+
+  it("records the price of an initial quantity bought without a supplier, paid from the cash", async () => {
+    const user = userEvent.setup();
+    renderResourceForm();
+
+    await user.type(screen.getByLabelText(fields.name), "Chaux");
+    await user.type(screen.getByLabelText(fields.initialQuantity), "10");
+    await user.type(screen.getByLabelText(fields.purchasePrice), "200");
+    await user.click(screen.getByLabelText(text.form.paidFromCash));
+    await user.click(screen.getByRole("button", { name: text.form.create }));
+
+    expect(api.createResource).toHaveBeenCalledWith(
+      expect.objectContaining({ supplier: "", initialPrice: 200, paidFromCash: true }),
+    );
+  });
+
+  it("asks a price above zero to pay the initial quantity from the cash", async () => {
+    const user = userEvent.setup();
+    renderResourceForm();
+
+    await user.type(screen.getByLabelText(fields.name), "Chaux");
+    await user.type(screen.getByLabelText(fields.initialQuantity), "10");
+    await user.click(screen.getByLabelText(text.form.paidFromCash));
+    await user.click(screen.getByRole("button", { name: text.form.create }));
+
+    expect(await screen.findByText(text.errors.priceAboveZero)).toBeVisible();
+    expect(api.createResource).not.toHaveBeenCalled();
   });
 
   it("charges the initial quantity to the chosen supplier at its price", async () => {

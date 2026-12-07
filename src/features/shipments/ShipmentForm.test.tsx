@@ -81,30 +81,15 @@ describe("ShipmentForm", () => {
     expect(screen.queryByText(form.errors.bagCountInvalid)).toBeNull();
   });
 
-  it("works out what is left to pay and refuses a payment above the total", async () => {
+  it("takes only the transport costs, never a payment to the driver", async () => {
     const user = userEvent.setup();
     renderForm();
 
-    const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
     await user.type(screen.getByLabelText(form.bagCount), "10");
     await user.type(screen.getByLabelText(form.bagFare), "200");
-    await user.type(screen.getByLabelText(form.passengerCount), "0");
-    await user.type(screen.getByLabelText(form.passengerFare), "0");
 
-    expect(valueOf(form.remainingToPay)).toHaveTextContent("2,000");
-
-    await user.type(screen.getByLabelText(form.currentPayment), "500");
-
-    expect(valueOf(form.remainingToPay)).toHaveTextContent("1,500");
-
-    await user.clear(screen.getByLabelText(form.currentPayment));
-    await user.type(screen.getByLabelText(form.currentPayment), "2500");
-    await pickClient(user);
-    await user.type(screen.getByLabelText(form.source), "الشامي");
-    await user.click(screen.getByRole("button", { name: form.submit }));
-
-    expect(await screen.findByText(form.errors.paymentTooHigh)).toBeVisible();
-    expect(createShipmentMock).not.toHaveBeenCalled();
+    expect(screen.getByText(form.transportTotal).nextElementSibling).toHaveTextContent("2,000");
+    expect(screen.queryByText(messages.cash.transport.columns.left)).toBeNull();
   });
 
   it("shows the errors the server returns on their fields and stays on the form", async () => {
@@ -228,7 +213,6 @@ describe("ShipmentForm", () => {
 
     expect(valueOf(form.unloadingTotal)).toHaveTextContent("400");
     expect(valueOf(form.transportTotal)).toHaveTextContent("2,000");
-    expect(valueOf(form.remainingToPay)).toHaveTextContent("2,000");
   });
 
   it("rejects a negative fare per bag", async () => {

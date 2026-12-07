@@ -69,6 +69,9 @@ export const decrease = {
   loss: null,
   supplier_delivery: null,
   supplier_name: "",
+  price: null,
+  paid_from_cash: false,
+  cash_status: null,
   note: "Lot 4",
   created_by_name: "Aicha",
   created_at: "2026-10-12T11:00:00Z",
@@ -126,6 +129,7 @@ export function serveInventory() {
       http.get(`${API}/resources/`, () => page([mercury])),
       http.get(`${API}/resources/2/`, () => HttpResponse.json(mercury)),
       http.get(`${API}/resource-history/`, () => page([decrease, initial])),
+      http.get(`${API}/resources/:id/increases/`, () => page([])),
     );
   });
   afterEach(() => server.resetHandlers());
@@ -227,6 +231,7 @@ export const schemaMessages = {
   quantityInvalid: "invalid",
   quantityTooMuch: "too much",
   priceInvalid: "price",
+  priceAboveZero: "above zero",
 };
 
 export function issuesOf(result: {

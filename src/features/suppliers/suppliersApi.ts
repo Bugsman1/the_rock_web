@@ -1,5 +1,6 @@
 import {
   apiClient,
+  attachmentFileName,
   deleteResult,
   idempotent,
   saveFailed,
@@ -9,8 +10,11 @@ import {
 import type { DeleteResult, SaveResult } from "@/lib/api/client";
 import { fetchAllPages, MAX_PAGE_SIZE, PAGE_SIZE, toPage } from "@/lib/api/pagination";
 import type { Page } from "@/lib/api/pagination";
+import type { PdfFile } from "@/components/ui/PdfPreview";
+import type { Locale } from "@/i18n/locales";
 import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
+import type { ProjectId } from "@/lib/projects";
 import {
   accountEntryFromApi,
   deliveryChangesToApi,
@@ -32,17 +36,19 @@ import {
   resourceChoiceFromApi,
   supplierErrorsFromApi,
   supplierFromApi,
+  supplierSummaryFromApi,
   supplierToApi,
 } from "./suppliers";
 import type { BalanceStatus, SuppliedResource, Supplier, SupplierValues } from "./suppliers";
 
 export type SupplierListFilter = {
+  project: ProjectId;
   search: string;
   status: BalanceStatus | undefined;
 };
 
 export async function getSupplierPage(
-  { search, status }: SupplierListFilter,
+  { project, search, status }: SupplierListFilter,
   page: number,
 ): Promise<Page<Supplier>> {
   const result = await apiClient.GET("/api/v1/suppliers/", {
@@ -51,6 +57,7 @@ export async function getSupplierPage(
         ordering: "name",
         page,
         page_size: PAGE_SIZE,
+        project: Number(project),
         ...(search === "" ? {} : { search }),
         ...(status === undefined ? {} : { balance_status: status }),
       },
@@ -58,6 +65,10 @@ export async function getSupplierPage(
   });
 
   return toPage(unwrap(result), page, supplierFromApi);
+}
+
+export async function getSupplierSummary() {
+  return supplierSummaryFromApi(unwrap(await apiClient.GET("/api/v1/suppliers/summary/")));
 }
 
 export async function getSupplier(id: string): Promise<Supplier | undefined> {
@@ -112,11 +123,20 @@ export async function updateSupplier(
   return saveOutcome(response, error, supplierErrorsFromApi);
 }
 
-export async function getResourceChoices(): Promise<readonly SuppliedResource[]> {
+export async function getResourceChoices(
+  project?: ProjectId,
+): Promise<readonly SuppliedResource[]> {
   const resources = await fetchAllPages(async (page) =>
     unwrap(
       await apiClient.GET("/api/v1/resources/", {
-        params: { query: { ordering: "name", page, page_size: MAX_PAGE_SIZE } },
+        params: {
+          query: {
+            ordering: "name",
+            page,
+            page_size: MAX_PAGE_SIZE,
+            ...(project === undefined ? {} : { project: Number(project) }),
+          },
+        },
       }),
     ),
   );
@@ -224,4 +244,26 @@ export async function deleteDelivery(id: string): Promise<DeleteResult> {
   });
 
   return deleteResult(response, error);
+}
+
+export async function getDeliveryInvoice(
+  id: string,
+  language: Locale,
+  fallbackName: string,
+): Promise<PdfFile | undefined> {
+  if (!isRecordId(id)) {
+    return undefined;
+  }
+
+  const { data, response } = await apiClient.GET("/api/v1/supplier-deliveries/{id}/invoice/", {
+    params: { path: { id: Number(id) }, query: { format: "pdf", lang: language } },
+    parseAs: "blob",
+  });
+
+  return data === undefined
+    ? undefined
+    : {
+        file: data,
+        fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
+      };
 }

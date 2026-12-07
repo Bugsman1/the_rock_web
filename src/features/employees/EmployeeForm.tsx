@@ -17,6 +17,7 @@ import { isPaidPerGram, jobChoices } from "./employeeJobs";
 import { createEmployeeSchema, currentPay, isEmployeeField } from "./employees";
 import type { Employee, EmployeeInput, EmployeeValues } from "./employees";
 import { createEmployee, updateEmployee } from "./employeesApi";
+import { useNextMatricule } from "./useNextMatricule";
 
 type EmployeeFormProps = {
   project: ProjectId;
@@ -87,7 +88,9 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
   });
 
   const { errors } = formState;
-  const paidPerGram = isPaidPerGram(useWatch({ control, name: "job" }));
+  const job = useWatch({ control, name: "job" });
+  const paidPerGram = isPaidPerGram(job);
+  const nextMatricule = useNextMatricule(project, job, employee === undefined);
 
   async function onSubmit(values: EmployeeValues) {
     if (saveFailure.unknown) {
@@ -126,11 +129,12 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        {employee === undefined ? null : (
-          <div className="sm:col-span-2">
-            <ReadOnlyField label={t("fields.matricule")} value={employee.matricule} />
-          </div>
-        )}
+        <div className="sm:col-span-2">
+          <ReadOnlyField
+            label={t("fields.matricule")}
+            value={employee?.matricule ?? nextMatricule ?? "—"}
+          />
+        </div>
 
         <TextField
           id="employee-name"

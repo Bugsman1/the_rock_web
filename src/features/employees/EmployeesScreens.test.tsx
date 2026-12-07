@@ -149,9 +149,11 @@ describe("a project's employees", () => {
     expect(drawer.getAllByText(common.validation.required).length).toBeGreaterThan(0);
     expect(drawer.getByText(text.errors.salaryInvalid)).toBeVisible();
 
-    expect(drawer.queryByLabelText(text.fields.matricule)).toBeNull();
+    const matricule = () => drawer.getByText(text.fields.matricule).nextElementSibling;
+    expect(matricule()).toHaveTextContent("—");
     await user.type(drawer.getByLabelText(text.fields.name), "Mariem");
     await user.selectOptions(drawer.getByLabelText(text.fields.job), text.jobTitles.MOU);
+    await waitFor(() => expect(matricule()).toHaveTextContent("MOU-003"));
     await user.type(drawer.getByLabelText(text.fields.phone), "36520714");
     await user.type(drawer.getByLabelText(text.fields.monthlySalary), "18000");
     await user.type(drawer.getByLabelText(text.fields.startedOn), "01/10/2026");

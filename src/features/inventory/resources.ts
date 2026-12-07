@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
+import { isCashStatus } from "@/lib/cashTransactions";
+import type { CashStatus } from "@/lib/cashTransactions";
 import { fromDecimal, toDecimal, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import type { ProjectId } from "@/lib/projects";
@@ -39,6 +41,8 @@ export type ResourceChange = {
   grindingSequence: number | undefined;
   loss: number | undefined;
   supplierName: string;
+  price: number | undefined;
+  cashStatus: CashStatus | undefined;
   note: string;
   byName: string;
   at: IsoTimestamp;
@@ -48,10 +52,19 @@ export function chargesInitialPrice(values: { supplier: string; initialQuantity:
   return values.supplier !== "" && values.initialQuantity > 0;
 }
 
+export function buysInitialQuantity(values: { supplier: string; initialQuantity: number }) {
+  return values.supplier === "" && values.initialQuantity > 0;
+}
+
+function paidPriceMissing(values: { paidFromCash: boolean }, price: number) {
+  return values.paidFromCash && !(price > 0);
+}
+
 export function createResourceSchema(messages: {
   required: string;
   quantityInvalid: string;
   priceInvalid: string;
+  priceAboveZero: string;
 }) {
   return z
     .object({
@@ -60,6 +73,7 @@ export function createResourceSchema(messages: {
       initialQuantity: z.number({ error: messages.required }).min(0, messages.quantityInvalid),
       supplier: z.string(),
       initialPrice: z.union([z.nan(), z.number()]),
+      paidFromCash: z.boolean(),
     })
     .superRefine((values, context) => {
       if (chargesInitialPrice(values) && !(values.initialPrice >= 0)) {
@@ -67,6 +81,25 @@ export function createResourceSchema(messages: {
           code: "custom",
           path: ["initialPrice"],
           message: messages.priceInvalid,
+        });
+      }
+
+      if (
+        buysInitialQuantity(values) &&
+        !(Number.isNaN(values.initialPrice) || values.initialPrice >= 0)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["initialPrice"],
+          message: messages.priceInvalid,
+        });
+      }
+
+      if (buysInitialQuantity(values) && paidPriceMissing(values, values.initialPrice)) {
+        context.addIssue({
+          code: "custom",
+          path: ["initialPrice"],
+          message: messages.priceAboveZero,
         });
       }
     });
@@ -80,7 +113,9 @@ export function createResourceChangeSchema(
     quantityInvalid: string;
     quantityTooMuch: string;
     priceInvalid: string;
+    priceAboveZero: string;
   },
+  type: ResourceChangeType,
   available?: number,
 ) {
   return z
@@ -90,6 +125,7 @@ export function createResourceChangeSchema(
       fromSupplier: z.boolean(),
       supplier: z.string(),
       price: z.union([z.nan(), z.number()]),
+      paidFromCash: z.boolean(),
     })
     .superRefine((values, context) => {
       if (available !== undefined && values.quantity > available) {
@@ -100,8 +136,14 @@ export function createResourceChangeSchema(
         context.addIssue({ code: "custom", path: ["supplier"], message: messages.required });
       }
 
-      if (values.fromSupplier && !(values.price >= 0)) {
+      if (type === "increase" && !(values.price >= 0)) {
         context.addIssue({ code: "custom", path: ["price"], message: messages.priceInvalid });
+      } else if (
+        type === "increase" &&
+        !values.fromSupplier &&
+        paidPriceMissing(values, values.price)
+      ) {
+        context.addIssue({ code: "custom", path: ["price"], message: messages.priceAboveZero });
       }
     });
 }
@@ -145,6 +187,25 @@ export function resourceFromApi(resource: ApiSchema<"Resource">): Resource {
   };
 }
 
+function initialPurchaseToApi(values: ResourceValues) {
+  if (chargesInitialPrice(values)) {
+    return {
+      initial_supplier: Number(values.supplier),
+      initial_price: toMoneyDecimal(values.initialPrice),
+      initial_paid_from_cash: false,
+    };
+  }
+
+  if (buysInitialQuantity(values) && !Number.isNaN(values.initialPrice)) {
+    return {
+      initial_price: toMoneyDecimal(values.initialPrice),
+      initial_paid_from_cash: values.paidFromCash,
+    };
+  }
+
+  return { initial_paid_from_cash: false };
+}
+
 export function resourceToApi(values: ResourceValues) {
   return {
     project: Number(values.project),
@@ -152,12 +213,7 @@ export function resourceToApi(values: ResourceValues) {
     initial_quantity: toDecimal(values.initialQuantity),
     is_refining_material: kindNamed(values.name) === "mercury",
     is_stockable: true,
-    ...(chargesInitialPrice(values)
-      ? {
-          initial_supplier: Number(values.supplier),
-          initial_price: toMoneyDecimal(values.initialPrice),
-        }
-      : {}),
+    ...initialPurchaseToApi(values),
   };
 }
 
@@ -171,6 +227,9 @@ export function resourceErrorsFromApi(
     ...(errors.is_refining_material === undefined ? {} : { name: errors.is_refining_material }),
     ...(errors.initial_supplier === undefined ? {} : { supplier: errors.initial_supplier }),
     ...(errors.initial_price === undefined ? {} : { initialPrice: errors.initial_price }),
+    ...(errors.initial_paid_from_cash === undefined
+      ? {}
+      : { initialPrice: errors.initial_paid_from_cash }),
   };
 }
 
@@ -186,6 +245,8 @@ export function resourceChangeFromApi(entry: ApiSchema<"ResourceHistory">): Reso
     grindingSequence: entry.grinding_sequence ?? undefined,
     loss: entry.loss === null ? undefined : fromDecimal(entry.loss),
     supplierName: entry.supplier_delivery === null ? "" : entry.supplier_name,
+    price: entry.price === null ? undefined : fromDecimal(entry.price),
+    cashStatus: isCashStatus(entry.cash_status) ? entry.cash_status : undefined,
     note: entry.note,
     byName: entry.created_by_name,
     at: entry.created_at,
@@ -198,10 +259,13 @@ export function refiningCorrectionType(change: ResourceChange): ResourceChangeTy
     : undefined;
 }
 
-export function resourceChangeToApi(values: ResourceChangeValues) {
+export function resourceChangeToApi(type: ResourceChangeType, values: ResourceChangeValues) {
   return {
     quantity: toDecimal(values.quantity),
     note: values.note,
+    ...(type === "increase"
+      ? { price: toMoneyDecimal(values.price), paid_from_cash: values.paidFromCash }
+      : { paid_from_cash: false }),
   };
 }
 
@@ -234,5 +298,7 @@ export function resourceChangeErrorsFromApi(
   return {
     ...(errors.quantity === undefined ? {} : { quantity: errors.quantity }),
     ...(errors.note === undefined ? {} : { note: errors.note }),
+    ...(errors.price === undefined ? {} : { price: errors.price }),
+    ...(errors.paid_from_cash === undefined ? {} : { price: errors.paid_from_cash }),
   };
 }

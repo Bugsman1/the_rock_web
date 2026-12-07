@@ -9,7 +9,6 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { formatCount } from "@/lib/format";
 import { BAG_STEP } from "@/lib/grinding";
-import { totalBags } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { setTestBags } from "./shipmentsApi";
 import { bagsLeftAfterTest, createTestBagsSchema } from "./shipmentTestBags";
@@ -29,7 +28,7 @@ function TestBagsForm({ shipment, onClose, onSaved }: Omit<TestBagsDialogProps, 
   const toast = useToast();
   const locale = useLocale();
   const saveFailure = useSaveFailure();
-  const total = totalBags(shipment);
+  const total = shipment.bagCount;
 
   const schema = useMemo(
     () =>
@@ -58,7 +57,7 @@ function TestBagsForm({ shipment, onClose, onSaved }: Omit<TestBagsDialogProps, 
 
     saveFailure.clear();
 
-    const result = await setTestBags(shipment.id, total, values);
+    const result = await setTestBags(shipment.id, values);
 
     if (result.ok) {
       toast(toasts("testBagsSaved"));

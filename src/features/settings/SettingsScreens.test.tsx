@@ -161,9 +161,8 @@ describe("profile", () => {
       http.get(`${API}/auth/me/`, () =>
         HttpResponse.json({
           id: 4,
-          email: "aicha@mills.mr",
           full_name: "Aicha",
-          phone: "",
+          phone: "+22222411830",
           is_superuser: false,
           role: { id: 2, name: "supervisor", is_project_scoped: true, permissions: [] },
         }),
@@ -171,9 +170,8 @@ describe("profile", () => {
     );
     openAt("/fr/settings/profile");
 
-    expect(await screen.findByText("aicha@mills.mr")).toBeVisible();
+    expect(await screen.findByText("+22222411830")).toBeVisible();
     expect(screen.getAllByText(messages.roles.supervisor).length).toBeGreaterThan(0);
-    expect(screen.getByText(text.profile.none)).toBeVisible();
   });
 });
 
@@ -281,18 +279,18 @@ describe("projects", () => {
     answerProjects();
     openAt("/fr/settings/projects/3/machines/new");
 
-    expect(await screen.findByLabelText(text.grinders.fields.number)).toHaveValue(null);
+    expect(await screen.findByLabelText(text.grinders.fields.from)).toHaveValue(null);
     expect(screen.getByText("Prochain numéro libre : 8")).toBeVisible();
   });
 
-  it("goes back to the project after adding a machine", async () => {
+  it("goes back to the project after adding machines", async () => {
     answerProjects();
-    server.use(http.post(`${API}/grinders/`, () => HttpResponse.json({}, { status: 201 })));
+    server.use(http.post(`${API}/grinders/bulk/`, () => HttpResponse.json([], { status: 201 })));
     const user = userEvent.setup();
     const router = openAt("/fr/settings/projects/3/machines/new");
 
-    await user.type(await screen.findByLabelText(text.grinders.fields.number), "8");
-    await user.click(screen.getByRole("button", { name: text.grinders.form.create }));
+    await user.type(await screen.findByLabelText(text.grinders.fields.from), "8");
+    await user.click(screen.getByRole("button", { name: "Ajouter la machine" }));
 
     expect(await screen.findByRole("table")).toBeVisible();
     expect(router.state.location.pathname).toBe("/fr/settings/projects/3");

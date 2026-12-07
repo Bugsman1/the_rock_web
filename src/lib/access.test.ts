@@ -34,7 +34,6 @@ describe("accessFromApi", () => {
   it("keeps the rights of each module the role has", () => {
     const refiner = accessFromApi({
       id: 4,
-      email: "aicha@mills.mr",
       full_name: "Aicha",
       phone: "",
       is_superuser: false,
@@ -59,7 +58,6 @@ describe("accessFromApi", () => {
     const me = (projectScoped: boolean) =>
       accessFromApi({
         id: 4,
-        email: "aicha@mills.mr",
         full_name: "Aicha",
         phone: "",
         is_superuser: false,
@@ -79,7 +77,6 @@ describe("accessFromApi", () => {
     const me = (projectScoped: boolean) =>
       accessFromApi({
         id: 4,
-        email: "aicha@mills.mr",
         full_name: "Aicha",
         phone: "",
         is_superuser: false,
@@ -103,7 +100,6 @@ describe("accessFromApi", () => {
     expect(
       accessFromApi({
         id: 1,
-        email: "admin@mills.mr",
         full_name: "",
         phone: "",
         is_superuser: true,
@@ -231,6 +227,7 @@ describe("homeHref", () => {
     expect(homeHref(everything)).toBe("/dashboard");
     expect(homeHref(supervisor)).toBe("/shipments");
     expect(homeHref(refiner)).toBe("/refining");
+    expect(homeHref(access(["daily_cash"]))).toBe("/daily-cash");
     expect(homeHref(access([]))).toBe("/settings");
   });
 });

@@ -14,6 +14,8 @@ import {
   supplierIncreaseErrorsFromApi,
   supplierIncreaseToApi,
 } from "./resources";
+import { purchasePaymentErrorsFromApi, purchasePaymentToApi } from "./resourcePurchases";
+import type { PurchasePaymentValues } from "./resourcePurchases";
 import type {
   Resource,
   ResourceChange,
@@ -90,8 +92,8 @@ export async function changeResourceQuantity(
   }
 
   const request = {
-    params: { path: { id: Number(id) } },
-    body: resourceChangeToApi(values),
+    params: { path: { id: Number(id) }, ...idempotent(key) },
+    body: resourceChangeToApi(type, values),
   };
   const { response, error } =
     type === "increase"
@@ -114,4 +116,44 @@ export async function getResourceHistory(
   });
 
   return toPage(unwrap(result), page, resourceChangeFromApi);
+}
+
+export async function getUnpaidPurchases(resourceId: string): Promise<readonly ResourceChange[]> {
+  if (!isRecordId(resourceId)) {
+    return [];
+  }
+
+  const purchases = await fetchAllPages(async (page) =>
+    unwrap(
+      await apiClient.GET("/api/v1/resources/{id}/increases/", {
+        params: { path: { id: Number(resourceId) }, query: { page, page_size: MAX_PAGE_SIZE } },
+      }),
+    ),
+  );
+
+  return purchases.map(resourceChangeFromApi);
+}
+
+export async function payPurchase(
+  resourceId: string,
+  purchase: ResourceChange,
+  values: PurchasePaymentValues,
+  key: string,
+): Promise<SaveResult<keyof PurchasePaymentValues>> {
+  if (!isRecordId(resourceId) || !isRecordId(purchase.id)) {
+    return saveFailed;
+  }
+
+  const { response, error } = await apiClient.POST(
+    "/api/v1/resources/{id}/increases/{entry_id}/pay/",
+    {
+      params: {
+        path: { id: Number(resourceId), entry_id: purchase.id },
+        ...idempotent(key),
+      },
+      body: purchasePaymentToApi(purchase, values),
+    },
+  );
+
+  return saveOutcome(response, error, purchasePaymentErrorsFromApi);
 }

@@ -28,29 +28,62 @@ const apiChange = {
   loss: null,
   supplier_delivery: null,
   supplier_name: "",
+  price: null,
+  paid_from_cash: false,
+  cash_status: null,
   note: "",
   created_by_name: "Aicha",
   created_at: "2026-10-12T11:00:00Z",
 };
 
 describe("createResourceChangeSchema", () => {
-  const change = { quantity: 2, note: "", fromSupplier: false, supplier: "", price: Number.NaN };
+  const change = {
+    quantity: 2,
+    note: "",
+    fromSupplier: false,
+    supplier: "",
+    price: Number.NaN,
+    paidFromCash: false,
+  };
+  const bought = { ...change, price: 300 };
 
   it("requires a quantity above zero", () => {
     expect(
-      issuesOf(createResourceChangeSchema(messages).safeParse({ ...change, quantity: 0 })),
+      issuesOf(
+        createResourceChangeSchema(messages, "decrease").safeParse({ ...change, quantity: 0 }),
+      ),
     ).toEqual({ quantity: "invalid" });
   });
 
   it("refuses to take more than what is left", () => {
-    expect(issuesOf(createResourceChangeSchema(messages, 1.5).safeParse(change))).toEqual({
-      quantity: "too much",
-    });
-    expect(createResourceChangeSchema(messages, 2).safeParse(change).success).toBe(true);
+    expect(
+      issuesOf(createResourceChangeSchema(messages, "decrease", 1.5).safeParse(change)),
+    ).toEqual({ quantity: "too much" });
+    expect(createResourceChangeSchema(messages, "decrease", 2).safeParse(change).success).toBe(
+      true,
+    );
   });
 
-  it("asks the supplier and the amount only when received from a supplier", () => {
-    const schema = createResourceChangeSchema(messages);
+  it("asks the price of every increase, never of a decrease", () => {
+    const schema = createResourceChangeSchema(messages, "increase");
+
+    expect(issuesOf(schema.safeParse(change))).toEqual({ price: "price" });
+    expect(issuesOf(schema.safeParse({ ...change, price: -1 }))).toEqual({ price: "price" });
+    expect(schema.safeParse({ ...change, price: 0 }).success).toBe(true);
+    expect(createResourceChangeSchema(messages, "decrease").safeParse(change).success).toBe(true);
+  });
+
+  it("pays from the cash only a price above zero", () => {
+    const schema = createResourceChangeSchema(messages, "increase");
+
+    expect(issuesOf(schema.safeParse({ ...bought, price: 0, paidFromCash: true }))).toEqual({
+      price: "above zero",
+    });
+    expect(schema.safeParse({ ...bought, paidFromCash: true }).success).toBe(true);
+  });
+
+  it("asks the supplier and the amount when received from a supplier", () => {
+    const schema = createResourceChangeSchema(messages, "increase");
     const fromSupplier = { ...change, fromSupplier: true };
 
     expect(issuesOf(schema.safeParse(fromSupplier))).toEqual({
@@ -99,6 +132,8 @@ describe("resourceChangeFromApi", () => {
       grindingSequence: 2,
       loss: undefined,
       supplierName: "",
+      price: undefined,
+      cashStatus: undefined,
       note: "",
       byName: "Aicha",
       at: "2026-10-12T11:00:00Z",
@@ -116,21 +151,44 @@ describe("resourceChangeFromApi", () => {
       }),
     ).toMatchObject({ type: "delivered", supplierName: "Sidi Fournitures" });
   });
+
+  it("reads a purchase's price and its cash status, ignoring an unknown status", () => {
+    const purchase = { ...apiChange, change_type: "increase" as const, price: "300.00" };
+
+    expect(resourceChangeFromApi({ ...purchase, cash_status: "pending" })).toMatchObject({
+      price: 300,
+      cashStatus: "pending",
+    });
+    expect(resourceChangeFromApi({ ...purchase, cash_status: "lost" })).toMatchObject({
+      cashStatus: undefined,
+    });
+  });
 });
 
 describe("resourceChangeToApi", () => {
-  it("sends the quantity as a decimal and the note, never a refining operation", () => {
-    expect(
-      resourceChangeToApi({
-        quantity: 1.5,
-        note: "lot 4",
-        fromSupplier: false,
-        supplier: "",
-        price: Number.NaN,
-      }),
-    ).toEqual({
+  const values = {
+    quantity: 1.5,
+    note: "lot 4",
+    fromSupplier: false,
+    supplier: "",
+    price: 300,
+    paidFromCash: true,
+  };
+
+  it("sends an increase with its price and whether the cash pays it", () => {
+    expect(resourceChangeToApi("increase", values)).toEqual({
       quantity: "1.500",
       note: "lot 4",
+      price: "300",
+      paid_from_cash: true,
+    });
+  });
+
+  it("sends a decrease with no price, never a refining operation", () => {
+    expect(resourceChangeToApi("decrease", { ...values, price: Number.NaN })).toEqual({
+      quantity: "1.500",
+      note: "lot 4",
+      paid_from_cash: false,
     });
   });
 });
@@ -144,6 +202,7 @@ describe("supplierIncreaseToApi", () => {
         fromSupplier: true,
         supplier: "5",
         price: 300,
+        paidFromCash: false,
       }),
     ).toEqual({ supplier: 5, resource: 2, quantity: "2.000", price: "300", notes: "lot 5" });
   });
@@ -168,8 +227,12 @@ describe("supplierIncreaseErrorsFromApi", () => {
 describe("resourceChangeErrorsFromApi", () => {
   it("puts the backend's errors on our fields", () => {
     expect(
-      resourceChangeErrorsFromApi({ quantity: "Il ne reste que 1.", note: "Trop long." }),
-    ).toEqual({ quantity: "Il ne reste que 1.", note: "Trop long." });
+      resourceChangeErrorsFromApi({
+        quantity: "Il ne reste que 1.",
+        note: "Trop long.",
+        price: "Donnez le prix.",
+      }),
+    ).toEqual({ quantity: "Il ne reste que 1.", note: "Trop long.", price: "Donnez le prix." });
   });
 });
 
