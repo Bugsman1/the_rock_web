@@ -4,7 +4,9 @@ import {
   employeeHref,
   employeesProjectHref,
   customerHref,
-  customersHref,
+  customersProjectHref,
+  dashboardHref,
+  settingsReportsHref,
   editProjectHref,
   grinderHref,
   inventoryProjectHref,
@@ -52,18 +54,36 @@ describe("customerHref", () => {
   });
 });
 
-describe("customersHref", () => {
-  it("opens the list, the add drawer or the edit drawer", () => {
-    expect(customersHref()).toBe("/customers");
-    expect(customersHref({ create: true })).toBe("/customers?new=1");
-    expect(customersHref({ edit: "3" })).toBe("/customers?edit=3");
+describe("settingsReportsHref", () => {
+  it("opens the daily reports on a page or a drawer", () => {
+    expect(settingsReportsHref()).toBe("/settings/reports");
+    expect(settingsReportsHref({ page: 2, create: true })).toBe("/settings/reports?page=2&new=1");
+    expect(settingsReportsHref({ edit: "4" })).toBe("/settings/reports?edit=4");
+    expect(settingsReportsHref({ remove: "4" })).toBe("/settings/reports?delete=4");
+  });
+});
+
+describe("dashboardHref", () => {
+  it("opens a project on a day", () => {
+    expect(dashboardHref({ project: "3" })).toBe("/dashboard?project=3");
+    expect(dashboardHref({ project: "3", date: "2026-12-04" })).toBe(
+      "/dashboard?project=3&date=2026-12-04",
+    );
+  });
+});
+
+describe("customersProjectHref", () => {
+  it("opens a project's list, the add drawer or the edit drawer", () => {
+    expect(customersProjectHref("4")).toBe("/customers/projects/4");
+    expect(customersProjectHref("4", { create: true })).toBe("/customers/projects/4?new=1");
+    expect(customersProjectHref("4", { edit: "3" })).toBe("/customers/projects/4?edit=3");
   });
 
   it("keeps the search and page of the list, ignoring defaults", () => {
-    expect(customersHref({ query: " fati ", page: 2, edit: "3" })).toBe(
-      "/customers?q=fati&page=2&edit=3",
+    expect(customersProjectHref("4", { query: " fati ", page: 2, edit: "3" })).toBe(
+      "/customers/projects/4?q=fati&page=2&edit=3",
     );
-    expect(customersHref({ query: "", page: 1 })).toBe("/customers");
+    expect(customersProjectHref("4", { query: "", page: 1 })).toBe("/customers/projects/4");
   });
 });
 

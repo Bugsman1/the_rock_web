@@ -34,6 +34,7 @@ const unpaidShipment: ApiSchema<"Shipment"> = {
   transport_total: "3200.00",
   amount_left_to_pay: "2200.00",
   is_fully_paid: false,
+  settlement_kind: null,
   debt: "0.00",
   debts: [],
   payments: [{ id: 1, amount: "1000.00", paid_at: "2026-10-10T08:30:00Z", notes: "" }],

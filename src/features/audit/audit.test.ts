@@ -8,7 +8,6 @@ import {
   auditQueryFromParams,
   auditQueryParams,
   auditUserFromApi,
-  auditValueOf,
   isAuditAction,
   isAuditFiltered,
 } from "./audit";
@@ -33,41 +32,29 @@ describe("isAuditAction", () => {
 });
 
 describe("auditEntryFromApi", () => {
-  it("lists the fields an update changed with the backend's labels", () => {
+  it("reads the backend's sentence and each change it made readable", () => {
     expect(auditEntryFromApi(apiUpdate)).toEqual({
       id: "12",
       at: "2026-11-13T09:30:00Z",
       action: "update",
-      modelName: "Ressource",
-      objectId: "2",
+      itemType: "Ressource",
+      itemName: "Mercure",
+      description: apiUpdate.description,
       projectName: "Zouérat 1",
       userName: "Aicha",
-      userPhone: "+22222411830",
-      fields: [
-        { field: "current_quantity", label: "Quantité actuelle", before: "8.500", after: "7.000" },
-        { field: "notes", label: "notes", before: "", after: "Vérifié" },
+      changes: [
+        { label: "Quantité actuelle", before: "8,5", after: "7" },
+        { label: "Notes", before: "", after: "Vérifié" },
       ],
     });
   });
 
-  it("skips a change the backend sent without a field name", () => {
-    const entry = auditEntryFromApi({ ...apiUpdate, changes: [{ label: "?", old: 1, new: 2 }] });
-
-    expect(entry.fields).toEqual([]);
-  });
-
-  it("shows the whole record that was created or deleted", () => {
-    expect(auditEntryFromApi(apiCreate).fields).toEqual([
-      { field: "name", label: "name", before: undefined, after: "Sidi Fournitures" },
-      { field: "phone", label: "phone", before: undefined, after: null },
+  it("keeps a missing value or project empty", () => {
+    expect(auditEntryFromApi(apiCreate).changes).toEqual([
+      { label: "Nom", before: "", after: "Sidi Fournitures" },
+      { label: "Téléphone", before: "", after: "" },
     ]);
-    expect(auditEntryFromApi(apiDelete).fields).toEqual([
-      { field: "amount", label: "amount", before: "1000.00", after: undefined },
-    ]);
-  });
-
-  it("falls back to the user's phone when the user has no name", () => {
-    expect(auditEntryFromApi({ ...apiUpdate, user_name: "" }).userName).toBe("+22222411830");
+    expect(auditEntryFromApi({ ...apiDelete, project_name: null }).projectName).toBe("");
   });
 });
 
@@ -86,20 +73,6 @@ describe("choices", () => {
         must_change_password: false,
       }),
     ).toEqual({ value: "3", label: "+22231003680" });
-  });
-});
-
-describe("auditValueOf", () => {
-  it("shows empty values, yes / no and text", () => {
-    expect([null, undefined, ""].map(auditValueOf)).toEqual([
-      { kind: "empty" },
-      { kind: "empty" },
-      { kind: "empty" },
-    ]);
-    expect([true, false].map(auditValueOf)).toEqual([{ kind: "yes" }, { kind: "no" }]);
-    expect(auditValueOf("7.000")).toEqual({ kind: "text", text: "7.000" });
-    expect(auditValueOf(3)).toEqual({ kind: "text", text: "3" });
-    expect(auditValueOf({ a: 1 })).toEqual({ kind: "text", text: '{"a":1}' });
   });
 });
 

@@ -108,6 +108,7 @@ describe("settingsSectionsFor", () => {
       "profile",
       "language",
       "projects",
+      "reports",
     ]);
   });
 

@@ -13,6 +13,8 @@ import {
   profitLoss,
   server,
   serveAccounting,
+  settlement,
+  shipmentReturn,
   text,
 } from "./accountingTesting";
 import type { Asked, Sent } from "./accountingTesting";
@@ -163,7 +165,42 @@ describe("AccountingProjectScreen review", () => {
     expect(first).toHaveTextContent("+222 22 41 18 30");
   });
 
-  it("enters a shipment's return, never above its total cost, and locks an approved one", async () => {
+  it("shows the profit of a return above its cost and the status of its income", async () => {
+    server.use(
+      http.get(`${API}/settlements/`, () =>
+        page([
+          {
+            ...settlement,
+            returns: [
+              {
+                ...shipmentReturn(54, "SHP-00054", "36000.00"),
+                profit_cash_transaction: 41,
+                profit_cash_status: "pending",
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    await openTab(text.returns);
+    await screen.findByRole("heading", { name: text.shipmentReturns.title });
+    const returns = panel(text.shipmentReturns.title);
+    const headers = returns.getAllByRole("columnheader").map((cell) => cell.textContent);
+    const [row] = returns.getAllByRole("row").slice(1);
+    const cells = within(row ?? document.body)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+
+    expect(cells[headers.indexOf(text.shipmentReturns.loss)]).toBe(formatMoney(0, "fr"));
+    expect(cells[headers.indexOf(text.shipmentReturns.profit)]).toBe(formatMoney(6000, "fr"));
+    expect(cells[headers.indexOf(text.shipmentReturns.profitStatus)]).toBe(
+      messages.cash.statuses.pending,
+    );
+  });
+
+  it("enters a shipment's return, above its cost too, never negative, and locks an approved one", async () => {
     const user = userEvent.setup();
     openAt(`/fr/accounting/projects/3?${period}`);
 
@@ -177,15 +214,13 @@ describe("AccountingProjectScreen review", () => {
       await screen.findByRole("dialog", { name: "Retour de l'expédition SHP-00052" }),
     );
 
-    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "31000");
+    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "-1");
     await user.click(dialog.getByRole("button", { name: text.shipmentReturns.save }));
-    expect(
-      await dialog.findByText(text.shipmentReturns.returnInvalid.replace("{max}", money(30000))),
-    ).toBeVisible();
+    expect(await dialog.findByText(text.shipmentReturns.returnInvalid)).toBeVisible();
     expect(sent).toEqual([]);
 
     await user.clear(dialog.getByLabelText(text.shipmentReturns.return));
-    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "22000");
+    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "31000");
     await user.click(dialog.getByRole("button", { name: text.shipmentReturns.save }));
 
     await waitFor(() =>
@@ -193,7 +228,7 @@ describe("AccountingProjectScreen review", () => {
         {
           method: "PATCH",
           path: "/settlements/4/shipments/52/return/",
-          body: { return_amount: "22000" },
+          body: { return_amount: "31000" },
         },
       ]),
     );

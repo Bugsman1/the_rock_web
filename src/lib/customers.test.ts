@@ -11,8 +11,22 @@ import {
 import type { Customer } from "./customers";
 
 const customers: Customer[] = [
-  { id: "1", name: "Ahmed", phone: "+222 22 41 18 30", addedAt: "2026-09-01T08:00:00Z", debt: 0 },
-  { id: "2", name: "Fatima", phone: "+222 36 52 07 14", addedAt: "2026-10-02T08:00:00Z", debt: 0 },
+  {
+    id: "1",
+    project: "3",
+    name: "Ahmed",
+    phone: "+222 22 41 18 30",
+    addedAt: "2026-09-01T08:00:00Z",
+    debt: 0,
+  },
+  {
+    id: "2",
+    project: "3",
+    name: "Fatima",
+    phone: "+222 36 52 07 14",
+    addedAt: "2026-10-02T08:00:00Z",
+    debt: 0,
+  },
 ];
 
 describe("createCustomerSchema", () => {
@@ -51,10 +65,12 @@ describe("isPhoneTaken", () => {
 });
 
 describe("customerFromApi", () => {
-  it("turns a backend customer into ours", () => {
+  it("turns a backend customer into ours, with its project", () => {
     expect(
       customerFromApi({
         id: 7,
+        project: 3,
+        project_name: "Zouérat 1",
         full_name: "محمد ولد أحمد",
         phone: "+222 22 41 18 30",
         debt_total: "2000.00",
@@ -65,6 +81,7 @@ describe("customerFromApi", () => {
       }),
     ).toEqual({
       id: "7",
+      project: "3",
       name: "محمد ولد أحمد",
       phone: "+222 22 41 18 30",
       addedAt: "2026-06-12T09:20:00Z",
@@ -104,6 +121,7 @@ describe("findCustomer", () => {
 describe("matchCustomer", () => {
   const sidi = {
     id: "3",
+    project: "3",
     name: "Sidi Salem",
     phone: "+222 46 10 93 25",
     addedAt: "2026-10-01T08:00:00Z",

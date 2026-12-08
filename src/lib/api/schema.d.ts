@@ -89,8 +89,8 @@ export interface paths {
         };
         /**
          * @description The profit and loss statement: every income and expense category with its approved
-         *     total, the totals and the net profit (income − expenses), the settlements' returns
-         *     and losses, then each active project's.
+         *     total, the totals and the net profit (income − expenses), the settlements' returns,
+         *     losses and profits, then each active project's.
          */
         get: operations["accounting_profit_loss_retrieve"];
         put?: never;
@@ -131,9 +131,9 @@ export interface paths {
         };
         /**
          * @description Per active project (by name; ?project= / ?site= narrow them): approved income,
-         *     expenses and net profit, and the settlements' returns and losses, over the filtered
-         *     period; and as of now its receivables, payables, supplier advances, capital and cash
-         *     balance and how many of its transactions wait for review.
+         *     expenses and net profit, and the settlements' returns, losses and profits, over the
+         *     filtered period; and as of now its receivables, payables, supplier advances, capital
+         *     and cash balance and how many of its transactions wait for review.
          */
         get: operations["accounting_summary_list"];
         put?: never;
@@ -669,9 +669,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         get: operations["customer_debts_list"];
         put?: never;
@@ -680,9 +681,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         post: operations["customer_debts_create"];
         delete?: never;
@@ -703,9 +705,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         get: operations["customer_debts_retrieve"];
         /**
@@ -713,9 +716,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         put: operations["customer_debts_update"];
         post?: never;
@@ -724,9 +728,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         delete: operations["customer_debts_destroy"];
         options?: never;
@@ -736,9 +741,10 @@ export interface paths {
          *     each in a project. Payments are not made on a debt but by the
          *     customer in a project (/debt-payments/); what each customer owes, paid and has left in
          *     each project, and its status, is at /customer-debts/balances/, its history at
-         *     /customer-debts/history/. Debts stay global, like customers: every user with the debts
-         *     module sees them all. A debt may not be lowered, deleted or moved to another project
-         *     when the customer would then owe there less than they paid there.
+         *     /customer-debts/history/. Each is in its customer's project: a project-scoped user sees
+         *     and writes their own project's only, its balances and history too. A debt may not be
+         *     lowered, deleted or moved to another project when the customer would then owe there
+         *     less than they paid there.
          */
         patch: operations["customer_debts_partial_update"];
         trace?: never;
@@ -812,10 +818,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         get: operations["customers_list"];
         put?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         post: operations["customers_create"];
         delete?: never;
         options?: never;
@@ -830,16 +844,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         get: operations["customers_retrieve"];
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         put: operations["customers_update"];
         post?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         delete: operations["customers_destroy"];
         options?: never;
         head?: never;
-        /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
+        /**
+         * @description The customers, each of one project: a project-scoped user sees and writes their own
+         *     project's only (another's is 404; writing into another, 403). ?project= keeps one
+         *     project's.
+         */
         patch: operations["customers_partial_update"];
         trace?: never;
     };
@@ -852,7 +882,7 @@ export interface paths {
         };
         /**
          * @description The customer's losses: each shipment of their active settlements whose return is
-         *     below its total cost (transport + grinding + refining) — settlement number, shipment
+         *     below its cost (transport, unloading and debts) — settlement number, shipment
          *     number, dates, total cost, return and loss —, oldest settlement first, with the
          *     totals (a project-scoped user's project only). A loss is never a debt: it is not in
          *     debt_total / debt_remaining nor in the receivables.
@@ -1134,9 +1164,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Today (TIME_ZONE), per active project (a project-scoped user's own only;
-         *     ?project= keeps one). Each section is there only when the role can
-         *     view its module:
+         * @description Today (TIME_ZONE), or the day ?date= names (not after today), per active project
+         *     (a project-scoped user's own only; ?project= keeps one). What is "now" below is,
+         *     for an earlier day, as it stood at that day's end — except the grinders, whose
+         *     status keeps no history. Each section is there only when the role can view its
+         *     module:
          *
          *     - bags (shipments): bags that arrived today, whose grinding ended today, being
          *       ground now, and waiting in storage now (not ground yet).
@@ -1176,7 +1208,8 @@ export interface paths {
          *     refined, mercury spent and left, the cash's income and
          *     expenses by category and what it holds now —, with the sections the role can view
          *     only. ?project= is required, except for a project-scoped user (their own project;
-         *     another one is 404). ?lang=fr prints it in French.
+         *     another one is 404). ?date= prints that day's report (today by default, never a
+         *     later day). ?lang=fr prints it in French.
          */
         get: operations["dashboard_today_pdf_retrieve"];
         put?: never;
@@ -2174,6 +2207,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report-deliveries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the schedules sent, newest first: per project, sent or failed (with the
+         *     error and the attempts; a failed one is tried again by the next runs, up to
+         *     REPORT_SCHEDULE_MAX_ATTEMPTS). Read-only; the report_schedules module.
+         */
+        get: operations["report_deliveries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-deliveries/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the schedules sent, newest first: per project, sent or failed (with the
+         *     error and the attempts; a failed one is tried again by the next runs, up to
+         *     REPORT_SCHEDULE_MAX_ATTEMPTS). Read-only; the report_schedules module.
+         */
+        get: operations["report_deliveries_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-schedules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        get: operations["report_schedules_list"];
+        put?: never;
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        post: operations["report_schedules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-schedules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        get: operations["report_schedules_retrieve"];
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        put: operations["report_schedules_update"];
+        post?: never;
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        delete: operations["report_schedules_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The reports sent by WhatsApp on their own: at `send_time`, on `send_date` only when
+         *     it is set, otherwise every day or on the `weekdays` given (0 Monday … 6 Sunday), the
+         *     daily report PDF of each of its `projects` (ids; empty: every active project, new ones
+         *     included) goes to `phone`, one message per project, in `language`. Sent by `manage.py
+         *     send_scheduled_reports`, run by cron every few minutes; a schedule made after today's
+         *     time first sends on its next day. `next_send_at` is when it sends next (null: disabled,
+         *     or its date is past). report_schedules module; not for project-limited users.
+         */
+        patch: operations["report_schedules_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/report-schedules/{id}/send/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Sends the schedule's reports now, whatever its time and even disabled (to try
+         *     the phone): the daily report of each of its projects, each kept as a delivery (sent or
+         *     failed, with WhatsApp's error). The module's edit permission.
+         */
+        post: operations["report_schedules_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resource-history/": {
         parameters: {
             query?: never;
@@ -2414,22 +2596,32 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         get: operations["settlements_list"];
         put?: never;
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         post: operations["settlements_create"];
         delete?: never;
@@ -2446,42 +2638,62 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         get: operations["settlements_retrieve"];
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         put: operations["settlements_update"];
         post?: never;
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         delete: operations["settlements_destroy"];
         options?: never;
         head?: never;
         /**
-         * @description Customers' final settlements, kept with what the user entered for them (grinding cost,
-         *     refining cost per gram, extra debt and its description); /settlements/{id}/pdf/ prints one.
-         *     Each shipment of a settlement lists its total cost (transport + grinding + refining), the
-         *     return the customer gave on it (entered at /settlements/{id}/shipments/{shipment}/return/,
-         *     accounting module) and the loss. Deleting a settlement (soft) frees its shipments for
-         *     another one and removes its returns.
+         * @description Customers' settlements, one shipment each (`shipment`) — final, or partial (`kind`)
+         *     while the shipment is still worked, then its final one charges the rest —, kept with
+         *     what the user entered for them (grinding cost, refining cost per gram, extra debt and its
+         *     description); /settlements/{id}/pdf/ prints one. The extra debt is an expense of the
+         *     project's cash (pending until approved; the debt is fixed once it is approved or
+         *     rejected), counted with the shipment's debts and in the grand total. The shipment lists
+         *     what it cost the mill (transport, unloading, its debts and the extra debt; the grinding
+         *     and refining are charged, not spent), the return the customer gave on it (entered at
+         *     /settlements/{id}/shipments/{shipment}/return/, accounting module) and the loss or
+         *     profit. Deleting a settlement (soft) frees its shipment for another one and removes its
+         *     return and its extra debt's expense.
          */
         patch: operations["settlements_partial_update"];
         trace?: never;
@@ -2514,8 +2726,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The shipment's total cost in the settlement, the return entered on it and the
-         *     loss.
+         * @description What the shipment cost the mill, the return entered on it and the loss or
+         *     profit.
          */
         get: operations["settlements_shipments_return_retrieve"];
         put?: never;
@@ -2524,8 +2736,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * @description Enters or changes the return: return_amount ≥ 0 and ≤ the shipment's total cost
-         *     (400 otherwise). Its income in the cash follows it, and is refused (400) once
+         * @description Enters or changes the return: return_amount ≥ 0 (400 otherwise), above the
+         *     shipment's cost a profit. Its income in the cash follows it, and is refused (400) once
          *     approved or rejected.
          */
         patch: operations["settlements_shipments_return_partial_update"];
@@ -3185,31 +3397,29 @@ export interface components {
             unapproved_cash?: components["schemas"]["UnapprovedCash"];
             unpaid_transport?: components["schemas"]["UnpaidTransport"];
         };
+        AuditChange: {
+            label: string;
+            before: string | null;
+            after: string | null;
+        };
         /**
-         * @description One audit log entry for the admin's history page: who did what to which record, with
-         *     the record's values before and after, and for an update the fields that changed.
+         * @description One audit log entry as a non-technical reader follows it: a sentence saying who did
+         *     what to which item and when, and each detail's value before and after, in the request's
+         *     language. Ids, codes and the raw snapshots stay in the database (and the admin).
          */
         AuditLog: {
             id: $Read<number>;
-            /** Format: date-time */
-            timestamp: $Read<string>;
             action: $Read<components["schemas"]["ActionEnum"]>;
             action_display: $Read<string>;
-            model: $Read<string>;
-            model_name: $Read<string>;
-            /** معرّف الكائن */
-            object_id: $Read<string>;
-            project: $Read<number | null>;
-            project_name: $Read<string>;
-            /** المستخدم */
-            user: $Read<number | null>;
+            /** Format: date-time */
+            timestamp: $Read<string>;
+            when: $Read<string>;
             user_name: $Read<string>;
-            user_phone: $Read<string>;
-            old_values: $Read<unknown>;
-            new_values: $Read<unknown>;
-            changes: $Read<{
-                [key: string]: unknown;
-            }[]>;
+            item_type: $Read<string>;
+            item_name: $Read<string>;
+            project_name: $Read<string | null>;
+            description: $Read<string>;
+            changes: $Read<components["schemas"]["AuditChange"][]>;
         };
         AuditedModel: {
             model: string;
@@ -3291,6 +3501,8 @@ export interface components {
             settlement_return: $Read<number | null>;
             cancelled_shipment: $Read<number | null>;
             shipment_debt: $Read<number | null>;
+            /** Settlement's extra debt */
+            settlement_debt: $Read<number | null>;
             employee_withdrawal: $Read<number | null>;
             refining_operation: $Read<number | null>;
             /** Daily cash funding */
@@ -3340,6 +3552,7 @@ export interface components {
          *     * `other_services` - Other services
          *     * `customer_debt_payment` - Customer debt payment
          *     * `settlement_return` - Settlement return
+         *     * `settlement_profit` - Settlement profit
          *     * `transport_refund` - Transport refund
          *     * `shipment_debt_return` - Shipment debt returned
          *     * `refiners_earnings` - Gold refiners' earnings
@@ -3368,7 +3581,7 @@ export interface components {
          *     * `custom` - Custom category
          * @enum {string}
          */
-        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
+        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
         /**
          * @description * `initial` - Initial quantity
          *     * `increase` - Increase
@@ -3400,12 +3613,14 @@ export interface components {
             updated_at: $Read<string>;
         };
         /**
-         * @description ModelSerializer whose generated unique checks (unique=True fields) also see soft-deleted
-         *     rows: they keep their value in the database's unique index, so missing them would turn a
-         *     duplicate into a server error instead of a 400.
+         * @description A customer of one project. `project` is required, except from a project-scoped user
+         *     (their own project); it can be changed only while nothing is recorded for the customer.
+         *     The phone is unique within the project (deleted customers' too).
          */
         Customer: {
             id: $Read<number>;
+            project?: number;
+            project_name: $Read<string>;
             full_name: string;
             phone: string;
             /** Format: decimal */
@@ -3436,7 +3651,7 @@ export interface components {
             customer: number;
             customer_name: $Read<string>;
             customer_phone: $Read<string>;
-            project: number;
+            project?: number;
             project_name: $Read<string | null>;
             description: string;
             /**
@@ -3651,7 +3866,7 @@ export interface components {
             customer: number;
             customer_name: $Read<string>;
             customer_phone: $Read<string>;
-            project: number;
+            project?: number;
             project_name: $Read<string>;
             /** Format: decimal */
             amount: string;
@@ -3971,6 +4186,11 @@ export interface components {
              * @description Those returns' losses over the period.
              */
             total_losses: string;
+            /**
+             * Format: decimal
+             * @description Those returns' profits over the period.
+             */
+            total_profits: string;
             /** Format: decimal */
             receivables: string;
             /** Format: decimal */
@@ -4100,6 +4320,18 @@ export interface components {
          */
         JobTitleEnum: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF";
         /**
+         * @description * `final` - Final
+         *     * `partial` - Partial
+         * @enum {string}
+         */
+        KindEnum: "final" | "partial";
+        /**
+         * @description * `ar` - العربيّة
+         *     * `fr` - الفرنسيّة
+         * @enum {string}
+         */
+        LanguageEnum: "ar" | "fr";
+        /**
          * @description Phone and password in. The session token out as {"access": ...} (no refresh token), or,
          *     for a user who must change the password an admin gave them, a WhatsApp code sent and the
          *     challenge to confirm it with (see apps/accounts/otp.py).
@@ -4183,9 +4415,11 @@ export interface components {
          *     * `cash` - Cash
          *     * `daily_cash` - Daily cash
          *     * `accounting` - Accounting
+         *     * `report_schedules` - Scheduled reports
+         *     * `dashboard` - Dashboard
          * @enum {string}
          */
-        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting";
+        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard";
         /** @description The matricule the employee would get if saved now. */
         NextMatricule: {
             project: number;
@@ -4525,6 +4759,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["RefiningOperation"][];
         };
+        PaginatedReportDeliveryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReportDelivery"][];
+        };
+        PaginatedReportScheduleList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReportSchedule"][];
+        };
         PaginatedResourceHistoryList: {
             /** @example 123 */
             count: number;
@@ -4745,6 +5009,8 @@ export interface components {
             settlement_return?: $Read<number | null>;
             cancelled_shipment?: $Read<number | null>;
             shipment_debt?: $Read<number | null>;
+            /** Settlement's extra debt */
+            settlement_debt?: $Read<number | null>;
             employee_withdrawal?: $Read<number | null>;
             refining_operation?: $Read<number | null>;
             /** Daily cash funding */
@@ -4792,12 +5058,14 @@ export interface components {
             updated_at?: $Read<string>;
         };
         /**
-         * @description ModelSerializer whose generated unique checks (unique=True fields) also see soft-deleted
-         *     rows: they keep their value in the database's unique index, so missing them would turn a
-         *     duplicate into a server error instead of a 400.
+         * @description A customer of one project. `project` is required, except from a project-scoped user
+         *     (their own project); it can be changed only while nothing is recorded for the customer.
+         *     The phone is unique within the project (deleted customers' too).
          */
         PatchedCustomer: {
             id?: $Read<number>;
+            project?: number;
+            project_name?: $Read<string>;
             full_name?: string;
             phone?: string;
             /** Format: decimal */
@@ -5297,6 +5565,34 @@ export interface components {
             /** Format: date-time */
             updated_at?: $Read<string>;
         };
+        PatchedReportSchedule: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            phone?: string;
+            /** Format: time */
+            send_time?: string;
+            /** Format: date */
+            send_date?: string | null;
+            /** @description 0 Monday … 6 Sunday; empty: every day. Not with a send date. */
+            weekdays?: components["schemas"]["WeekdaysEnum"][];
+            language?: components["schemas"]["LanguageEnum"];
+            /** Enabled */
+            is_enabled?: boolean;
+            /** @description The projects whose report is sent; empty: every active project. */
+            projects?: number[];
+            project_names?: $Read<string[]>;
+            next_send_at?: $Read<string | null>;
+            /** @default  */
+            created_by_name: $Read<string>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /** Format: date-time */
+            updated_at?: $Read<string>;
+        };
         PatchedResource: {
             id?: $Read<number>;
             project?: number;
@@ -5351,6 +5647,11 @@ export interface components {
             can_delete?: boolean;
             can_approve?: boolean;
         };
+        /**
+         * @description A settlement settles one shipment: `shipment`, required on create, may be changed to
+         *     another of the customer's (its return is then dropped). One made earlier with several
+         *     shipments still reads (`shipment` its first, `returns` one row each) and prints.
+         */
         PatchedSettlement: {
             id?: $Read<number>;
             number?: $Read<string>;
@@ -5359,8 +5660,8 @@ export interface components {
             customer_phone?: $Read<string>;
             project?: $Read<number>;
             project_name?: $Read<string>;
-            shipments?: number[];
-            shipment_numbers?: $Read<string[]>;
+            shipment?: number;
+            shipment_number?: $Read<string>;
             /** Format: decimal */
             grinding_cost_per_bag?: string;
             /** Format: decimal */
@@ -5372,6 +5673,9 @@ export interface components {
             debt?: string;
             /** Extra debt description */
             debt_description?: string;
+            kind?: components["schemas"]["KindEnum"];
+            includes_passengers?: boolean;
+            includes_debts?: boolean;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
             returns?: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name?: $Read<string | null>;
@@ -5442,6 +5746,7 @@ export interface components {
             cancelled_at?: $Read<string | null>;
             cancelled_by_name?: $Read<string>;
             cancellation_reason?: $Read<string>;
+            settlement_kind?: $Read<(components["schemas"]["SettlementKindEnum"] | components["schemas"]["NullEnum"]) | null>;
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
@@ -5627,9 +5932,14 @@ export interface components {
             total_returns: string;
             /**
              * Format: decimal
-             * @description Those returns' losses: each shipment's total cost − its return.
+             * @description Those returns' losses: each shipment's cost (transport, unloading, debts) − its return, when the return is below it.
              */
             total_losses: string;
+            /**
+             * Format: decimal
+             * @description Those returns' profits: each return − its shipment's cost, when above it.
+             */
+            total_profits: string;
             by_project: components["schemas"]["ProjectProfit"][];
         };
         Project: {
@@ -5762,6 +6072,8 @@ export interface components {
             total_returns: string;
             /** Format: decimal */
             total_losses: string;
+            /** Format: decimal */
+            total_profits: string;
         };
         /** @description One project's refining at a glance. */
         ProjectRefiningSummary: {
@@ -5909,6 +6221,58 @@ export interface components {
             /** Format: date-time */
             updated_at: $Read<string>;
         };
+        ReportDelivery: {
+            id: $Read<number>;
+            /** Report schedule */
+            schedule: $Read<number>;
+            schedule_name: $Read<string>;
+            project: $Read<number>;
+            project_name: $Read<string>;
+            phone: $Read<string>;
+            /** Format: date-time */
+            due_at: $Read<string>;
+            /** Sent by hand */
+            is_manual: $Read<boolean>;
+            status: $Read<components["schemas"]["ReportDeliveryStatusEnum"]>;
+            attempts: $Read<number>;
+            error: $Read<string>;
+            /** Format: date-time */
+            sent_at: $Read<string | null>;
+        };
+        /**
+         * @description * `sent` - Sent
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ReportDeliveryStatusEnum: "sent" | "failed";
+        ReportSchedule: {
+            id: $Read<number>;
+            /** الاسم */
+            name?: string;
+            phone: string;
+            /** Format: time */
+            send_time: string;
+            /** Format: date */
+            send_date?: string | null;
+            /** @description 0 Monday … 6 Sunday; empty: every day. Not with a send date. */
+            weekdays?: components["schemas"]["WeekdaysEnum"][];
+            language?: components["schemas"]["LanguageEnum"];
+            /** Enabled */
+            is_enabled?: boolean;
+            /** @description The projects whose report is sent; empty: every active project. */
+            projects?: number[];
+            project_names: $Read<string[]>;
+            next_send_at: $Read<string | null>;
+            /** @default  */
+            created_by_name: $Read<string>;
+            /**
+             * أنشئت في
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /** Format: date-time */
+            updated_at: $Read<string>;
+        };
         Resource: {
             id: $Read<number>;
             project: number;
@@ -6031,6 +6395,11 @@ export interface components {
             password_token: string;
             new_password: string;
         };
+        /**
+         * @description A settlement settles one shipment: `shipment`, required on create, may be changed to
+         *     another of the customer's (its return is then dropped). One made earlier with several
+         *     shipments still reads (`shipment` its first, `returns` one row each) and prints.
+         */
         Settlement: {
             id: $Read<number>;
             number: $Read<string>;
@@ -6039,8 +6408,8 @@ export interface components {
             customer_phone: $Read<string>;
             project: $Read<number>;
             project_name: $Read<string>;
-            shipments?: number[];
-            shipment_numbers: $Read<string[]>;
+            shipment: number;
+            shipment_number: $Read<string>;
             /** Format: decimal */
             grinding_cost_per_bag?: string;
             /** Format: decimal */
@@ -6052,6 +6421,9 @@ export interface components {
             debt?: string;
             /** Extra debt description */
             debt_description?: string;
+            kind?: components["schemas"]["KindEnum"];
+            includes_passengers?: boolean;
+            includes_debts?: boolean;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
             returns: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name: $Read<string | null>;
@@ -6064,8 +6436,14 @@ export interface components {
             updated_at: $Read<string>;
         };
         /**
-         * @description One shipment of a settlement: its cost, the return the customer gave on it and the
-         *     loss.
+         * @description * `final` - Final
+         *     * `partial` - Partial
+         * @enum {string}
+         */
+        SettlementKindEnum: "final" | "partial";
+        /**
+         * @description One shipment of a settlement: what it cost the mill, the return the customer gave on
+         *     it and the loss or profit.
          */
         SettlementReturnRow: {
             shipment: number;
@@ -6077,13 +6455,14 @@ export interface components {
              * @description Bags + passengers transport + unloading.
              */
             transport_cost: string;
-            /** Format: decimal */
-            grinding_cost: string;
-            /** Format: decimal */
-            refining_cost: string;
             /**
              * Format: decimal
-             * @description Transport + grinding + refining.
+             * @description The shipment's debts (none for a cancelled one).
+             */
+            debt_cost: string;
+            /**
+             * Format: decimal
+             * @description What the mill spent on it: transport + debts (not grinding nor refining).
              */
             total_cost: string;
             /**
@@ -6093,15 +6472,20 @@ export interface components {
             return_amount: string | null;
             /**
              * Format: decimal
-             * @description Total cost − return; null with no return. Never a debt.
+             * @description Total cost − return when the return is below it, else 0; null with no return. Never a debt.
              */
             loss: string | null;
+            /**
+             * Format: decimal
+             * @description Return − total cost when the return is above it, else 0; null with no return.
+             */
+            profit: string | null;
             /** Format: date-time */
             returned_at: string | null;
-            /** @description The return's income in the cash; none for a return of 0. */
+            /** @description The income in the cash of what the return gives back of the shipment's cost (up to it); none for a return of 0. */
             cash_transaction: number | null;
             /**
-             * @description The income's review.
+             * @description That income's review.
              *
              *     * `pending` - Pending
              *     * `approved` - Approved
@@ -6109,7 +6493,18 @@ export interface components {
              *     * `cancelled` - Cancelled
              */
             cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** @description Its income is approved or rejected: the return can no longer change. */
+            /** @description The profit's own income in the cash (the return beyond the cost); none without a profit. */
+            profit_cash_transaction: number | null;
+            /**
+             * @description That income's review.
+             *
+             *     * `pending` - Pending
+             *     * `approved` - Approved
+             *     * `rejected` - Rejected
+             *     * `cancelled` - Cancelled
+             */
+            profit_cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description One of its incomes is approved or rejected: the return can no longer change. */
             is_locked: boolean;
         };
         /** @description What the settlement adds up to, as its invoice prints it. */
@@ -6140,6 +6535,8 @@ export interface components {
             total_return: string;
             /** Format: decimal */
             total_loss: string;
+            /** Format: decimal */
+            total_profit: string;
         };
         Shipment: {
             id: $Read<number>;
@@ -6196,6 +6593,7 @@ export interface components {
             cancelled_at: $Read<string | null>;
             cancelled_by_name: $Read<string>;
             cancellation_reason: $Read<string>;
+            settlement_kind: $Read<(components["schemas"]["SettlementKindEnum"] | components["schemas"]["NullEnum"]) | null>;
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
@@ -6307,10 +6705,11 @@ export interface components {
          *     * `resource_purchase` - Stock purchase
          *     * `shipment_cancellation` - Cancelled shipment's transport refund
          *     * `shipment_debt` - Shipment debt
+         *     * `settlement_debt` - Settlement's extra debt
          *     * `daily_funding` - Daily cash funding
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "daily_funding";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding";
         /**
          * @description * `active` - Active
          *     * `inactive` - Inactive
@@ -6454,8 +6853,16 @@ export interface components {
             /** Format: decimal */
             balance: string;
         };
+        /**
+         * @description The dashboard of one day: today, or the day ?date= names. Where the fields say
+         *     "today", read "that day"; where they say "now", read "at the end of that day" (the
+         *     grinders excepted: they are always as they are now).
+         */
         Today: {
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The day shown.
+             */
             date: string;
             projects: components["schemas"]["ProjectToday"][];
         };
@@ -6621,6 +7028,17 @@ export interface components {
             must_change_password: $Read<boolean>;
             password?: $Write<string>;
         };
+        /**
+         * @description * `0` - الاثنين
+         *     * `1` - الثلاثاء
+         *     * `2` - الأربعاء
+         *     * `3` - الخميس
+         *     * `4` - الجمعة
+         *     * `5` - السبت
+         *     * `6` - الأحد
+         * @enum {integer}
+         */
+        WeekdaysEnum: 0 | 1 | 2 | 3 | 4 | 5 | 6;
     };
     responses: never;
     parameters: never;
@@ -7313,6 +7731,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7340,7 +7759,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -7349,6 +7768,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7376,7 +7796,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -7408,9 +7828,10 @@ export interface operations {
                  *     * `resource_purchase` - Stock purchase
                  *     * `shipment_cancellation` - Cancelled shipment's transport refund
                  *     * `shipment_debt` - Shipment debt
+                 *     * `settlement_debt` - Settlement's extra debt
                  *     * `daily_funding` - Daily cash funding
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
@@ -7682,6 +8103,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7709,7 +8131,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -7718,6 +8140,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7745,7 +8168,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 /** @description Income and expenses up to the end of this day (YYYY-MM-DD). */
@@ -7776,9 +8199,10 @@ export interface operations {
                  *     * `resource_purchase` - Stock purchase
                  *     * `shipment_cancellation` - Cancelled shipment's transport refund
                  *     * `shipment_debt` - Shipment debt
+                 *     * `settlement_debt` - Settlement's extra debt
                  *     * `daily_funding` - Daily cash funding
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
@@ -7829,6 +8253,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7856,7 +8281,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - Grinding
                  *     * `refining_income` - Refining
@@ -7865,6 +8290,7 @@ export interface operations {
                  *     * `other_services` - Other services
                  *     * `customer_debt_payment` - Customer debt payment
                  *     * `settlement_return` - Settlement return
+                 *     * `settlement_profit` - Settlement profit
                  *     * `transport_refund` - Transport refund
                  *     * `shipment_debt_return` - Shipment debt returned
                  *     * `refiners_earnings` - Gold refiners' earnings
@@ -7892,7 +8318,7 @@ export interface operations {
                  *     * `other_expense` - Other expenses
                  *     * `custom` - Custom category
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -7920,9 +8346,10 @@ export interface operations {
                  *     * `resource_purchase` - Stock purchase
                  *     * `shipment_cancellation` - Cancelled shipment's transport refund
                  *     * `shipment_debt` - Shipment debt
+                 *     * `settlement_debt` - Settlement's extra debt
                  *     * `daily_funding` - Daily cash funding
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
                  * @description * `pending` - Pending
                  *     * `approved` - Approved
@@ -8195,6 +8622,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                project?: number;
                 /** @description A search term. */
                 search?: string;
             };
@@ -8773,6 +9201,8 @@ export interface operations {
     dashboard_today_retrieve: {
         parameters: {
             query?: {
+                /** @description The day shown (YYYY-MM-DD; today by default, never a later day). */
+                date?: string;
                 /** @description Only this project (a project's own page). */
                 project?: number;
             };
@@ -8795,6 +9225,8 @@ export interface operations {
     dashboard_today_pdf_retrieve: {
         parameters: {
             query?: {
+                /** @description The day shown (YYYY-MM-DD; today by default, never a later day). */
+                date?: string;
                 format?: "json" | "pdf";
                 /** @description Language of the report (`ar` by default; the letterhead stays Arabic). */
                 lang?: "ar" | "fr";
@@ -11168,6 +11600,264 @@ export interface operations {
             };
         };
     };
+    report_deliveries_list: {
+        parameters: {
+            query?: {
+                is_manual?: boolean;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                schedule?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `sent` - Sent
+                 *     * `failed` - Failed
+                 */
+                status?: "failed" | "sent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReportDeliveryList"];
+                };
+            };
+        };
+    };
+    report_deliveries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report delivery. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDelivery"];
+                };
+            };
+        };
+    };
+    report_schedules_list: {
+        parameters: {
+            query?: {
+                is_enabled?: boolean;
+                /**
+                 * @description * `ar` - العربيّة
+                 *     * `fr` - الفرنسيّة
+                 */
+                language?: "ar" | "fr";
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                projects?: number[];
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReportScheduleList"];
+                };
+            };
+        };
+    };
+    report_schedules_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSchedule"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportSchedule"];
+                "multipart/form-data": components["schemas"]["ReportSchedule"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
+                };
+            };
+        };
+    };
+    report_schedules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report schedule. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
+                };
+            };
+        };
+    };
+    report_schedules_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report schedule. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSchedule"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportSchedule"];
+                "multipart/form-data": components["schemas"]["ReportSchedule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
+                };
+            };
+        };
+    };
+    report_schedules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report schedule. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_schedules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report schedule. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportSchedule"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportSchedule"];
+                "multipart/form-data": components["schemas"]["PatchedReportSchedule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSchedule"];
+                };
+            };
+        };
+    };
+    report_schedules_send_create: {
+        parameters: {
+            query?: {
+                is_enabled?: boolean;
+                /**
+                 * @description * `ar` - العربيّة
+                 *     * `fr` - الفرنسيّة
+                 */
+                language?: "ar" | "fr";
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                projects?: number[];
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this report schedule. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReportDeliveryList"];
+                };
+            };
+        };
+    };
     resource_history_list: {
         parameters: {
             query?: {
@@ -11538,8 +12228,10 @@ export interface operations {
                  *     * `cash` - Cash
                  *     * `daily_cash` - Daily cash
                  *     * `accounting` - Accounting
+                 *     * `report_schedules` - Scheduled reports
+                 *     * `dashboard` - Dashboard
                  */
-                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "refining" | "settlements" | "shipments" | "suppliers";
+                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "refining" | "report_schedules" | "settlements" | "shipments" | "suppliers";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -11832,6 +12524,11 @@ export interface operations {
         parameters: {
             query?: {
                 customer?: number;
+                /**
+                 * @description * `final` - Final
+                 *     * `partial` - Partial
+                 */
+                kind?: "final" | "partial";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -11841,7 +12538,7 @@ export interface operations {
                 project?: number;
                 /** @description A search term. */
                 search?: string;
-                shipments?: number[];
+                shipment?: number;
             };
             header?: never;
             path?: never;
@@ -12412,6 +13109,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                partially_settleable?: boolean;
                 project?: number;
                 /** @description A search term. */
                 search?: string;

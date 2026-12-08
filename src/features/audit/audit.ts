@@ -14,23 +14,22 @@ export function isAuditAction(value: string): value is AuditAction {
   return auditActions.some((action) => action === value);
 }
 
-export type AuditField = {
-  field: string;
+export type AuditChange = {
   label: string;
-  before: unknown;
-  after: unknown;
+  before: string;
+  after: string;
 };
 
 export type AuditEntry = {
   id: string;
   at: IsoTimestamp;
   action: AuditAction;
-  modelName: string;
-  objectId: string;
+  itemType: string;
+  itemName: string;
+  description: string;
   projectName: string;
   userName: string;
-  userPhone: string;
-  fields: readonly AuditField[];
+  changes: readonly AuditChange[];
 };
 
 export type AuditChoice = { value: string; label: string };
@@ -47,69 +46,27 @@ export type AuditFilter = {
 
 export type AuditQuery = AuditFilter & { page: number; entry: string };
 
-export type AuditValue =
-  { kind: "empty" } | { kind: "yes" } | { kind: "no" } | { kind: "text"; text: string };
-
 const MODEL_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 
 function textOrEmpty(value: string | null | undefined): string {
   return value ?? "";
 }
 
-function isPlainObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function snapshotFields(snapshot: unknown, side: "before" | "after"): AuditField[] {
-  if (!isPlainObject(snapshot)) {
-    return [];
-  }
-
-  return Object.entries(snapshot).map(([field, value]: [string, unknown]) => ({
-    field,
-    label: field,
-    before: side === "before" ? value : undefined,
-    after: side === "after" ? value : undefined,
-  }));
-}
-
-function changedField(change: Readonly<Record<string, unknown>>): AuditField[] {
-  const { field, label } = change;
-
-  if (typeof field !== "string") {
-    return [];
-  }
-
-  return [
-    {
-      field,
-      label: typeof label === "string" && label !== "" ? label : field,
-      before: change.old,
-      after: change.new,
-    },
-  ];
-}
-
-function fieldsOf(entry: ApiSchema<"AuditLog">): readonly AuditField[] {
-  if (entry.action === "create") return snapshotFields(entry.new_values, "after");
-  if (entry.action === "delete") return snapshotFields(entry.old_values, "before");
-
-  return entry.changes.flatMap(changedField);
-}
-
 export function auditEntryFromApi(entry: ApiSchema<"AuditLog">): AuditEntry {
-  const userPhone = textOrEmpty(entry.user_phone);
-
   return {
     id: String(entry.id),
     at: entry.timestamp,
     action: entry.action,
-    modelName: entry.model_name,
-    objectId: entry.object_id,
+    itemType: entry.item_type,
+    itemName: entry.item_name,
+    description: entry.description,
     projectName: textOrEmpty(entry.project_name),
-    userName: displayName({ full_name: textOrEmpty(entry.user_name), phone: userPhone }),
-    userPhone,
-    fields: fieldsOf(entry),
+    userName: entry.user_name,
+    changes: entry.changes.map((change) => ({
+      label: change.label,
+      before: textOrEmpty(change.before),
+      after: textOrEmpty(change.after),
+    })),
   };
 }
 
@@ -122,15 +79,6 @@ export function auditUserFromApi(user: ApiSchema<"User">): AuditChoice {
     value: String(user.id),
     label: displayName({ full_name: textOrEmpty(user.full_name), phone: user.phone }),
   };
-}
-
-export function auditValueOf(value: unknown): AuditValue {
-  if (value === null || value === undefined || value === "") return { kind: "empty" };
-  if (typeof value === "boolean") return { kind: value ? "yes" : "no" };
-  if (typeof value === "string") return { kind: "text", text: value };
-  if (typeof value === "number") return { kind: "text", text: String(value) };
-
-  return { kind: "text", text: JSON.stringify(value) };
 }
 
 function recordIdOr(value: string | null): string {

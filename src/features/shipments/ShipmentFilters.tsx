@@ -9,11 +9,13 @@ import { transportMethodKeys } from "./shipments";
 type ShipmentFilterMenuProps = FilterData & {
   statuses: readonly ShipmentStatusKey[];
   clientName: string | undefined;
+  project: string;
 };
 
 export function ShipmentFilterMenu({
   statuses,
   clientName,
+  project: projectId,
   state,
   onApply,
 }: ShipmentFilterMenuProps) {
@@ -23,7 +25,7 @@ export function ShipmentFilterMenu({
   const transport = useTranslations("shipments.transportMethods");
   const form = useTranslations("shipments.form");
   const project = useTranslations("shipments.project");
-  const clients = useCustomerSearch(clientName);
+  const clients = useCustomerSearch(clientName, projectId);
   const canSeePayments = useCan()("cash", "view");
 
   return (

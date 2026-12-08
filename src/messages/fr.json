@@ -138,7 +138,6 @@
       "employees": "Employés et paie",
       "inventory": "Inventaire",
       "suppliers": "Fournisseurs",
-      "reports": "Rapports",
       "users": "Utilisateurs et permissions",
       "auditLog": "Journal d'audit"
     },
@@ -158,7 +157,7 @@
   "customers": {
     "title": "Clients",
     "listTitle": "Liste des clients",
-    "count": "Clients : {count}",
+    "customerCount": "Clients",
     "new": "Nouveau client",
     "searchPlaceholder": "Nom ou téléphone",
     "noResults": "Aucun client ne correspond à cette recherche.",
@@ -245,7 +244,8 @@
       "loss": "Perte",
       "total": "Total",
       "empty": "Aucune perte sur les expéditions de ce client."
-    }
+    },
+    "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres."
   },
   "sites": {
     "zouerat": "Zouerate",
@@ -342,6 +342,69 @@
         "added": "Machines ajoutées",
         "range": "{count, plural, one {Machine {from}} other {Machines {from} à {to}}}"
       }
+    },
+    "reports": {
+      "title": "Rapports journaliers",
+      "description": "Les numéros WhatsApp qui reçoivent le rapport du jour, et quand.",
+      "new": "Nouvel envoi",
+      "listTitle": "Envois programmés",
+      "empty": "Aucun rapport n'est envoyé automatiquement pour le moment.",
+      "everyDay": "Tous les jours",
+      "allProjects": "Tous les projets",
+      "on": "Actif",
+      "off": "Arrêté",
+      "send": "Envoyer maintenant",
+      "sendLabel": "Envoyer maintenant le rapport de {name}",
+      "sendFailed": "L'envoi a échoué. Réessayez.",
+      "edit": "Modifier",
+      "editLabel": "Modifier l'envoi de {name}",
+      "delete": "Supprimer",
+      "deleteLabel": "Supprimer l'envoi de {name}",
+      "fields": {
+        "name": "Nom",
+        "phone": "Numéro WhatsApp",
+        "time": "Heure d'envoi",
+        "weekdays": "Jours",
+        "projects": "Projets",
+        "language": "Langue du rapport",
+        "enabled": "Envoi actif",
+        "nextSend": "Prochain envoi",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "weekdays": {
+        "0": "Lundi",
+        "1": "Mardi",
+        "2": "Mercredi",
+        "3": "Jeudi",
+        "4": "Vendredi",
+        "5": "Samedi",
+        "6": "Dimanche"
+      },
+      "form": {
+        "newTitle": "Nouvel envoi du rapport",
+        "editTitle": "Modifier l'envoi du rapport",
+        "create": "Ajouter",
+        "save": "Enregistrer les modifications",
+        "saving": "Enregistrement"
+      },
+      "remove": {
+        "title": "Supprimer l'envoi",
+        "question": "Supprimer l'envoi de {name} ? Il ne recevra plus le rapport."
+      },
+      "deliveries": {
+        "title": "Derniers envois",
+        "at": "Prévu le",
+        "schedule": "Envoi",
+        "project": "Projet",
+        "how": "Mode",
+        "byHand": "Manuel",
+        "scheduled": "Automatique",
+        "sent": "Envoyé",
+        "failed": "Échec",
+        "error": "Erreur",
+        "empty": "Aucun rapport envoyé pour le moment."
+      }
     }
   },
   "users": {
@@ -423,7 +486,9 @@
         "audit": "Journal d'audit",
         "cash": "Caisse",
         "daily_cash": "Caisse quotidienne",
-        "accounting": "Comptabilité"
+        "accounting": "Comptabilité",
+        "dashboard": "Tableau de bord",
+        "report_schedules": "Envoi des rapports journaliers"
       },
       "form": {
         "newTitle": "Nouveau rôle",
@@ -1225,20 +1290,15 @@
     "fields": {
       "at": "Date",
       "user": "Utilisateur",
-      "phone": "Téléphone",
       "action": "Opération",
       "model": "Type d'enregistrement",
-      "object": "N° d'enregistrement",
+      "item": "Élément",
       "project": "Projet"
     },
     "actions": {
       "create": "Ajout",
       "update": "Modification",
       "delete": "Suppression"
-    },
-    "values": {
-      "yes": "Oui",
-      "no": "Non"
     },
     "entry": {
       "title": "Détail de la modification",
@@ -1281,7 +1341,7 @@
       "number": "N° de règlement",
       "customer": "Client",
       "project": "Projet",
-      "shipments": "Expéditions",
+      "shipment": "Expédition",
       "total": "Montant dû",
       "createdAt": "Date",
       "createdBy": "Établi par"
@@ -1312,32 +1372,32 @@
       "customer": "Client",
       "phone": "Téléphone",
       "project": "Projet",
-      "shipments": "Expéditions",
+      "shipment": "Expédition",
       "grindingCostPerBag": "Coût du broyage par sac",
       "refiningCostPerGram": "Coût du raffinage par gramme",
       "debt": "Dette supplémentaire",
       "debtDescription": "Motif de la dette supplémentaire",
       "createdBy": "Établi par",
-      "createdAt": "Date de création"
+      "createdAt": "Date de création",
+      "kind": "Type de règlement",
+      "includesPassengers": "Compter le transport des passagers",
+      "includesDebts": "Compter les dettes de l'expédition"
     },
     "form": {
       "customerPlaceholder": "Rechercher par nom ou téléphone",
-      "projectPlaceholder": "Choisir le projet",
-      "shipmentsTitle": "Expéditions réglées",
+      "shipmentPlaceholder": "Choisir l'expédition",
+      "shipmentTitle": "Expédition réglée",
       "amountsTitle": "Montants du règlement",
       "noShipments": "Ce client n'a aucune expédition entièrement broyée et raffinée à régler.",
       "submit": "Enregistrer le règlement",
       "saveChanges": "Enregistrer les modifications",
       "saving": "Enregistrement",
-      "select": "Inclure l'expédition {number}"
-    },
-    "shipmentColumns": {
-      "number": "N° d'expédition",
-      "arrival": "Arrivée",
-      "bags": "Sacs"
+      "shipmentOption": "{number} · {date} · {bags} sacs",
+      "partialTitle": "Ce que compte le règlement partiel",
+      "noPartialShipments": "Ce client n'a aucune expédition en cours à régler en partie."
     },
     "errors": {
-      "shipmentsRequired": "Choisissez au moins une expédition.",
+      "shipmentRequired": "Choisissez l'expédition.",
       "amountInvalid": "Saisissez un montant égal ou supérieur à 0.",
       "descriptionTooLong": "200 caractères au maximum."
     },
@@ -1375,7 +1435,12 @@
       "transport": "Transport",
       "debt": "Dette"
     },
-    "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres."
+    "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres.",
+    "kinds": {
+      "final": "Final",
+      "partial": "Partiel"
+    },
+    "partiallySettled": "Réglée en partie"
   },
   "toasts": {
     "customerAdded": "Client ajouté",
@@ -1450,7 +1515,11 @@
     "dailySpendRecorded": "Dépense enregistrée",
     "dailySpendUpdated": "Dépense modifiée",
     "dailySpendDeleted": "Dépense supprimée",
-    "dailyCashFunded": "Caisse quotidienne alimentée"
+    "dailyCashFunded": "Caisse quotidienne alimentée",
+    "reportScheduleAdded": "Envoi ajouté",
+    "reportScheduleUpdated": "Envoi modifié",
+    "reportScheduleDeleted": "Envoi supprimé",
+    "reportScheduleSent": "Rapport envoyé"
   },
   "cash": {
     "title": "Caisse",
@@ -1530,7 +1599,8 @@
       "resource_purchase": "Achat de stock",
       "shipment_debt": "Dette sur une expédition",
       "shipment_cancellation": "Annulation d'une expédition",
-      "daily_funding": "Alimentation de la caisse quotidienne"
+      "daily_funding": "Alimentation de la caisse quotidienne",
+      "settlement_debt": "Dette supplémentaire d'un règlement"
     },
     "statuses": {
       "pending": "En attente",
@@ -1659,7 +1729,7 @@
     "today": {
       "grams": "{grams} g",
       "bags": {
-        "title": "Sacs aujourd'hui",
+        "title": "Sacs du jour",
         "arrived": "Arrivés",
         "ground": "Broyés",
         "grinding": "En broyage",
@@ -1671,7 +1741,7 @@
         "maintenance": "En maintenance"
       },
       "refining": {
-        "title": "Affinage aujourd'hui",
+        "title": "Affinage du jour",
         "gold": "Or sans mercure",
         "goldWithMercury": "Or avec mercure",
         "refinings": "Affinages",
@@ -1679,11 +1749,11 @@
       },
       "mercury": {
         "title": "Mercure",
-        "spent": "Utilisé aujourd'hui",
+        "spent": "Utilisé ce jour",
         "remaining": "Reste en stock"
       },
       "cash": {
-        "title": "Caisse aujourd'hui",
+        "title": "Caisse du jour",
         "income": "Entrées approuvées",
         "expense": "Dépenses approuvées",
         "net": "Net",
@@ -1694,9 +1764,11 @@
         "refinersBalance": "Caisse des affineurs",
         "category": "Dépenses par catégorie",
         "amount": "Montant",
-        "noExpenses": "Aucune dépense approuvée aujourd'hui."
+        "noExpenses": "Aucune dépense approuvée ce jour."
       }
-    }
+    },
+    "day": "Jour",
+    "dayLater": "Choisissez aujourd'hui ou un jour passé."
   },
   "accounting": {
     "title": "Comptabilité",
@@ -1761,7 +1833,9 @@
       "formTitle": "Retour de l'expédition {shipment}",
       "save": "Enregistrer le retour",
       "saving": "Enregistrement",
-      "returnInvalid": "Saisissez un retour entre 0 et {max}"
+      "returnInvalid": "Saisissez un retour égal ou supérieur à 0.",
+      "profit": "Bénéfice",
+      "profitStatus": "Statut du bénéfice"
     },
     "receivables": {
       "title": "Ce que les clients doivent",
@@ -1783,6 +1857,7 @@
       "label": "Rubriques de la comptabilité",
       "profitLoss": "Entrées et dépenses",
       "balances": "Créances et dettes"
-    }
+    },
+    "profits": "Bénéfices"
   }
 }

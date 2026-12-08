@@ -143,6 +143,7 @@ export function ShipmentHistory({
         <ShipmentFilterMenu
           statuses={historyStatuses}
           clientName={clientName}
+          project={project}
           state={list.filters}
           onApply={(filters) => replace(listHref({ filters }))}
         />

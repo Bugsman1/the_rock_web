@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { modules, rightsFromApi } from "@/lib/access";
 import type { Access, Module } from "@/lib/access";
-import { navGroupsFor, sectionHrefs } from "./navigation";
+import { navGroupsFor } from "./navigation";
 
 function viewing(viewable: readonly Module[]): Access {
   return {
@@ -64,13 +64,5 @@ describe("navGroupsFor", () => {
 
     expect(items?.map((item) => item.key)).toEqual(["treasury"]);
     expect(items?.[0]?.href).toBe("/cash");
-  });
-});
-
-describe("sectionHrefs", () => {
-  it("lists the page of every menu entry once", () => {
-    expect(sectionHrefs).toContain("/dashboard");
-    expect(sectionHrefs).toContain("/audit-log");
-    expect(new Set(sectionHrefs).size).toBe(sectionHrefs.length);
   });
 });

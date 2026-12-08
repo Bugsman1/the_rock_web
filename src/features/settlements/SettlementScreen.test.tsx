@@ -36,7 +36,10 @@ describe("SettlementScreen", () => {
     expect(await screen.findByRole("heading", { name: title })).toBeVisible();
     expect(screen.getByText("Ahmed")).toBeVisible();
     expect(screen.getByText("+222 22 41 18 30")).toHaveAttribute("dir", "ltr");
-    expect(screen.getByText("SHP-00001, SHP-00002")).toBeVisible();
+    expect(screen.getByText("SHP-00001")).toBeVisible();
+    expect(screen.getByText(text.fields.kind).nextElementSibling).toHaveTextContent(
+      text.kinds.final,
+    );
 
     const [header, ...rows] = screen.getAllByRole("row");
     expect(header).toHaveTextContent(`${text.totals.item}${text.totals.amount}`);
@@ -77,6 +80,8 @@ describe("SettlementScreen", () => {
       refining_cost_per_gram: "1500",
       debt: "2000",
       debt_description: "Avance sur carburant",
+      includes_passengers: true,
+      includes_debts: true,
     });
   });
 

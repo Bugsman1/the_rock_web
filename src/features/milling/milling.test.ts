@@ -116,6 +116,7 @@ describe("shipments in grinding", () => {
       amountLeft: 0,
       fullyPaid: true,
       debt: 0,
+      partiallySettled: false,
     };
 
     expect(

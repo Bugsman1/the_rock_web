@@ -138,7 +138,6 @@
       "employees": "الموظفون والرواتب",
       "inventory": "المخزون",
       "suppliers": "إدارة الموردين",
-      "reports": "التقارير",
       "users": "المستخدمون والصلاحيات",
       "auditLog": "سجل التغييرات"
     },
@@ -158,7 +157,7 @@
   "customers": {
     "title": "العملاء",
     "listTitle": "قائمة العملاء",
-    "count": "عدد العملاء: {count}",
+    "customerCount": "عدد العملاء",
     "new": "عميل جديد",
     "searchPlaceholder": "الاسم أو الهاتف",
     "noResults": "لا يوجد عميل يطابق هذا البحث.",
@@ -245,7 +244,8 @@
       "loss": "الخسارة",
       "total": "المجموع",
       "empty": "لا خسائر على شحنات هذا العميل."
-    }
+    },
+    "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات."
   },
   "sites": {
     "zouerat": "ازويرات",
@@ -342,6 +342,69 @@
         "added": "الآلات المضافة",
         "range": "{count, plural, one {الآلة {from}} other {الآلات من {from} إلى {to}}}"
       }
+    },
+    "reports": {
+      "title": "التقارير اليومية",
+      "description": "أرقام واتساب التي تستلم التقرير اليومي ومواعيد إرساله.",
+      "new": "جدول جديد",
+      "listTitle": "الجداول",
+      "empty": "لا يُرسل أي تقرير تلقائيًا حاليًا.",
+      "everyDay": "كل يوم",
+      "allProjects": "كل المشاريع",
+      "on": "مفعّل",
+      "off": "موقوف",
+      "send": "أرسل الآن",
+      "sendLabel": "أرسل تقرير {name} الآن",
+      "sendFailed": "تعذّر الإرسال. حاول مرة أخرى.",
+      "edit": "تعديل",
+      "editLabel": "تعديل جدول {name}",
+      "delete": "حذف",
+      "deleteLabel": "حذف جدول {name}",
+      "fields": {
+        "name": "الاسم",
+        "phone": "رقم واتساب",
+        "time": "ساعة الإرسال",
+        "weekdays": "الأيام",
+        "projects": "المشاريع",
+        "language": "لغة التقرير",
+        "enabled": "الإرسال مفعّل",
+        "nextSend": "الإرسال القادم",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "weekdays": {
+        "0": "الاثنين",
+        "1": "الثلاثاء",
+        "2": "الأربعاء",
+        "3": "الخميس",
+        "4": "الجمعة",
+        "5": "السبت",
+        "6": "الأحد"
+      },
+      "form": {
+        "newTitle": "جدول تقرير جديد",
+        "editTitle": "تعديل جدول التقرير",
+        "create": "إضافة",
+        "save": "حفظ التعديلات",
+        "saving": "جارٍ الحفظ"
+      },
+      "remove": {
+        "title": "حذف الجدول",
+        "question": "حذف جدول {name}؟ لن يُرسل إليه التقرير بعد الآن."
+      },
+      "deliveries": {
+        "title": "آخر الإرسالات",
+        "at": "الموعد",
+        "schedule": "الجدول",
+        "project": "المشروع",
+        "how": "الإرسال",
+        "byHand": "يدوي",
+        "scheduled": "تلقائي",
+        "sent": "أُرسل",
+        "failed": "فشل",
+        "error": "الخطأ",
+        "empty": "لم يُرسل أي تقرير بعد."
+      }
     }
   },
   "users": {
@@ -423,7 +486,9 @@
         "audit": "سجل التغييرات",
         "cash": "الصندوق",
         "daily_cash": "الصندوق اليومي",
-        "accounting": "المحاسبة"
+        "accounting": "المحاسبة",
+        "dashboard": "لوحة التحكم",
+        "report_schedules": "إرسال التقارير اليومية"
       },
       "form": {
         "newTitle": "دور جديد",
@@ -1225,20 +1290,15 @@
     "fields": {
       "at": "التاريخ",
       "user": "المستخدم",
-      "phone": "الهاتف",
       "action": "العملية",
       "model": "نوع السجل",
-      "object": "رقم السجل",
+      "item": "العنصر",
       "project": "المشروع"
     },
     "actions": {
       "create": "إضافة",
       "update": "تعديل",
       "delete": "حذف"
-    },
-    "values": {
-      "yes": "نعم",
-      "no": "لا"
     },
     "entry": {
       "title": "تفاصيل التغيير",
@@ -1281,7 +1341,7 @@
       "number": "رقم التسوية",
       "customer": "الزبون",
       "project": "المشروع",
-      "shipments": "الشحنات",
+      "shipment": "الشحنة",
       "total": "المبلغ المستحق",
       "createdAt": "التاريخ",
       "createdBy": "أعدّها"
@@ -1312,32 +1372,32 @@
       "customer": "الزبون",
       "phone": "الهاتف",
       "project": "المشروع",
-      "shipments": "الشحنات",
+      "shipment": "الشحنة",
       "grindingCostPerBag": "تكلفة الطحن لكل كيس",
       "refiningCostPerGram": "تكلفة التصفية لكل غرام",
       "debt": "دين إضافي",
       "debtDescription": "سبب الدين الإضافي",
       "createdBy": "أعدّها",
-      "createdAt": "تاريخ الإنشاء"
+      "createdAt": "تاريخ الإنشاء",
+      "kind": "نوع التسوية",
+      "includesPassengers": "احتساب نقل الركاب",
+      "includesDebts": "احتساب ديون الشحنة"
     },
     "form": {
       "customerPlaceholder": "ابحث بالاسم أو الهاتف",
-      "projectPlaceholder": "اختر المشروع",
-      "shipmentsTitle": "الشحنات المشمولة",
+      "shipmentPlaceholder": "اختر الشحنة",
+      "shipmentTitle": "الشحنة المسوّاة",
       "amountsTitle": "مبالغ التسوية",
       "noShipments": "لا توجد شحنات مكتملة الطحن والتصفية غير مسوّاة لهذا الزبون.",
       "submit": "حفظ التسوية",
       "saveChanges": "حفظ التعديلات",
       "saving": "جارٍ الحفظ",
-      "select": "تضمين الشحنة {number}"
-    },
-    "shipmentColumns": {
-      "number": "رقم الشحنة",
-      "arrival": "الوصول",
-      "bags": "الأكياس"
+      "shipmentOption": "{number} · {date} · {bags} كيس",
+      "partialTitle": "ما تحتسبه التسوية الجزئية",
+      "noPartialShipments": "لا توجد لهذا العميل شحنة قيد العمل لتسويتها جزئيًا."
     },
     "errors": {
-      "shipmentsRequired": "اختر شحنة واحدة على الأقل.",
+      "shipmentRequired": "اختر الشحنة.",
       "amountInvalid": "أدخل مبلغًا يساوي 0 أو أكثر.",
       "descriptionTooLong": "200 حرف على الأكثر."
     },
@@ -1375,7 +1435,12 @@
       "transport": "النقل",
       "debt": "الدين"
     },
-    "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات."
+    "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات.",
+    "kinds": {
+      "final": "نهائية",
+      "partial": "جزئية"
+    },
+    "partiallySettled": "مسوّاة جزئيًا"
   },
   "toasts": {
     "customerAdded": "تمت إضافة الزبون",
@@ -1450,7 +1515,11 @@
     "dailySpendRecorded": "تم تسجيل المصروف",
     "dailySpendUpdated": "تم تعديل المصروف",
     "dailySpendDeleted": "تم حذف المصروف",
-    "dailyCashFunded": "تم تموين الصندوق اليومي"
+    "dailyCashFunded": "تم تموين الصندوق اليومي",
+    "reportScheduleAdded": "تمت إضافة الجدول",
+    "reportScheduleUpdated": "تم تعديل الجدول",
+    "reportScheduleDeleted": "تم حذف الجدول",
+    "reportScheduleSent": "تم إرسال التقرير"
   },
   "cash": {
     "title": "الصندوق",
@@ -1530,7 +1599,8 @@
       "resource_purchase": "شراء للمخزون",
       "shipment_debt": "دين على شحنة",
       "shipment_cancellation": "إلغاء شحنة",
-      "daily_funding": "تمويل الصندوق اليومي"
+      "daily_funding": "تمويل الصندوق اليومي",
+      "settlement_debt": "دين إضافي في تسوية"
     },
     "statuses": {
       "pending": "بانتظار الاعتماد",
@@ -1694,9 +1764,11 @@
         "refinersBalance": "صندوق المصفّين",
         "category": "المصاريف حسب الفئة",
         "amount": "المبلغ",
-        "noExpenses": "لا توجد مصاريف معتمدة اليوم."
+        "noExpenses": "لا توجد مصاريف معتمدة في هذا اليوم."
       }
-    }
+    },
+    "day": "التاريخ",
+    "dayLater": "لا يمكن اختيار يوم بعد اليوم."
   },
   "accounting": {
     "title": "المحاسبة",
@@ -1761,7 +1833,9 @@
       "formTitle": "عائد الشحنة {shipment}",
       "save": "حفظ العائد",
       "saving": "جارٍ الحفظ",
-      "returnInvalid": "أدخل عائدًا بين 0 و{max}"
+      "returnInvalid": "أدخل عائدًا يساوي 0 أو أكثر.",
+      "profit": "الربح",
+      "profitStatus": "حالة الربح"
     },
     "receivables": {
       "title": "ما يدين به العملاء",
@@ -1783,6 +1857,7 @@
       "label": "أقسام المحاسبة",
       "profitLoss": "الدخل والمصروفات",
       "balances": "المستحقات والديون"
-    }
+    },
+    "profits": "الأرباح"
   }
 }

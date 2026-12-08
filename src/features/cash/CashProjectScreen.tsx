@@ -146,7 +146,7 @@ export function CashProjectScreen() {
   const can = useCan();
   const balanceStats = useBalanceStats();
   const groups = useFilterGroups(choices);
-  const clients = useCustomerSearch(customerName);
+  const clients = useCustomerSearch(customerName, project.id);
   const { page, pageCount } = transactions;
   const hrefOf = (changes: { page?: number; drawer?: CashDrawer }) =>
     cashProjectHref(project.id, cashQueryParams({ ...query, page, drawer: undefined, ...changes }));

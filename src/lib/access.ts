@@ -15,6 +15,7 @@ import {
   SETTINGS_LANGUAGE_HREF,
   SETTINGS_PROFILE_HREF,
   SETTINGS_PROJECTS_HREF,
+  SETTINGS_REPORTS_HREF,
   SETTLEMENTS_HREF,
   SHIPMENTS_HREF,
   SUPPLIERS_HREF,
@@ -22,6 +23,7 @@ import {
 } from "./routes";
 
 export const modules = [
+  "dashboard",
   "shipments",
   "grinding",
   "refining",
@@ -37,6 +39,7 @@ export const modules = [
   "cash",
   "daily_cash",
   "accounting",
+  "report_schedules",
 ] as const;
 
 export type Module = (typeof modules)[number];
@@ -46,7 +49,7 @@ export const rights = ["view", "add", "edit", "delete"] as const;
 export type Right = (typeof rights)[number];
 
 export function rightsOfModule(module: Module): readonly Right[] {
-  return module === "audit" ? ["view"] : rights;
+  return module === "audit" || module === "dashboard" ? ["view"] : rights;
 }
 
 type ModuleRights = Record<Right, boolean>;
@@ -57,6 +60,7 @@ const noRights: ModuleRights = { view: false, add: false, edit: false, delete: f
 
 export function emptyRights(): Rights {
   return {
+    dashboard: noRights,
     shipments: noRights,
     grinding: noRights,
     refining: noRights,
@@ -72,6 +76,7 @@ export function emptyRights(): Rights {
     cash: noRights,
     daily_cash: noRights,
     accounting: noRights,
+    report_schedules: noRights,
   };
 }
 
@@ -106,7 +111,9 @@ export function accessFromApi(me: ApiSchema<"Me">): Access {
   return {
     userId: String(me.id),
     superuser,
-    rights: projectScoped ? { ...granted, audit: noRights, accounting: noRights } : granted,
+    rights: projectScoped
+      ? { ...granted, audit: noRights, accounting: noRights, report_schedules: noRights }
+      : granted,
   };
 }
 
@@ -115,6 +122,7 @@ export function can(access: Access, module: Module, right: Right): boolean {
 }
 
 const sectionModules: readonly (readonly [string, Module])[] = [
+  [DASHBOARD_HREF, "dashboard"],
   [SHIPMENTS_HREF, "shipments"],
   [MILLING_HREF, "grinding"],
   [REFINING_HREF, "refining"],
@@ -125,6 +133,7 @@ const sectionModules: readonly (readonly [string, Module])[] = [
   [SUPPLIERS_HREF, "suppliers"],
   [USERS_HREF, "accounts"],
   [SETTINGS_PROJECTS_HREF, "locations"],
+  [SETTINGS_REPORTS_HREF, "report_schedules"],
   [AUDIT_LOG_HREF, "audit"],
   [CASH_HREF, "cash"],
   [DAILY_CASH_HREF, "daily_cash"],

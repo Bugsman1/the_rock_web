@@ -2,12 +2,22 @@ import { useLocale, useTranslations } from "use-intl";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
+import { StatusBadge } from "@/components/ui/TablePanel";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
 import type { ProjectId } from "@/lib/projects";
 import { newSettlementHref, settlementHref } from "@/lib/routes";
 import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import type { Settlement } from "./settlements";
+
+function NumberWithBadge({ number, badge }: { number: string; badge: string | undefined }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span dir="ltr">{number}</span>
+      {badge === undefined ? null : <StatusBadge label={badge} />}
+    </span>
+  );
+}
 
 export function SettlementTable({
   settlements,
@@ -24,7 +34,12 @@ export function SettlementTable({
       header: t("columns.number"),
       rowLink: true,
       className: "text-ink font-bold",
-      cell: (settlement) => <span dir="ltr">{settlement.number}</span>,
+      cell: (settlement) => (
+        <NumberWithBadge
+          number={settlement.number}
+          badge={settlement.kind === "partial" ? t("kinds.partial") : undefined}
+        />
+      ),
     },
     {
       key: "customer",
@@ -33,10 +48,10 @@ export function SettlementTable({
       cell: (settlement) => <span dir="auto">{settlement.customerName}</span>,
     },
     {
-      key: "shipments",
-      header: t("columns.shipments"),
+      key: "shipment",
+      header: t("columns.shipment"),
       className: "text-ink-muted font-semibold",
-      cell: (settlement) => <span dir="ltr">{settlement.shipmentNumbers.join(", ")}</span>,
+      cell: (settlement) => <span dir="ltr">{settlement.shipmentNumber}</span>,
     },
     {
       key: "total",
@@ -93,7 +108,12 @@ export function WaitingShipmentsTable({
       key: "number",
       header: t("waitingColumns.number"),
       className: "text-ink font-bold",
-      cell: (shipment) => <span dir="ltr">{shipment.shipmentNumber}</span>,
+      cell: (shipment) => (
+        <NumberWithBadge
+          number={shipment.shipmentNumber}
+          badge={shipment.partiallySettled ? t("partiallySettled") : undefined}
+        />
+      ),
     },
     {
       key: "customer",

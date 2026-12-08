@@ -20,21 +20,18 @@ export const page = (results: readonly object[]) =>
 export const apiUpdate: ApiSchema<"AuditLog"> = {
   id: 12,
   timestamp: "2026-11-13T09:30:00Z",
+  when: "13 novembre 2026 à 09:30",
   action: "update",
   action_display: "Modification",
-  model: "Resource",
-  model_name: "Ressource",
-  object_id: "2",
-  project: 3,
+  item_type: "Ressource",
+  item_name: "Mercure",
   project_name: "Zouérat 1",
-  user: 4,
   user_name: "Aicha",
-  user_phone: "+22222411830",
-  old_values: { current_quantity: "8.500", notes: "" },
-  new_values: { current_quantity: "7.000", notes: "Vérifié" },
+  description:
+    "Aicha a modifié la quantité actuelle de la ressource « Mercure » de « 8,5 » à « 7 » le 13 novembre 2026 à 09:30.",
   changes: [
-    { field: "current_quantity", label: "Quantité actuelle", old: "8.500", new: "7.000" },
-    { field: "notes", label: "", old: "", new: "Vérifié" },
+    { label: "Quantité actuelle", before: "8,5", after: "7" },
+    { label: "Notes", before: null, after: "Vérifié" },
   ],
 };
 
@@ -42,24 +39,23 @@ export const apiCreate: ApiSchema<"AuditLog"> = {
   ...apiUpdate,
   id: 13,
   action: "create",
-  model: "Supplier",
-  model_name: "Fournisseur",
-  object_id: "5",
-  old_values: null,
-  new_values: { name: "Sidi Fournitures", phone: null },
-  changes: [],
+  item_type: "Fournisseur",
+  item_name: "Sidi Fournitures",
+  description: "Aicha a ajouté le fournisseur « Sidi Fournitures » le 13 novembre 2026 à 09:30.",
+  changes: [
+    { label: "Nom", before: null, after: "Sidi Fournitures" },
+    { label: "Téléphone", before: null, after: null },
+  ],
 };
 
 export const apiDelete: ApiSchema<"AuditLog"> = {
   ...apiUpdate,
   id: 14,
   action: "delete",
-  model: "SupplierPayment",
-  model_name: "Paiement fournisseur",
-  object_id: "7",
-  old_values: { amount: "1000.00" },
-  new_values: null,
-  changes: [],
+  item_type: "Paiement fournisseur",
+  item_name: "1 000",
+  description: "Aicha a supprimé le paiement fournisseur « 1 000 » le 13 novembre 2026 à 09:30.",
+  changes: [{ label: "Montant", before: "1 000", after: null }],
 };
 
 export const apiModels = [

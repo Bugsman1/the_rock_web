@@ -82,17 +82,14 @@ function AuditTable({
       cell: (entry) => <ActionBadge action={entry.action} />,
     },
     {
-      key: "model",
-      header: t("fields.model"),
+      key: "item",
+      header: t("fields.item"),
       className: "text-ink font-semibold",
-      cell: (entry) => <span dir="auto">{entry.modelName}</span>,
-    },
-    {
-      key: "object",
-      header: t("fields.object"),
-      align: "end",
-      className: "text-ink-muted font-semibold",
-      cell: (entry) => <span dir="ltr">{entry.objectId}</span>,
+      cell: (entry) => (
+        <span dir="auto">
+          {entry.itemType} · {entry.itemName}
+        </span>
+      ),
     },
     {
       key: "project",

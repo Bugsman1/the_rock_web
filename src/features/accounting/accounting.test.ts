@@ -78,6 +78,7 @@ describe("report mapping", () => {
         net_profit: "-3000.00",
         total_returns: "0.00",
         total_losses: "0.00",
+        total_profits: "0.00",
       }),
     ).toEqual({ project: "4", income: 0, expense: 3000, netProfit: -3000 });
     expect(
@@ -89,6 +90,7 @@ describe("report mapping", () => {
         net_profit: "90000.00",
         total_returns: "0.00",
         total_losses: "0.00",
+        total_profits: "0.00",
         by_project: [],
       }),
     ).toEqual({
@@ -111,6 +113,7 @@ describe("report mapping", () => {
         net_profit: "70000.00",
         total_returns: "60000.00",
         total_losses: "5000.00",
+        total_profits: "0.00",
         receivables: "0.00",
         payables: "0.00",
         supplier_advances: "0.00",
@@ -124,6 +127,7 @@ describe("report mapping", () => {
       netProfit: 70000,
       returns: 60000,
       losses: 5000,
+      profits: 0,
       unapproved: 2,
     });
   });

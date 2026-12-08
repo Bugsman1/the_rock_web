@@ -20,6 +20,8 @@ import {
 import {
   CustomerScreen,
   customerLoader,
+  CustomersProjectScreen,
+  customersProjectLoader,
   CustomersScreen,
   customersLoader,
 } from "@/features/customers";
@@ -65,6 +67,8 @@ import {
   ProjectSettingsScreen,
   ProjectsScreen,
   projectsLoader,
+  ReportSchedulesScreen,
+  reportSchedulesLoader,
   SettingsHomeScreen,
 } from "@/features/settings";
 import {
@@ -77,7 +81,7 @@ import {
   SettlementsScreen,
   settlementsLoader,
 } from "@/features/settlements";
-import { AppShell, sectionHrefs } from "@/features/shell";
+import { AppShell } from "@/features/shell";
 import {
   NewShipmentScreen,
   newShipmentLoader,
@@ -176,6 +180,11 @@ function SignedInLayout() {
 const sectionRoutes: RouteObject[] = [
   { path: "dashboard", loader: dashboardLoader, element: <DashboardScreen /> },
   { path: "customers", loader: customersLoader, element: <CustomersScreen /> },
+  {
+    path: "customers/projects/:project",
+    loader: customersProjectLoader,
+    element: <CustomersProjectScreen />,
+  },
   { path: "customers/:customer", loader: customerLoader, element: <CustomerScreen /> },
   { path: "settlements", loader: settlementsLoader, element: <SettlementsScreen /> },
   { path: "settlements/new", loader: newSettlementLoader, element: <NewSettlementScreen /> },
@@ -261,6 +270,7 @@ const sectionRoutes: RouteObject[] = [
   { path: "settings/profile", loader: profileLoader, element: <ProfileScreen /> },
   { path: "settings/language", element: <LanguageScreen /> },
   { path: "settings/projects", loader: projectsLoader, element: <ProjectsScreen /> },
+  { path: "settings/reports", loader: reportSchedulesLoader, element: <ReportSchedulesScreen /> },
   { path: "settings/projects/new", loader: projectFormLoader, element: <ProjectFormScreen /> },
   { path: "settings/projects/:project", loader: projectLoader, element: <ProjectSettingsScreen /> },
   {
@@ -280,11 +290,6 @@ const sectionRoutes: RouteObject[] = [
   },
 ];
 
-const emptySectionRoutes: RouteObject[] = sectionHrefs
-  .map((href) => href.slice(1))
-  .filter((path) => !sectionRoutes.some((route) => route.path === path))
-  .map((path) => ({ path, element: null }));
-
 export const routes: RouteObject[] = [
   { path: "/", element: <Redirect locale={defaultLocale} href={LOGIN_HREF} /> },
   {
@@ -302,9 +307,7 @@ export const routes: RouteObject[] = [
         element: <SignedInLayout />,
         hydrateFallbackElement: <FirstLoad />,
         errorElement: <PageError />,
-        children: [
-          { errorElement: <PageError />, children: [...sectionRoutes, ...emptySectionRoutes] },
-        ],
+        children: [{ errorElement: <PageError />, children: sectionRoutes }],
       },
     ],
   },

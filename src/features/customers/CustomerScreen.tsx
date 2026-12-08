@@ -15,8 +15,7 @@ import { useCan } from "@/lib/accessContext";
 import { notFound, tryLoad } from "@/lib/api/client";
 import { getCustomer } from "@/lib/customersApi";
 import { formatMoney } from "@/lib/format";
-import { CUSTOMERS_HREF, customerHref } from "@/lib/routes";
-import { getProjects } from "@/lib/projectsApi";
+import { customerHref, customersProjectHref } from "@/lib/routes";
 import { debtActions, debtFilterFields, debtStatuses, isDebtAction } from "./debts";
 import type { DebtAction, DebtBalance } from "./debts";
 import { LossesTable } from "./CustomerLosses";
@@ -47,7 +46,6 @@ export async function customerLoader({ params, request }: LoaderFunctionArgs) {
     customer,
     balances,
     losses: losses.ok ? losses.data : undefined,
-    projects: chosen === "add" || search.get("new") === "1" ? await getProjects() : [],
     acting:
       opened === undefined || chosen === undefined
         ? undefined
@@ -169,7 +167,7 @@ function DebtTable({ customerId, balances, canChange }: DebtTableProps) {
 }
 
 export function CustomerScreen() {
-  const { customer, balances, losses, projects, acting, viewing, adding } =
+  const { customer, balances, losses, acting, viewing, adding } =
     useLoaderData<typeof customerLoader>();
   const t = useTranslations("customers.debts");
   const common = useTranslations("common");
@@ -178,7 +176,7 @@ export function CustomerScreen() {
 
   return (
     <PageLayout
-      backHref={CUSTOMERS_HREF}
+      backHref={customersProjectHref(customer.project)}
       backLabel={common("back")}
       title={customer.name}
       description={<bdi dir="ltr">{customer.phone}</bdi>}
@@ -222,7 +220,6 @@ export function CustomerScreen() {
             customerId={customer.id}
             balance={acting.balance}
             action={acting.action}
-            projects={projects}
             onDone={close}
           />
         )}
@@ -236,7 +233,7 @@ export function CustomerScreen() {
       >
         <NewDebtForm
           customerId={customer.id}
-          projects={projects}
+          project={customer.project}
           onSaved={close}
           onCancel={close}
         />

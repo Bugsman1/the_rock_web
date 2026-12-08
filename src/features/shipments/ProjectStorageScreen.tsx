@@ -159,6 +159,7 @@ export function ProjectStorageScreen() {
             statuses={storedStatuses}
             state={list.filters}
             clientName={clientName}
+            project={project.id}
             onApply={(filters) =>
               replace(shipmentsProjectHref(project.id, listQueryParams({ ...list, filters })))
             }

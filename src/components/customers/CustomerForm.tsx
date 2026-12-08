@@ -12,15 +12,23 @@ import type { Customer, CustomerValues } from "@/lib/customers";
 import { createCustomer, updateCustomer } from "@/lib/customersApi";
 import { formatDate } from "@/lib/format";
 import { PHONE_PLACEHOLDER, sanitizePhone } from "@/lib/phone";
+import type { ProjectId } from "@/lib/projects";
 
 type CustomerFormProps = {
+  project: ProjectId;
   customer?: Customer;
   initialName?: string;
   onSaved: (values: CustomerValues) => void;
   onCancel: () => void;
 };
 
-export function CustomerForm({ customer, initialName = "", onSaved, onCancel }: CustomerFormProps) {
+export function CustomerForm({
+  project,
+  customer,
+  initialName = "",
+  onSaved,
+  onCancel,
+}: CustomerFormProps) {
   const t = useTranslations("customers");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
@@ -55,8 +63,8 @@ export function CustomerForm({ customer, initialName = "", onSaved, onCancel }: 
     const phoneTaken = t("form.errors.phoneTaken");
     const result =
       customer === undefined
-        ? await createCustomer(values, phoneTaken)
-        : await updateCustomer(customer.id, values, phoneTaken);
+        ? await createCustomer(project, values, phoneTaken)
+        : await updateCustomer(customer, values, phoneTaken);
 
     if (result.ok) {
       toast(customer === undefined ? toasts("customerAdded") : toasts("customerUpdated"));

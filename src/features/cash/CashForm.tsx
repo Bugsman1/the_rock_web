@@ -65,7 +65,7 @@ export function CashForm({
   const saveFailure = useSaveFailure();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [customerText, setCustomerText] = useState(transaction?.customerName ?? "");
-  const customerSearch = useCustomerSearch(undefined);
+  const customerSearch = useCustomerSearch(undefined, project.id);
   const schema = useMemo(
     () =>
       createTransactionSchema({

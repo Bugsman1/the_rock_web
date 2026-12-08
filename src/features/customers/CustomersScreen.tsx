@@ -1,191 +1,65 @@
-import { useLoaderData } from "react-router";
+import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLocale, useTranslations } from "use-intl";
+import { CardGrid, LinkCard, StatGrid } from "@/components/ui/Cards";
 import { PageTitle } from "@/components/ui/PageHeader";
-import { CustomerForm } from "@/components/customers/CustomerForm";
-import { ActionLink } from "@/components/ui/ActionLink";
-import { ButtonLink } from "@/components/ui/ButtonLink";
-import { Drawer, useRouteDrawer } from "@/components/ui/Drawer";
-import { Icon } from "@/components/ui/Icon";
-import { Pagination } from "@/components/ui/Pagination";
-import { DelayedSearchField } from "@/components/ui/SearchField";
-import { DataTable } from "@/components/ui/DataTable";
-import type { DataColumn } from "@/components/ui/DataTable";
-import { TablePanel } from "@/components/ui/TablePanel";
-import { useCan } from "@/lib/accessContext";
-import { parsePageNumber } from "@/lib/api/pagination";
-import type { Customer } from "@/lib/customers";
-import { getCustomer, getCustomerPage } from "@/lib/customersApi";
-import { formatCount, formatDate, formatMoney } from "@/lib/format";
-import { customerHref, customersHref } from "@/lib/routes";
+import { defaultLocale, isLocale } from "@/i18n/locales";
+import { localizedHref } from "@/i18n/navigation";
+import { getCustomerPage } from "@/lib/customersApi";
+import { formatCount } from "@/lib/format";
+import { isInService } from "@/lib/projects";
+import { getProjects } from "@/lib/projectsApi";
+import { customersProjectHref } from "@/lib/routes";
 
-export async function customersLoader({ request }: LoaderFunctionArgs) {
-  const params = new URL(request.url).searchParams;
-  const query = (params.get("q") ?? "").trim();
-  const page = parsePageNumber(params.get("page"));
-  const editId = params.get("edit");
-  const [customers, editing] = await Promise.all([
-    getCustomerPage(query, page),
-    editId === null ? undefined : getCustomer(editId),
-  ]);
+export async function customersLoader({ params }: LoaderFunctionArgs) {
+  const inService = (await getProjects()).filter(isInService);
+  const [onlyProject] = inService;
 
-  return { query, page, customers, editing, creating: params.get("new") === "1" };
-}
-
-type CustomerTableProps = {
-  customers: readonly Customer[];
-  query: string;
-  page: number;
-};
-
-function CustomerTable({ customers, query, page }: CustomerTableProps) {
-  const t = useTranslations("customers");
-  const locale = useLocale();
-  const can = useCan();
-  const canEdit = can("customers", "edit");
-  const canOpen = can("debts", "view");
-  const columns: DataColumn<Customer>[] = [
-    {
-      key: "name",
-      header: t("fields.name"),
-      rowLink: true,
-      className: "text-ink font-bold",
-      cell: (customer) => <span dir="auto">{customer.name}</span>,
-    },
-    {
-      key: "phone",
-      header: t("fields.phone"),
-      className: "text-ink font-semibold",
-      cell: (customer) => <span dir="ltr">{customer.phone}</span>,
-    },
-    {
-      key: "addedAt",
-      header: t("fields.addedAt"),
-      className: "text-ink-muted font-semibold",
-      cell: (customer) => formatDate(customer.addedAt, locale),
-    },
-  ];
-
-  if (canOpen) {
-    columns.push({
-      key: "debt",
-      header: t("fields.debt"),
-      align: "end",
-      className: "text-ink font-bold",
-      cell: (customer) => (customer.debt === undefined ? "—" : formatMoney(customer.debt, locale)),
-    });
+  if (inService.length === 1 && onlyProject !== undefined) {
+    const locale = isLocale(params.locale) ? params.locale : defaultLocale;
+    throw redirect(localizedHref(locale, customersProjectHref(onlyProject.id)));
   }
 
-  if (canEdit) {
-    columns.push({
-      key: "action",
-      header: t("fields.action"),
-      hideHeader: true,
-      align: "end",
-      interactive: true,
-      cell: (customer) => (
-        <ActionLink
-          href={customersHref({ query, page, edit: customer.id })}
-          icon="pencil"
-          ariaLabel={t("editLabel", { name: customer.name })}
-        >
-          {t("edit")}
-        </ActionLink>
-      ),
-    });
-  }
-
-  return (
-    <DataTable
-      columns={columns}
-      rows={customers}
-      rowKey={(customer) => customer.id}
-      empty={query === "" ? t("empty") : t("noResults")}
-      {...(canOpen
-        ? { rowLink: (customer: Customer) => ({ href: customerHref(customer.id) }) }
-        : {})}
-    />
-  );
-}
-
-function searchHref(query: string): string {
-  return customersHref({ query });
-}
-
-function CustomerSearch({ query }: { query: string }) {
-  const t = useTranslations("customers");
-  const common = useTranslations("common");
-
-  return (
-    <DelayedSearchField
-      id="customer-search"
-      label={common("search")}
-      placeholder={t("searchPlaceholder")}
-      query={query}
-      hrefFor={searchHref}
-    />
-  );
+  return {
+    projects: await Promise.all(
+      inService.map(async (project) => ({
+        project,
+        customers: (await getCustomerPage("", 1, 1, project.id)).total,
+      })),
+    ),
+  };
 }
 
 export function CustomersScreen() {
-  const { query, page, customers, editing, creating } = useLoaderData<typeof customersLoader>();
+  const { projects } = useLoaderData<typeof customersLoader>();
   const t = useTranslations("customers");
   const common = useTranslations("common");
   const locale = useLocale();
-  const { close } = useRouteDrawer(customersHref({ query, page }));
-  const can = useCan();
-  const { pageCount } = customers;
-  const adding = creating && can("customers", "add");
-  const editingAllowed = editing !== undefined && can("customers", "edit");
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-4">
-          <PageTitle>{t("title")}</PageTitle>
-          <p className="text-ink-muted text-[15px] font-semibold">
-            {t("count", { count: formatCount(customers.total, locale) })}
-          </p>
-        </div>
+      <PageTitle>{t("title")}</PageTitle>
 
-        {can("customers", "add") ? (
-          <ButtonLink href={customersHref({ query, page, create: true })} variant="primary">
-            <Icon name="plus" />
-            {t("new")}
-          </ButtonLink>
-        ) : null}
-      </div>
-
-      <TablePanel title={t("listTitle")} search={{ field: <CustomerSearch query={query} /> }}>
-        <CustomerTable customers={customers.items} query={query} page={page} />
-
-        {pageCount > 1 ? (
-          <Pagination
-            summary={common("pageOf", {
-              page: formatCount(page, locale),
-              count: formatCount(pageCount, locale),
-            })}
-            previousLabel={common("previousPage")}
-            nextLabel={common("nextPage")}
-            previousHref={page > 1 ? customersHref({ query, page: page - 1 }) : undefined}
-            nextHref={page < pageCount ? customersHref({ query, page: page + 1 }) : undefined}
-          />
-        ) : null}
-      </TablePanel>
-
-      <Drawer
-        open={adding || editingAllowed}
-        title={adding ? t("form.newTitle") : t("form.title")}
-        closeLabel={common("close")}
-        onClose={close}
-      >
-        <CustomerForm
-          key={editing?.id ?? "new"}
-          customer={adding ? undefined : editing}
-          onCancel={close}
-          onSaved={close}
-        />
-      </Drawer>
+      {projects.length === 0 ? (
+        <p className="rounded-card border-line bg-surface text-ink-muted border-[1.5px] p-6 text-[15px] font-semibold">
+          {t("noProjects")}
+        </p>
+      ) : (
+        <CardGrid>
+          {projects.map(({ project, customers }) => (
+            <LinkCard
+              key={project.id}
+              title={common("projectTitle", { name: project.name })}
+              href={customersProjectHref(project.id)}
+              linkLabel={common("openProject")}
+            >
+              <StatGrid
+                stats={[{ label: t("customerCount"), value: formatCount(customers, locale) }]}
+              />
+            </LinkCard>
+          ))}
+        </CardGrid>
+      )}
     </div>
   );
 }

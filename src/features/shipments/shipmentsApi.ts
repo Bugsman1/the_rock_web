@@ -36,7 +36,7 @@ async function customerIdFor(
   phoneTaken: (owner: string) => string,
 ): Promise<{ ok: true; id: string } | Failure> {
   const match = matchCustomer(
-    await getCustomersWithPhone(values.phone),
+    await getCustomersWithPhone(values.phone, values.mill),
     values.customerName,
     values.phone,
   );
@@ -50,7 +50,10 @@ async function customerIdFor(
   }
 
   const { data } = await apiClient.POST("/api/v1/customers/", {
-    body: customerToApi({ name: values.customerName, phone: values.phone }),
+    body: {
+      ...customerToApi({ name: values.customerName, phone: values.phone }),
+      project: Number(values.mill),
+    },
   });
 
   return data === undefined ? saveFailed : { ok: true, id: String(data.id) };

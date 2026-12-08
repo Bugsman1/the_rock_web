@@ -5,6 +5,7 @@ import type { Page } from "./api/pagination";
 import { customerErrorsFromApi, customerFromApi, customerToApi, isPhoneTaken } from "./customers";
 import type { Customer, CustomerValues } from "./customers";
 import { formatPhone, phoneToApi } from "./phone";
+import type { ProjectId } from "./projects";
 
 const NUMERIC_ID = /^\d+$/;
 
@@ -14,6 +15,7 @@ export async function getCustomerPage(
   search: string,
   page: number,
   pageSize: number = PAGE_SIZE,
+  project?: ProjectId,
 ): Promise<Page<Customer>> {
   const result = await apiClient.GET("/api/v1/customers/", {
     params: {
@@ -21,6 +23,7 @@ export async function getCustomerPage(
         ordering: "-created_at",
         page,
         page_size: pageSize,
+        ...(project === undefined ? {} : { project: Number(project) }),
         ...(search.trim() === "" ? {} : { search: search.trim() }),
       },
     },
@@ -41,18 +44,21 @@ export async function getCustomer(id: string): Promise<Customer | undefined> {
   return result.response.status === 404 ? undefined : customerFromApi(unwrap(result));
 }
 
-async function searchCustomers(search: string): Promise<readonly Customer[]> {
+async function searchCustomers(search: string, project: ProjectId): Promise<readonly Customer[]> {
   const result = await apiClient.GET("/api/v1/customers/", {
-    params: { query: { search, page_size: MAX_PAGE_SIZE } },
+    params: { query: { search, project: Number(project), page_size: MAX_PAGE_SIZE } },
   });
 
   return unwrap(result).results.map(customerFromApi);
 }
 
-export async function getCustomersWithPhone(phone: string): Promise<readonly Customer[]> {
+export async function getCustomersWithPhone(
+  phone: string,
+  project: ProjectId,
+): Promise<readonly Customer[]> {
   const [saved, savedWithSpaces] = await Promise.all([
-    searchCustomers(phoneToApi(phone)),
-    searchCustomers(formatPhone(phone)),
+    searchCustomers(phoneToApi(phone), project),
+    searchCustomers(formatPhone(phone), project),
   ]);
   const found = new Map([...saved, ...savedWithSpaces].map((customer) => [customer.id, customer]));
 
@@ -60,49 +66,51 @@ export async function getCustomersWithPhone(phone: string): Promise<readonly Cus
 }
 
 async function phoneTakenError(
+  project: ProjectId,
   values: CustomerValues,
   phoneTaken: string,
   exceptId?: string,
 ): Promise<SaveCustomerResult | undefined> {
-  return isPhoneTaken(await getCustomersWithPhone(values.phone), values.phone, exceptId)
+  return isPhoneTaken(await getCustomersWithPhone(values.phone, project), values.phone, exceptId)
     ? { ok: false, fieldErrors: { phone: phoneTaken }, failed: false }
     : undefined;
 }
 
 export async function createCustomer(
+  project: ProjectId,
   values: CustomerValues,
   phoneTaken: string,
 ): Promise<SaveCustomerResult> {
-  const taken = await phoneTakenError(values, phoneTaken);
+  const taken = await phoneTakenError(project, values, phoneTaken);
 
   if (taken !== undefined) {
     return taken;
   }
 
   const { response, error } = await apiClient.POST("/api/v1/customers/", {
-    body: customerToApi(values),
+    body: { ...customerToApi(values), project: Number(project) },
   });
 
   return saveOutcome(response, error, customerErrorsFromApi);
 }
 
 export async function updateCustomer(
-  id: string,
+  customer: Customer,
   values: CustomerValues,
   phoneTaken: string,
 ): Promise<SaveCustomerResult> {
-  if (!NUMERIC_ID.test(id)) {
+  if (!NUMERIC_ID.test(customer.id)) {
     return saveFailed;
   }
 
-  const taken = await phoneTakenError(values, phoneTaken, id);
+  const taken = await phoneTakenError(customer.project, values, phoneTaken, customer.id);
 
   if (taken !== undefined) {
     return taken;
   }
 
   const { response, error } = await apiClient.PATCH("/api/v1/customers/{id}/", {
-    params: { path: { id: Number(id) } },
+    params: { path: { id: Number(customer.id) } },
     body: customerToApi(values),
   });
 

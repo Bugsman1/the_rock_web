@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientFilter } from "@/components/ui/FilterMenu";
 import type { Customer } from "@/lib/customers";
 import { getCustomerPage } from "@/lib/customersApi";
+import type { ProjectId } from "@/lib/projects";
 
 const SEARCH_DELAY_MS = 350;
 const CHOICES_SHOWN = 10;
@@ -11,7 +12,7 @@ export type CustomerChoices = {
   search: (text: string) => void;
 };
 
-export function useCustomerChoices(listWhenEmpty = false): CustomerChoices {
+export function useCustomerChoices(listWhenEmpty = false, project?: ProjectId): CustomerChoices {
   const [customers, setCustomers] = useState<readonly Customer[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const latest = useRef(0);
@@ -31,7 +32,7 @@ export function useCustomerChoices(listWhenEmpty = false): CustomerChoices {
 
       timer.current = setTimeout(
         () => {
-          getCustomerPage(text, 1, CHOICES_SHOWN)
+          getCustomerPage(text, 1, CHOICES_SHOWN, project)
             .then((page) => page.items)
             .catch(() => [])
             .then((found) => {
@@ -43,7 +44,7 @@ export function useCustomerChoices(listWhenEmpty = false): CustomerChoices {
         empty ? 0 : SEARCH_DELAY_MS,
       );
     },
-    [listWhenEmpty],
+    [listWhenEmpty, project],
   );
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -51,8 +52,11 @@ export function useCustomerChoices(listWhenEmpty = false): CustomerChoices {
   return { customers, search };
 }
 
-export function useCustomerSearch(chosenLabel: string | undefined): ClientFilter {
-  const { customers, search } = useCustomerChoices(true);
+export function useCustomerSearch(
+  chosenLabel: string | undefined,
+  project?: ProjectId,
+): ClientFilter {
+  const { customers, search } = useCustomerChoices(true, project);
   const options = customers.map((customer) => ({
     value: customer.id,
     label: customer.name,

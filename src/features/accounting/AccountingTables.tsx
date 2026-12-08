@@ -117,6 +117,13 @@ export function SummaryTable({ summary }: { summary: AccountingSummary | undefin
       ),
     },
     {
+      key: "profits",
+      header: t("profits"),
+      align: "end",
+      className: "text-ink font-bold",
+      cell: (row) => money(row.profits),
+    },
+    {
       key: "unapproved",
       header: t("unapproved"),
       align: "end",

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -16,12 +16,17 @@ const API = `${window.location.origin}/api/v1`;
 const server = setupServer();
 const text = messages.dashboard;
 let attentionAsked: (string | null)[] = [];
+let daysAsked: (string | null)[] = [];
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 beforeEach(() => {
   attentionAsked = [];
+  daysAsked = [];
   server.use(
-    http.get(`${API}/dashboard/today/`, () => HttpResponse.json(apiToday)),
+    http.get(`${API}/dashboard/today/`, ({ request }) => {
+      daysAsked.push(new URL(request.url).searchParams.get("date"));
+      return HttpResponse.json(apiToday);
+    }),
     http.get(`${API}/dashboard/attention/`, ({ request }) => {
       const project = new URL(request.url).searchParams.get("project");
       attentionAsked.push(project);
@@ -89,7 +94,26 @@ describe("DashboardScreen", () => {
     ).toHaveAttribute("href", "/fr/cash/projects/3");
   });
 
-  it("changes the project from the dropdown", async () => {
+  it("shows the day chosen in the date field, never a later one", async () => {
+    const user = userEvent.setup();
+    const router = openAt("/fr/dashboard?project=3&date=2099-01-01");
+
+    const day = await screen.findByLabelText(text.day);
+    expect(daysAsked).toEqual([null]);
+    expect(day).toHaveValue("05/12/2026");
+
+    await user.clear(day);
+    await user.type(day, "01012099");
+    expect(screen.getByText(text.dayLater)).toBeVisible();
+    expect(router.state.location.search).toBe("?project=3&date=2099-01-01");
+
+    await user.clear(day);
+    await user.type(day, "04122026");
+    await waitFor(() => expect(router.state.location.search).toBe("?project=3&date=2026-12-04"));
+    expect(daysAsked.at(-1)).toBe("2026-12-04");
+  });
+
+  it("changes the project from the dropdown, keeping the day", async () => {
     const user = userEvent.setup();
     const router = openAt("/fr/dashboard");
 
@@ -99,7 +123,7 @@ describe("DashboardScreen", () => {
     );
 
     expect(await screen.findByText(text.attention.empty)).toBeVisible();
-    expect(router.state.location.search).toBe("?project=4");
+    expect(router.state.location.search).toBe("?project=4&date=2026-12-05");
     expect(screen.getByText(text.today.grinders.total).nextElementSibling).toHaveTextContent("8");
     expect(screen.queryByText(text.today.bags.title)).toBeNull();
   });

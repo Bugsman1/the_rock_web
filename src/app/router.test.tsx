@@ -18,6 +18,12 @@ function account(name: string) {
 
 const ME_URL = `${window.location.origin}/api/v1/auth/me/`;
 const server = setupServer();
+const oneProject = http.get(`${window.location.origin}/api/v1/projects/`, () =>
+  HttpResponse.json({
+    count: 1,
+    results: [{ id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" }],
+  }),
+);
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
@@ -200,8 +206,9 @@ describe("routes", () => {
           ? new HttpResponse(null, { status: 500 })
           : HttpResponse.json({ count: 0, results: [] });
       }),
+      oneProject,
     );
-    openAt("/ar/customers");
+    openAt("/ar/customers/projects/3");
 
     await userEvent.click(await screen.findByRole("button", { name: messages.errors.retry }));
 
@@ -229,7 +236,7 @@ describe("routes", () => {
     server.use(
       http.get(`${window.location.origin}/api/v1/roles/`, emptyList),
       http.get(`${window.location.origin}/api/v1/users/`, emptyList),
-      http.get(`${window.location.origin}/api/v1/projects/`, emptyList),
+      oneProject,
       http.get(`${window.location.origin}/api/v1/customers/`, async () => {
         await customersArrived;
         return emptyList();
@@ -239,7 +246,7 @@ describe("routes", () => {
     expect(await screen.findByText(messages.users.empty)).toBeInTheDocument();
 
     act(() => {
-      void router.navigate("/ar/customers");
+      void router.navigate("/ar/customers/projects/3");
     });
 
     expect(await screen.findByRole("status", { name: messages.common.loading })).toBeVisible();
@@ -262,12 +269,13 @@ describe("routes", () => {
         if (new URL(request.url).searchParams.has("search")) await searchArrived;
         return HttpResponse.json({ count: 0, results: [] });
       }),
+      oneProject,
     );
-    const router = openAt("/ar/customers");
+    const router = openAt("/ar/customers/projects/3");
     expect(await screen.findByText(messages.customers.empty)).toBeInTheDocument();
 
     act(() => {
-      void router.navigate("/ar/customers?q=sidi");
+      void router.navigate("/ar/customers/projects/3?q=sidi");
     });
 
     expect(screen.queryByRole("status", { name: messages.common.loading })).not.toBeInTheDocument();
@@ -288,7 +296,9 @@ describe("skeletonShapeFor", () => {
     expect(skeletonShapeFor("/ar/settlements/4")).toBe("detail");
     expect(skeletonShapeFor("/fr/settings/projects/3/machines/9")).toBe("form");
     expect(skeletonShapeFor("/ar/settings/projects/new")).toBe("form");
-    expect(skeletonShapeFor("/ar/customers")).toBe("table");
+    expect(skeletonShapeFor("/ar/customers")).toBe("cards");
+    expect(skeletonShapeFor("/ar/customers/projects/3")).toBe("table");
+    expect(skeletonShapeFor("/fr/settings/reports")).toBe("table");
     expect(skeletonShapeFor("/ar/refining")).toBe("cards");
     expect(skeletonShapeFor("/ar/refining/projects/3")).toBe("table");
     expect(skeletonShapeFor("/fr/inventory")).toBe("cards");

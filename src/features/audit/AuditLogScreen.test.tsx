@@ -40,7 +40,7 @@ function watchList() {
 }
 
 describe("AuditLogScreen", () => {
-  it("lists who did what to which record, newest first as the backend sends it", async () => {
+  it("lists who did what to which item, newest first as the backend sends it", async () => {
     openAt("/fr/audit-log");
 
     expect(await screen.findByRole("heading", { name: text.title })).toBeVisible();
@@ -48,8 +48,7 @@ describe("AuditLogScreen", () => {
       text.fields.at,
       text.fields.user,
       text.fields.action,
-      text.fields.model,
-      text.fields.object,
+      text.fields.item,
       text.fields.project,
     ]);
     const rows = screen.getAllByRole("row");
@@ -57,8 +56,7 @@ describe("AuditLogScreen", () => {
       formatDateTime(apiUpdate.timestamp, "fr"),
       "Aicha",
       text.actions.update,
-      "Ressource",
-      "2",
+      "Ressource · Mercure",
       "Zouérat 1",
     ]);
     expect(cellsOf(rows[2])[2]).toBe(text.actions.create);
@@ -70,10 +68,7 @@ describe("AuditLogScreen", () => {
         page([
           {
             ...apiUpdate,
-            user: null,
-            user_name: null,
-            user_phone: null,
-            project: null,
+            user_name: "",
             project_name: null,
           },
         ]),
@@ -81,13 +76,12 @@ describe("AuditLogScreen", () => {
     );
     openAt("/fr/audit-log");
 
-    await screen.findByText("Ressource");
+    await screen.findByText("Ressource · Mercure");
     expect(cellsOf(screen.getAllByRole("row")[1])).toEqual([
       formatDateTime(apiUpdate.timestamp, "fr"),
       "—",
       text.actions.update,
-      "Ressource",
-      "2",
+      "Ressource · Mercure",
       "—",
     ]);
   });
@@ -156,7 +150,7 @@ describe("AuditLogScreen", () => {
     expect(screen.queryByLabelText(text.fields.project)).not.toBeInTheDocument();
   });
 
-  it("opens an entry with the fields an update changed, before and after", async () => {
+  it("opens an entry with the backend's sentence and each change, before and after", async () => {
     const user = userEvent.setup();
     const router = openAt("/fr/audit-log?action=update");
 
@@ -165,9 +159,9 @@ describe("AuditLogScreen", () => {
 
     const dialog = within(await screen.findByRole("dialog", { name: text.entry.title }));
     expect(router.state.location.search).toBe("?action=update&entry=12");
-    expect(dialog.getByText("+22222411830")).toBeVisible();
-    expect(cellsOf(dialog.getAllByRole("row")[1])).toEqual(["Quantité actuelle", "8.500", "7.000"]);
-    expect(cellsOf(dialog.getAllByRole("row")[2])).toEqual(["notes", "—", "Vérifié"]);
+    expect(dialog.getByText(apiUpdate.description)).toBeVisible();
+    expect(cellsOf(dialog.getAllByRole("row")[1])).toEqual(["Quantité actuelle", "8,5", "7"]);
+    expect(cellsOf(dialog.getAllByRole("row")[2])).toEqual(["Notes", "—", "Vérifié"]);
 
     await user.click(dialog.getByRole("button", { name: common.close }));
     await waitFor(() => expect(router.state.location.search).toBe("?action=update"));
@@ -181,14 +175,14 @@ describe("AuditLogScreen", () => {
       text.entry.field,
       text.entry.value,
     ]);
-    expect(cellsOf(dialog.getAllByRole("row")[1])).toEqual(["amount", "1000.00"]);
+    expect(cellsOf(dialog.getAllByRole("row")[1])).toEqual(["Montant", "1 000"]);
     expect(dialog.getByText(text.actions.delete)).toBeVisible();
   });
 
   it("opens no entry the backend does not have", async () => {
     openAt("/fr/audit-log?entry=99");
 
-    expect(await screen.findByText("Ressource")).toBeVisible();
+    expect(await screen.findByText("Ressource · Mercure")).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

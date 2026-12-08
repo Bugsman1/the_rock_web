@@ -4,8 +4,12 @@ import { apiClient, attachmentFileName, unwrap } from "@/lib/api/client";
 import type { ApiSchema } from "@/lib/api/client";
 import type { ProjectId } from "@/lib/projects";
 
-export async function getToday(): Promise<ApiSchema<"Today">> {
-  return unwrap(await apiClient.GET("/api/v1/dashboard/today/"));
+export async function getToday(day: string | undefined): Promise<ApiSchema<"Today">> {
+  return unwrap(
+    await apiClient.GET("/api/v1/dashboard/today/", {
+      params: { query: day === undefined ? {} : { date: day } },
+    }),
+  );
 }
 
 export async function getAttention(project: ProjectId): Promise<ApiSchema<"Attention">> {
@@ -18,11 +22,12 @@ export async function getAttention(project: ProjectId): Promise<ApiSchema<"Atten
 
 export async function getTodayReport(
   project: ProjectId,
+  day: string,
   language: Locale,
   fallbackName: string,
 ): Promise<PdfFile | undefined> {
   const { data, response } = await apiClient.GET("/api/v1/dashboard/today/pdf/", {
-    params: { query: { format: "pdf", lang: language, project: Number(project) } },
+    params: { query: { format: "pdf", lang: language, project: Number(project), date: day } },
     parseAs: "blob",
   });
 

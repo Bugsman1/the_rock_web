@@ -8,7 +8,6 @@ import BuildingBankIcon from "@/icons/bank.svg?react";
 import CalculatorIcon from "@/icons/calculator.svg?react";
 import CalendarIcon from "@/icons/calendar.svg?react";
 import CancelIcon from "@/icons/cancel.svg?react";
-import ChartBarIcon from "@/icons/chart-bar.svg?react";
 import CheckIcon from "@/icons/check.svg?react";
 import ChevronDownIcon from "@/icons/chevron-down.svg?react";
 import CircleIcon from "@/icons/circle.svg?react";
@@ -65,7 +64,6 @@ const glyphs = {
   calculator: CalculatorIcon,
   calendar: CalendarIcon,
   cancel: CancelIcon,
-  "chart-bar": ChartBarIcon,
   check: CheckIcon,
   "chevron-down": ChevronDownIcon,
   circle: CircleIcon,

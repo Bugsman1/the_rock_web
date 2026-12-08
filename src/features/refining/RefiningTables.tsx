@@ -30,14 +30,16 @@ function RefiningFilterMenu({
   menu,
   machines,
   clientName,
+  project,
 }: {
   menu: FilterData;
   machines: readonly Machine[];
   clientName: string | undefined;
+  project: string;
 }) {
   const t = useTranslations("refining");
   const locale = useLocale();
-  const clients = useCustomerSearch(clientName);
+  const clients = useCustomerSearch(clientName, project);
 
   return (
     <FilterMenu
@@ -189,7 +191,12 @@ export function RefiningOperationsTable({
       hrefFor={hrefFor}
       pages={pages}
       filterMenu={(menu) => (
-        <RefiningFilterMenu menu={menu} machines={machines} clientName={clientName} />
+        <RefiningFilterMenu
+          menu={menu}
+          machines={machines}
+          clientName={clientName}
+          project={filter.project}
+        />
       )}
     >
       <DataTable

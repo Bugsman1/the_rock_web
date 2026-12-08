@@ -33,13 +33,15 @@ function queueStatusOf(shipment: ShipmentRecord): ShipmentMillingStatus {
 function QueueFilterMenu({
   menu,
   clientName,
+  project,
 }: {
   menu: FilterData;
   clientName: string | undefined;
+  project: string;
 }) {
   const t = useTranslations("milling.project");
   const statuses = useTranslations("milling.shipmentStatuses");
-  const clients = useCustomerSearch(clientName);
+  const clients = useCustomerSearch(clientName, project);
 
   return (
     <FilterMenu
@@ -158,7 +160,9 @@ export function MillingQueueTable({
       list={list}
       hrefFor={(next) => millingProjectHref(project, listQueryParams(next))}
       pages={pages}
-      filterMenu={(menu) => <QueueFilterMenu menu={menu} clientName={clientName} />}
+      filterMenu={(menu) => (
+        <QueueFilterMenu menu={menu} clientName={clientName} project={project} />
+      )}
     >
       <DataTable
         columns={columns}

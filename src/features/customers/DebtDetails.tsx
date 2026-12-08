@@ -7,7 +7,6 @@ import type { StatusTone } from "@/components/ui/TablePanel";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import type { DebtAction, DebtBalance, DebtHistoryEntry, DebtStatus } from "./debts";
 import { NewDebtForm } from "./DebtForms";
-import type { Project } from "@/lib/projects";
 import { DebtPaymentForm } from "./DebtPaymentForm";
 
 const statusTones: Record<DebtStatus, StatusTone> = {
@@ -119,22 +118,14 @@ type DebtActionFormProps = {
   customerId: string;
   balance: DebtBalance;
   action: DebtAction;
-  projects: readonly Project[];
   onDone: () => void;
 };
 
-export function DebtActionForm({
-  customerId,
-  balance,
-  action,
-  projects,
-  onDone,
-}: DebtActionFormProps) {
+export function DebtActionForm({ customerId, balance, action, onDone }: DebtActionFormProps) {
   return action === "add" ? (
     <NewDebtForm
       customerId={customerId}
       project={balance.project}
-      projects={projects}
       onSaved={onDone}
       onCancel={onDone}
     />

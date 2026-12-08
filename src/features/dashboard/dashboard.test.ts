@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { attentionFromApi, chosenProject, projectChoices, todayFromApi } from "./dashboard";
+import {
+  attentionFromApi,
+  chosenDay,
+  chosenProject,
+  projectChoices,
+  todayFromApi,
+} from "./dashboard";
 import { apiProjectAttention, apiProjectToday, apiToday } from "./dashboardTesting";
 
 describe("dashboard", () => {
@@ -14,6 +20,14 @@ describe("dashboard", () => {
     expect(chosenProject(choices, "99")?.id).toBe("3");
     expect(chosenProject(choices, null)?.id).toBe("3");
     expect(chosenProject([], null)).toBeUndefined();
+  });
+
+  it("shows a day asked for up to today, else today", () => {
+    expect(chosenDay("2026-12-04", "2026-12-08")).toBe("2026-12-04");
+    expect(chosenDay("2026-12-08", "2026-12-08")).toBe("2026-12-08");
+    expect(chosenDay("2026-12-09", "2026-12-08")).toBeUndefined();
+    expect(chosenDay("2026-02-30", "2026-12-08")).toBeUndefined();
+    expect(chosenDay(null, "2026-12-08")).toBeUndefined();
   });
 
   it("reads today's figures and keeps out the sections the role cannot see", () => {

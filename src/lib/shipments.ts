@@ -51,6 +51,7 @@ export type ShipmentRecord = {
   amountLeft: number;
   fullyPaid: boolean;
   debt: number;
+  partiallySettled: boolean;
 };
 
 export function bagsToGrind(record: ShipmentRecord): number {
@@ -83,5 +84,6 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     amountLeft: fromDecimal(shipment.amount_left_to_pay),
     fullyPaid: shipment.is_fully_paid,
     debt: fromDecimal(shipment.debt ?? "0"),
+    partiallySettled: shipment.settlement_kind === "partial",
   };
 }

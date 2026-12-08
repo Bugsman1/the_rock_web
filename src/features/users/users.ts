@@ -116,6 +116,7 @@ export function createRoleSchema(messages: { required: string }) {
     name: z.string().trim().min(1, messages.required).max(ROLE_NAME_MAX_LENGTH),
     projectScoped: z.boolean(),
     rights: z.object({
+      dashboard: moduleRightsSchema,
       shipments: moduleRightsSchema,
       grinding: moduleRightsSchema,
       refining: moduleRightsSchema,
@@ -131,6 +132,7 @@ export function createRoleSchema(messages: { required: string }) {
       cash: moduleRightsSchema,
       daily_cash: moduleRightsSchema,
       accounting: moduleRightsSchema,
+      report_schedules: moduleRightsSchema,
     }),
   });
 }

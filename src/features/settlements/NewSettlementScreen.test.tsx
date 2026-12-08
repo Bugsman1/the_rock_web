@@ -15,9 +15,6 @@ import {
 
 serveSettlements();
 
-const select = (number: string) =>
-  screen.getByLabelText(text.form.select.replace("{number}", number));
-
 function answerShipments(shipments: readonly object[]) {
   const asked: URLSearchParams[] = [];
   server.use(
@@ -39,12 +36,11 @@ describe("NewSettlementScreen", () => {
     await user.type(await screen.findByLabelText(text.fields.customer), "Ahm");
     await user.click(await screen.findByRole("option", { name: /Ahmed/ }));
 
-    expect(await screen.findByText("SHP-00003")).toBeVisible();
+    expect(await screen.findByRole("option", { name: /SHP-00003/ })).toBeInTheDocument();
     expect(router.state.location.search).toBe("?customer=7");
     expect(asked.at(-1)?.get("customer")).toBe("7");
     expect(asked.at(-1)?.get("settleable")).toBe("true");
-    expect(select("SHP-00003")).toBeChecked();
-    expect(screen.queryByLabelText(text.fields.project)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(text.fields.shipment)).toHaveValue("3");
   });
 
   it("saves the settlement and opens its page", async () => {
@@ -73,29 +69,67 @@ describe("NewSettlementScreen", () => {
     expect(router.state.location.pathname).toBe("/fr/settlements/9");
     expect(sent).toEqual({
       customer: 7,
-      shipments: [3],
+      kind: "final",
+      shipment: 3,
       grinding_cost_per_bag: "250",
       refining_cost_per_gram: "0",
       debt: "0",
       debt_description: "",
+      includes_passengers: true,
+      includes_debts: true,
     });
   });
 
-  it("asks the project first when the customer has shipments to settle in two", async () => {
-    answerShipments([apiShipment(3, "completed"), apiShipment(5, "completed", 5)]);
+  it("asks which shipment to settle when the customer has several", async () => {
+    answerShipments([apiShipment(3, "completed"), apiShipment(5, "completed")]);
+    openAt("/fr/settlements/new?customer=7");
+
+    const shipment = await screen.findByLabelText(text.fields.shipment);
+    expect(shipment).toHaveValue("");
+    expect(screen.getByRole("option", { name: /SHP-00003/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /SHP-00005/ })).toBeInTheDocument();
+  });
+
+  it("settles a shipment still in progress partially, without its grinding", async () => {
+    const asked = answerShipments([apiShipment(5, "grinding")]);
+    let sent: unknown;
+    server.use(
+      http.post(`${API}/settlements/`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...apiSettlement, id: 9 }, { status: 201 });
+      }),
+      http.get(`${API}/settlements/9/`, () => HttpResponse.json({ ...apiSettlement, id: 9 })),
+    );
     const router = openAt("/fr/settlements/new?customer=7");
     const user = userEvent.setup();
 
-    const project = await screen.findByLabelText(text.fields.project);
-    expect(screen.queryByRole("button", { name: text.form.submit })).not.toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText(text.fields.kind), "partial");
+    await waitFor(() => expect(router.state.location.search).toBe("?customer=7&kind=partial"));
+    expect(await screen.findByLabelText(text.fields.includesPassengers)).toBeChecked();
+    expect(screen.getByRole("option", { name: /SHP-00005/ })).toBeInTheDocument();
+    expect(asked.at(-1)?.get("partially_settleable")).toBe("true");
+    expect(asked.at(-1)?.has("settleable")).toBe(false);
+    expect(screen.queryByLabelText(text.fields.grindingCostPerBag)).not.toBeInTheDocument();
 
-    await user.selectOptions(project, "5");
+    await user.click(screen.getByLabelText(text.fields.includesPassengers));
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
 
-    expect(await screen.findByText("SHP-00005")).toBeVisible();
-    expect(screen.queryByText("SHP-00003")).not.toBeInTheDocument();
-    await waitFor(() => {
-      expect(router.state.location.search).toBe("?customer=7&project=5");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/fr/settlements/9"));
+    expect(sent).toMatchObject({
+      customer: 7,
+      kind: "partial",
+      shipment: 5,
+      grinding_cost_per_bag: "0",
+      includes_passengers: false,
+      includes_debts: true,
     });
+  });
+
+  it("says when the customer has no shipment in progress to settle partially", async () => {
+    answerShipments([]);
+    openAt("/fr/settlements/new?customer=7&kind=partial");
+
+    expect(await screen.findByText(text.form.noPartialShipments)).toBeVisible();
   });
 
   it("says when the customer has nothing left to settle", async () => {
@@ -127,7 +161,7 @@ describe("NewSettlementScreen", () => {
     answerShipments([apiShipment(3, "completed")]);
     openAt("/fr/settlements/new?customer=7&project=3");
 
-    expect(await screen.findByText("SHP-00003")).toBeVisible();
+    expect(await screen.findByRole("option", { name: /SHP-00003/ })).toBeInTheDocument();
     expect(screen.getByText(text.fields.customer).nextElementSibling).toHaveTextContent("Ahmed");
     expect(screen.queryByRole("combobox", { name: text.fields.customer })).not.toBeInTheDocument();
   });

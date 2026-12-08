@@ -3,9 +3,11 @@ import type { ApiSchema, BackendFieldErrors, FieldErrors } from "./api/client";
 import { fromDecimal } from "./format";
 import type { IsoTimestamp } from "./format";
 import { formatPhone, isSamePhone, isValidPhone, phoneToApi } from "./phone";
+import type { ProjectId } from "./projects";
 
 export type Customer = {
   id: string;
+  project: ProjectId;
   name: string;
   phone: string;
   addedAt: IsoTimestamp;
@@ -77,6 +79,7 @@ function knownAmount(value: string): number | undefined {
 export function customerFromApi(customer: ApiSchema<"Customer">): Customer {
   return {
     id: String(customer.id),
+    project: customer.project === undefined ? "" : String(customer.project),
     name: customer.full_name,
     phone: formatPhone(customer.phone),
     addedAt: customer.created_at,

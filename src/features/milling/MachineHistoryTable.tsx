@@ -19,12 +19,14 @@ import { runStates } from "./millingFilters";
 function HistoryFilterMenu({
   menu,
   clientName,
+  project,
 }: {
   menu: FilterData;
   clientName: string | undefined;
+  project: string;
 }) {
   const t = useTranslations("milling.machine");
-  const clients = useCustomerSearch(clientName);
+  const clients = useCustomerSearch(clientName, project);
 
   return (
     <FilterMenu
@@ -147,7 +149,9 @@ export function MachineHistoryTable({
       list={list}
       hrefFor={(next) => millingMachineHref(project, machine, listQueryParams(next))}
       pages={pages}
-      filterMenu={(menu) => <HistoryFilterMenu menu={menu} clientName={clientName} />}
+      filterMenu={(menu) => (
+        <HistoryFilterMenu menu={menu} clientName={clientName} project={project} />
+      )}
     >
       <DataTable
         columns={columns}

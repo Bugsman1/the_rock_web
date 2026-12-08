@@ -94,6 +94,23 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
       header: t("status"),
       cell: (row) => <ReturnStatus status={row.cashStatus} />,
     },
+    {
+      key: "profit",
+      header: t("profit"),
+      align: "end",
+      className: "text-ink font-bold",
+      cell: (row) => money(row.profit),
+    },
+    {
+      key: "profitStatus",
+      header: t("profitStatus"),
+      cell: (row) =>
+        row.profitCashStatus === undefined ? (
+          "—"
+        ) : (
+          <CashStatusBadge status={row.profitCashStatus} />
+        ),
+    },
   ];
 
   if (canEnter) {
@@ -140,14 +157,7 @@ function ReturnForm({ entry, onClose }: ReturnFormProps) {
   const locale = useLocale();
   const toast = useToast();
   const saveFailure = useSaveFailure();
-  const schema = useMemo(
-    () =>
-      createReturnSchema(
-        { returnInvalid: t("returnInvalid", { max: formatMoney(entry.totalCost, locale) }) },
-        entry.totalCost,
-      ),
-    [t, locale, entry.totalCost],
-  );
+  const schema = useMemo(() => createReturnSchema({ returnInvalid: t("returnInvalid") }), [t]);
   const { register, handleSubmit, formState, setError } = useForm<ReturnValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),

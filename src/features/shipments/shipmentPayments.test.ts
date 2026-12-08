@@ -24,6 +24,7 @@ describe("shipment details and debts", () => {
     transport_total: "3200.00",
     amount_left_to_pay: "1000.00",
     is_fully_paid: false,
+    settlement_kind: null,
     debt: "0.00",
     debts: [],
     payments: [

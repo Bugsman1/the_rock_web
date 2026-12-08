@@ -10,77 +10,70 @@ import { useReplace } from "@/i18n/navigation";
 import { useCustomerSearch } from "@/components/customers/useCustomerSearch";
 import { getCustomer } from "@/lib/customersApi";
 import { isRecordId } from "@/lib/projects";
-import { getProjects } from "@/lib/projectsApi";
 import {
   newSettlementHref,
   SETTLEMENTS_HREF,
   settlementHref,
   settlementsProjectHref,
 } from "@/lib/routes";
+import type { ShipmentRecord } from "@/lib/shipments";
 import { getShipments } from "@/lib/shipmentsApi";
 import { SettlementForm } from "./SettlementForm";
-import { projectsOfShipments } from "./settlements";
-import type { NewSettlementValues } from "./settlements";
+import { isSettlementKind, settlementKinds } from "./settlements";
+import type { NewSettlementValues, SettlementKind } from "./settlements";
 import { createSettlement } from "./settlementsApi";
-
-async function loadCustomerShipments(customerId: string, projectParam: string | null) {
-  const [open, projects] = await Promise.all([
-    getShipments({ customer: customerId, settleable: true }),
-    getProjects(),
-  ]);
-  const projectIds = projectsOfShipments(open);
-  const project =
-    projectIds.find((id) => id === projectParam) ??
-    (projectIds.length === 1 ? projectIds[0] : undefined);
-
-  return {
-    projects: projects.filter((candidate) => projectIds.includes(candidate.id)),
-    project,
-    shipments: open.filter((shipment) => shipment.project === project),
-    hasShipments: open.length > 0,
-  };
-}
 
 export async function newSettlementLoader({ request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
   const customerParam = search.get("customer") ?? "";
   const projectParam = search.get("project") ?? "";
+  const kindParam = search.get("kind") ?? "";
+  const kind: SettlementKind = isSettlementKind(kindParam) ? kindParam : "final";
   const customer = isRecordId(customerParam) ? await getCustomer(customerParam) : undefined;
 
   return {
     customer,
+    kind,
     fromProject: isRecordId(projectParam) ? projectParam : undefined,
-    choice:
+    shipments:
       customer === undefined
         ? undefined
-        : await loadCustomerShipments(customer.id, search.get("project")),
+        : await getShipments(
+            kind === "partial"
+              ? { customer: customer.id, partiallySettleable: true }
+              : { customer: customer.id, settleable: true },
+          ),
   };
 }
 
-function emptyValues(shipmentIds: readonly string[]): NewSettlementValues {
+function emptyValues(shipments: readonly ShipmentRecord[]): NewSettlementValues {
+  const [onlyShipment] = shipments;
+
   return {
-    shipmentIds: [...shipmentIds],
+    shipmentId: shipments.length === 1 && onlyShipment !== undefined ? onlyShipment.id : "",
     grindingCostPerBag: Number.NaN,
     refiningCostPerGram: Number.NaN,
     debt: Number.NaN,
     debtDescription: "",
+    includesPassengers: true,
+    includesDebts: true,
   };
 }
 
 export function NewSettlementScreen() {
-  const { customer, fromProject, choice } = useLoaderData<typeof newSettlementLoader>();
+  const { customer, kind, fromProject, shipments } = useLoaderData<typeof newSettlementLoader>();
   const t = useTranslations("settlements");
   const toasts = useTranslations("toasts");
   const common = useTranslations("common");
   const replace = useReplace();
   const [customerText, setCustomerText] = useState(customer?.name ?? "");
   const [openedForCustomer] = useState(customer !== undefined);
-  const customerSearch = useCustomerSearch(undefined);
+  const customerSearch = useCustomerSearch(undefined, fromProject);
   const backHref =
     fromProject === undefined ? SETTLEMENTS_HREF : settlementsProjectHref(fromProject);
 
   async function save(customerId: string, values: NewSettlementValues) {
-    const result = await createSettlement(customerId, values);
+    const result = await createSettlement(customerId, kind, values);
 
     if (result.ok) {
       replace(settlementHref(result.id));
@@ -111,6 +104,7 @@ export function NewSettlementScreen() {
                 replace(
                   newSettlementHref({
                     customer: option.value,
+                    partial: kind === "partial",
                     ...(fromProject === undefined ? {} : { project: fromProject }),
                   }),
                 )
@@ -118,31 +112,34 @@ export function NewSettlementScreen() {
             />
           )}
 
-          {customer === undefined || choice === undefined || choice.projects.length < 2 ? null : (
-            <Select
-              id="settlement-project"
-              label={t("fields.project")}
-              required
-              placeholder={t("form.projectPlaceholder")}
-              value={choice.project ?? ""}
-              options={choice.projects.map((project) => ({
-                value: project.id,
-                label: project.name,
-              }))}
-              onChange={(event) =>
-                replace(newSettlementHref({ customer: customer.id, project: event.target.value }))
-              }
-            />
-          )}
+          <Select
+            id="settlement-kind"
+            label={t("fields.kind")}
+            required
+            value={kind}
+            options={settlementKinds.map((value) => ({ value, label: t(`kinds.${value}`) }))}
+            onChange={(event) =>
+              replace(
+                newSettlementHref({
+                  ...(customer === undefined ? {} : { customer: customer.id }),
+                  ...(fromProject === undefined ? {} : { project: fromProject }),
+                  partial: event.target.value === "partial",
+                }),
+              )
+            }
+          />
         </div>
 
-        {customer === undefined || choice === undefined ? null : !choice.hasShipments ? (
-          <p className="text-ink-muted text-[15px] font-semibold">{t("form.noShipments")}</p>
-        ) : choice.project === undefined ? null : (
+        {customer === undefined || shipments === undefined ? null : shipments.length === 0 ? (
+          <p className="text-ink-muted text-[15px] font-semibold">
+            {t(kind === "partial" ? "form.noPartialShipments" : "form.noShipments")}
+          </p>
+        ) : (
           <SettlementForm
-            key={`${customer.id}-${choice.project}`}
-            defaultValues={emptyValues(choice.shipments.map((shipment) => shipment.id))}
-            shipments={choice.shipments}
+            key={`${customer.id}-${kind}`}
+            kind={kind}
+            defaultValues={emptyValues(shipments)}
+            shipments={shipments}
             savedMessage={toasts("settlementAdded")}
             submitLabel={t("form.submit")}
             sticky={false}

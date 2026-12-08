@@ -11,6 +11,7 @@ type ShipmentFilter = {
   statuses?: readonly ShipmentStatusKey[];
   hasRemainingBags?: boolean;
   settleable?: boolean;
+  partiallySettleable?: boolean;
   fullyPaid?: boolean;
   ordering?: "arrival_date" | "-arrival_date";
 };
@@ -33,6 +34,9 @@ export async function getShipments(
               ? {}
               : { has_remaining_bags: filter.hasRemainingBags }),
             ...(filter.settleable === undefined ? {} : { settleable: filter.settleable }),
+            ...(filter.partiallySettleable === undefined
+              ? {}
+              : { partially_settleable: filter.partiallySettleable }),
             ...(filter.fullyPaid === undefined ? {} : { is_fully_paid: filter.fullyPaid }),
           },
         },

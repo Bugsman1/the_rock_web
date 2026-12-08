@@ -21,16 +21,18 @@ import {
   SETTINGS_LANGUAGE_HREF,
   SETTINGS_PROFILE_HREF,
   SETTINGS_PROJECTS_HREF,
+  SETTINGS_REPORTS_HREF,
 } from "@/lib/routes";
 import { matchesSearch } from "@/lib/search";
 import { roleLabel } from "@/lib/users";
 
-type SettingsSectionKey = "profile" | "language" | "projects";
+type SettingsSectionKey = "profile" | "language" | "projects" | "reports";
 
 const settingsSections: readonly { key: SettingsSectionKey; href: string; icon: IconName }[] = [
   { key: "profile", href: SETTINGS_PROFILE_HREF, icon: "user" },
   { key: "language", href: SETTINGS_LANGUAGE_HREF, icon: "world" },
   { key: "projects", href: SETTINGS_PROJECTS_HREF, icon: "mill" },
+  { key: "reports", href: SETTINGS_REPORTS_HREF, icon: "clock" },
 ];
 
 export function settingsSectionsFor(access: Access) {

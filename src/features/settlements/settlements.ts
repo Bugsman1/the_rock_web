@@ -5,7 +5,6 @@ import type { IsoTimestamp } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { rowOfProject } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
-import type { ShipmentRecord } from "@/lib/shipments";
 
 const DEBT_DESCRIPTION_MAX_LENGTH = 200;
 
@@ -22,15 +21,26 @@ export type SettlementTotals = {
   grandTotal: number;
 };
 
+export const settlementKinds = ["final", "partial"] as const;
+
+export type SettlementKind = (typeof settlementKinds)[number];
+
+export function isSettlementKind(value: string): value is SettlementKind {
+  return settlementKinds.some((kind) => kind === value);
+}
+
 export type Settlement = {
   id: string;
+  kind: SettlementKind;
+  includesPassengers: boolean;
+  includesDebts: boolean;
   number: string;
   customerName: string;
   customerPhone: string;
   project: ProjectId;
   projectName: string;
-  shipmentIds: readonly string[];
-  shipmentNumbers: readonly string[];
+  shipmentId: string;
+  shipmentNumber: string;
   grindingCostPerBag: number;
   refiningCostPerGram: number;
   debt: number;
@@ -45,13 +55,16 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
 
   return {
     id: String(settlement.id),
+    kind: settlement.kind ?? "final",
+    includesPassengers: settlement.includes_passengers ?? true,
+    includesDebts: settlement.includes_debts ?? true,
     number: settlement.number,
     customerName: settlement.customer_name,
     customerPhone: formatPhone(settlement.customer_phone),
     project: String(settlement.project),
     projectName: settlement.project_name,
-    shipmentIds: (settlement.shipments ?? []).map(String),
-    shipmentNumbers: settlement.shipment_numbers,
+    shipmentId: String(settlement.shipment),
+    shipmentNumber: settlement.shipment_number,
     grindingCostPerBag: fromDecimal(settlement.grinding_cost_per_bag ?? "0"),
     refiningCostPerGram: fromDecimal(settlement.refining_cost_per_gram ?? "0"),
     debt: fromDecimal(settlement.debt ?? "0"),
@@ -97,10 +110,6 @@ export function settlementsOf(
   return rowOfProject(rows, project) ?? { waiting: 0, settled: 0 };
 }
 
-export function projectsOfShipments(shipments: readonly ShipmentRecord[]): readonly ProjectId[] {
-  return [...new Set(shipments.map((shipment) => shipment.project))];
-}
-
 type SettlementMessages = {
   amountInvalid: string;
   descriptionTooLong: string;
@@ -119,16 +128,18 @@ export function createSettlementAmountsSchema(messages: SettlementMessages) {
       .string()
       .trim()
       .max(DEBT_DESCRIPTION_MAX_LENGTH, messages.descriptionTooLong),
+    includesPassengers: z.boolean(),
+    includesDebts: z.boolean(),
   });
 }
 
 export type SettlementAmountsValues = z.infer<ReturnType<typeof createSettlementAmountsSchema>>;
 
 export function createNewSettlementSchema(
-  messages: SettlementMessages & { shipmentsRequired: string },
+  messages: SettlementMessages & { shipmentRequired: string },
 ) {
   return createSettlementAmountsSchema(messages).extend({
-    shipmentIds: z.array(z.string()).min(1, messages.shipmentsRequired),
+    shipmentId: z.string().min(1, messages.shipmentRequired),
   });
 }
 
@@ -140,13 +151,20 @@ export function settlementAmountsToApi(values: SettlementAmountsValues) {
     refining_cost_per_gram: toMoneyDecimal(amountOrZero(values.refiningCostPerGram)),
     debt: toMoneyDecimal(amountOrZero(values.debt)),
     debt_description: values.debtDescription.trim(),
+    includes_passengers: values.includesPassengers,
+    includes_debts: values.includesDebts,
   };
 }
 
-export function newSettlementToApi(customerId: string, values: NewSettlementValues) {
+export function newSettlementToApi(
+  customerId: string,
+  kind: SettlementKind,
+  values: NewSettlementValues,
+) {
   return {
     customer: Number(customerId),
-    shipments: values.shipmentIds.map(Number),
+    kind,
+    shipment: Number(values.shipmentId),
     ...settlementAmountsToApi(values),
   };
 }
@@ -157,12 +175,15 @@ export function settlementAmountsFromSettlement(settlement: Settlement): Settlem
     refiningCostPerGram: settlement.refiningCostPerGram,
     debt: settlement.debt,
     debtDescription: settlement.debtDescription,
+    includesPassengers: settlement.includesPassengers,
+    includesDebts: settlement.includesDebts,
   };
 }
 
 const fieldOfApi: Readonly<Record<string, keyof NewSettlementValues>> = {
-  customer: "shipmentIds",
-  shipments: "shipmentIds",
+  customer: "shipmentId",
+  kind: "shipmentId",
+  shipment: "shipmentId",
   grinding_cost_per_bag: "grindingCostPerBag",
   refining_cost_per_gram: "refiningCostPerGram",
   debt: "debt",

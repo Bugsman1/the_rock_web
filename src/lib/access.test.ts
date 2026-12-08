@@ -73,6 +73,25 @@ describe("accessFromApi", () => {
     expect(me(true).rights.audit.view).toBe(false);
   });
 
+  it("never gives the daily reports to a role limited to its projects", () => {
+    const me = (projectScoped: boolean) =>
+      accessFromApi({
+        id: 4,
+        full_name: "Aicha",
+        phone: "",
+        is_superuser: false,
+        role: {
+          id: 2,
+          name: "Reports",
+          is_project_scoped: projectScoped,
+          permissions: [{ module: "report_schedules", can_view: true }],
+        },
+      });
+
+    expect(canOpen(me(false), "/settings/reports")).toBe(true);
+    expect(canOpen(me(true), "/settings/reports")).toBe(false);
+  });
+
   it("never gives accounting to a role limited to its projects, but keeps its cash", () => {
     const me = (projectScoped: boolean) =>
       accessFromApi({
@@ -129,6 +148,15 @@ describe("canOpen", () => {
     expect(canOpen(access(["customers"]), "/customers")).toBe(true);
     expect(canOpen(access(["customers"]), "/customers/7")).toBe(false);
     expect(canOpen(access(["customers", "debts"]), "/customers/7")).toBe(true);
+  });
+
+  it("opens the dashboard only to a role given the dashboard module", () => {
+    expect(canOpen(access(["dashboard"]), "/dashboard")).toBe(true);
+    expect(canOpen(access(["shipments", "cash"]), "/dashboard")).toBe(false);
+  });
+
+  it("opens a project's customer list to a role that can view customers", () => {
+    expect(canOpen(access(["customers"]), "/customers/projects/3")).toBe(true);
   });
 
   it("opens a section to a role that can view its module", () => {
@@ -196,8 +224,9 @@ describe("canOpen", () => {
     expect(canOpen(access(["shipments"]), "/cash")).toBe(false);
   });
 
-  it("offers only the view right for the audit log, every right for accounting", () => {
+  it("offers only the view right for the audit log and the dashboard, every right for accounting", () => {
     expect(rightsOfModule("audit")).toEqual(["view"]);
+    expect(rightsOfModule("dashboard")).toEqual(["view"]);
     expect(rightsOfModule("accounting")).toEqual(["view", "add", "edit", "delete"]);
     expect(rightsOfModule("cash")).toEqual(["view", "add", "edit", "delete"]);
     expect(rightsOfModule("suppliers")).toEqual(["view", "add", "edit", "delete"]);

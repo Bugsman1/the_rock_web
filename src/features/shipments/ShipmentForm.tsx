@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { Drawer, DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
@@ -133,7 +133,8 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
     defaultValues,
   });
   const { handleSubmit, formState, setError, reset } = form;
-  const choices = useCustomerChoices(true);
+  const mill = useWatch({ control: form.control, name: "mill" });
+  const choices = useCustomerChoices(true, mill);
   const newCustomer = useNewCustomer(form, choices.customers);
 
   async function onSubmit(values: NewShipmentValues) {
@@ -230,7 +231,7 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
         </Drawer>
       ) : null}
 
-      <NewCustomerDrawer newCustomer={newCustomer} />
+      <NewCustomerDrawer newCustomer={newCustomer} project={mill} />
     </>
   );
 }

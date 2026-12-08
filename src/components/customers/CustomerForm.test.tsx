@@ -32,6 +32,7 @@ const validation = messages.common.validation;
 
 const ahmed: Customer = {
   id: "1",
+  project: "3",
   name: "Ahmed",
   phone: "+222 22 41 18 30",
   addedAt: "2026-09-01T08:00:00Z",
@@ -48,6 +49,7 @@ function renderForm(customer?: Customer, initialName?: string, loader?: () => nu
           element: (
             <IntlProvider locale="fr" messages={messages} timeZone="Africa/Nouakchott">
               <CustomerForm
+                project="3"
                 customer={customer}
                 initialName={initialName}
                 onSaved={onSaved}
@@ -104,7 +106,7 @@ describe("CustomerForm when editing", () => {
 
     await waitFor(() => {
       expect(updateCustomerMock).toHaveBeenCalledWith(
-        "1",
+        ahmed,
         { name: "Ahmed Salem", phone: "+222 22 41 18 99" },
         messages.customers.form.errors.phoneTaken,
       );
@@ -131,6 +133,7 @@ describe("CustomerForm when adding", () => {
 
     await waitFor(() => {
       expect(createCustomerMock).toHaveBeenCalledWith(
+        "3",
         { name: "Sidi", phone: "46109325" },
         messages.customers.form.errors.phoneTaken,
       );

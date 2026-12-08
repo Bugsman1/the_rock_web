@@ -10,6 +10,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { TextField } from "@/components/ui/TextField";
 import { findCustomer } from "@/lib/customers";
 import type { Customer, CustomerValues } from "@/lib/customers";
+import type { ProjectId } from "@/lib/projects";
 import type { NewShipmentValues } from "./shipments";
 
 type ShipmentForm = UseFormReturn<NewShipmentValues>;
@@ -124,7 +125,12 @@ export function ShipmentClientFields({ form, choices, newCustomer }: ShipmentCli
   );
 }
 
-export function NewCustomerDrawer({ newCustomer }: { newCustomer: NewCustomer }) {
+type NewCustomerDrawerProps = {
+  newCustomer: NewCustomer;
+  project: ProjectId;
+};
+
+export function NewCustomerDrawer({ newCustomer, project }: NewCustomerDrawerProps) {
   const common = useTranslations("common");
   const clientLabels = useTranslations("customers");
 
@@ -136,6 +142,7 @@ export function NewCustomerDrawer({ newCustomer }: { newCustomer: NewCustomer })
       onClose={newCustomer.close}
     >
       <CustomerForm
+        project={project}
         initialName={newCustomer.typedName}
         onSaved={newCustomer.apply}
         onCancel={newCustomer.close}

@@ -13,7 +13,12 @@ import {
   settlementFromApi,
   settlementSummaryFromApi,
 } from "./settlements";
-import type { NewSettlementValues, Settlement, SettlementAmountsValues } from "./settlements";
+import type {
+  NewSettlementValues,
+  Settlement,
+  SettlementAmountsValues,
+  SettlementKind,
+} from "./settlements";
 
 type SaveSettlementResult = SaveResult<keyof NewSettlementValues>;
 
@@ -57,10 +62,11 @@ export async function getSettlement(id: string): Promise<Settlement | undefined>
 
 export async function createSettlement(
   customerId: string,
+  kind: SettlementKind,
   values: NewSettlementValues,
 ): Promise<{ ok: true; id: string } | Failure> {
   const { data, response, error } = await apiClient.POST("/api/v1/settlements/", {
-    body: newSettlementToApi(customerId, values),
+    body: newSettlementToApi(customerId, kind, values),
   });
 
   if (data !== undefined) {

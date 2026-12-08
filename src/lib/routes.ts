@@ -2,6 +2,14 @@ export const LOGIN_HREF = "/login";
 
 export const DASHBOARD_HREF = "/dashboard";
 
+export function dashboardHref(choice: { project: string; date?: string }): string {
+  const search = new URLSearchParams({ project: choice.project });
+
+  if (choice.date !== undefined) search.set("date", choice.date);
+
+  return `${DASHBOARD_HREF}?${search}`;
+}
+
 export const SHIPMENTS_HREF = "/shipments";
 
 export function newShipmentHref(project?: string): string {
@@ -32,6 +40,8 @@ export const SETTINGS_PROJECTS_HREF = `${SETTINGS_HREF}/projects`;
 
 export const NEW_PROJECT_HREF = `${SETTINGS_PROJECTS_HREF}/new`;
 
+export const SETTINGS_REPORTS_HREF = `${SETTINGS_HREF}/reports`;
+
 export function isWithinHref(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -41,23 +51,29 @@ type ListPageParams = {
   page?: number;
   create?: boolean;
   edit?: string;
+  remove?: string;
 };
 
-function listPageHref(base: string, { query, page, create, edit }: ListPageParams): string {
+function listPageHref(base: string, { query, page, create, edit, remove }: ListPageParams): string {
   const search = new URLSearchParams();
 
   if (query !== undefined && query.trim() !== "") search.set("q", query.trim());
   if (page !== undefined && page > 1) search.set("page", String(page));
   if (create === true) search.set("new", "1");
   if (edit !== undefined) search.set("edit", edit);
+  if (remove !== undefined) search.set("delete", remove);
 
   const queryString = search.toString();
 
   return queryString === "" ? base : `${base}?${queryString}`;
 }
 
-export function customersHref(params: ListPageParams = {}): string {
-  return listPageHref(CUSTOMERS_HREF, params);
+export function settingsReportsHref(params: ListPageParams = {}): string {
+  return listPageHref(SETTINGS_REPORTS_HREF, params);
+}
+
+export function customersProjectHref(project: string, params: ListPageParams = {}): string {
+  return listPageHref(`${CUSTOMERS_HREF}/projects/${project}`, params);
 }
 
 export function customerHref(
@@ -320,11 +336,14 @@ export function settlementHref(settlement: string, drawer?: "edit" | "delete"): 
   return drawer === undefined ? href : `${href}?${drawer}=1`;
 }
 
-export function newSettlementHref(choice: { customer?: string; project?: string } = {}): string {
+export function newSettlementHref(
+  choice: { customer?: string; project?: string; partial?: boolean } = {},
+): string {
   const search = new URLSearchParams();
 
   if (choice.customer !== undefined) search.set("customer", choice.customer);
   if (choice.project !== undefined) search.set("project", choice.project);
+  if (choice.partial === true) search.set("kind", "partial");
 
   const queryString = search.toString();
 

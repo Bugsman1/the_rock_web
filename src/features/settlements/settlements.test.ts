@@ -2,26 +2,27 @@ import { describe, expect, it } from "vitest";
 import {
   createNewSettlementSchema,
   newSettlementToApi,
-  projectsOfShipments,
   settlementErrorsFromApi,
   settlementFromApi,
   settlementsOf,
   settlementSummaryFromApi,
 } from "./settlements";
-import { apiSettlement, shipmentRecord } from "./settlementsTesting";
+import { apiSettlement } from "./settlementsTesting";
 
 const messages = {
   amountInvalid: "amount",
   descriptionTooLong: "too long",
-  shipmentsRequired: "shipments",
+  shipmentRequired: "shipment",
 };
 
 const values = {
-  shipmentIds: ["1", "2"],
+  shipmentId: "1",
   grindingCostPerBag: 250,
   refiningCostPerGram: Number.NaN,
   debt: 2000.555,
   debtDescription: "  Avance  ",
+  includesPassengers: true,
+  includesDebts: false,
 };
 
 describe("settlementFromApi", () => {
@@ -32,7 +33,8 @@ describe("settlementFromApi", () => {
       id: "4",
       number: "STL-2026-00004",
       project: "3",
-      shipmentIds: ["1", "2"],
+      shipmentId: "1",
+      shipmentNumber: "SHP-00001",
       grindingCostPerBag: 250,
       refiningCostPerGram: 1500,
       debt: 2000,
@@ -68,23 +70,13 @@ describe("settlement summary", () => {
   });
 });
 
-describe("projectsOfShipments", () => {
-  it("lists each project of the shipments once", () => {
-    const first = shipmentRecord({ id: "1" });
-    const second = shipmentRecord({ id: "2" });
-    const elsewhere = shipmentRecord({ id: "3", project: "5" });
-
-    expect(projectsOfShipments([first, second, elsewhere])).toEqual(["3", "5"]);
-  });
-});
-
 describe("createNewSettlementSchema", () => {
   const schema = createNewSettlementSchema(messages);
 
-  it("accepts empty amounts and needs at least one shipment", () => {
+  it("accepts empty amounts and needs a shipment", () => {
     expect(schema.safeParse(values).success).toBe(true);
-    expect(schema.safeParse({ ...values, shipmentIds: [] }).error?.issues[0]?.message).toBe(
-      "shipments",
+    expect(schema.safeParse({ ...values, shipmentId: "" }).error?.issues[0]?.message).toBe(
+      "shipment",
     );
   });
 
@@ -97,14 +89,17 @@ describe("createNewSettlementSchema", () => {
 });
 
 describe("newSettlementToApi", () => {
-  it("sends the customer, the shipments and every amount, empty ones as 0", () => {
-    expect(newSettlementToApi("7", values)).toEqual({
+  it("sends the customer, its kind, the shipment and every amount, empty ones as 0", () => {
+    expect(newSettlementToApi("7", "partial", values)).toEqual({
       customer: 7,
-      shipments: [1, 2],
+      kind: "partial",
+      shipment: 1,
       grinding_cost_per_bag: "250",
       refining_cost_per_gram: "0",
       debt: "2000.56",
       debt_description: "Avance",
+      includes_passengers: true,
+      includes_debts: false,
     });
   });
 });
@@ -113,13 +108,13 @@ describe("settlementErrorsFromApi", () => {
   it("puts the backend's refusals on the matching field", () => {
     expect(
       settlementErrorsFromApi({
-        shipments: "Déjà réglée : SHP-00001.",
+        shipment: "Déjà réglée : SHP-00001.",
         refining_cost_per_gram: "Négatif.",
         debt_description: "Trop long.",
         project: "ignoré",
       }),
     ).toEqual({
-      shipmentIds: "Déjà réglée : SHP-00001.",
+      shipmentId: "Déjà réglée : SHP-00001.",
       refiningCostPerGram: "Négatif.",
       debtDescription: "Trop long.",
     });

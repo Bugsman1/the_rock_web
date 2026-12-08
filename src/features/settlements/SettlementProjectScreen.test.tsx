@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format";
 import messages from "@/messages/fr.json";
 import {
   API,
+  apiSettlement,
   apiShipment,
   cellsOf,
   openAt,
@@ -27,12 +28,12 @@ function panel(title: string) {
   return within(section);
 }
 
-function answerShipments() {
+function answerShipments(shipments: readonly object[] = [apiShipment(3, "completed")]) {
   const asked: URLSearchParams[] = [];
   server.use(
     http.get(`${API}/shipments/`, ({ request }) => {
       asked.push(new URL(request.url).searchParams);
-      return page([apiShipment(3, "completed")]);
+      return page(shipments);
     }),
   );
 
@@ -73,6 +74,20 @@ describe("SettlementProjectScreen", () => {
       "href",
       "/fr/settlements/new?customer=7&project=3",
     );
+  });
+
+  it("marks the shipments and the settlements that are partial", async () => {
+    answerShipments([{ ...apiShipment(3, "completed"), settlement_kind: "partial" }]);
+    server.use(
+      http.get(`${API}/settlements/`, () => page([{ ...apiSettlement, kind: "partial" }])),
+    );
+    openAt("/fr/settlements/projects/3");
+
+    expect(await screen.findByText(text.project.waitingTitle)).toBeVisible();
+    const [, waitingRow] = panel(text.project.waitingTitle).getAllByRole("row");
+    expect(cellsOf(waitingRow)[0]).toBe(`SHP-00003${text.partiallySettled}`);
+    const [, settlementRow] = panel(text.listTitle).getAllByRole("row");
+    expect(cellsOf(settlementRow)[0]).toBe(`STL-2026-00004${text.kinds.partial}`);
   });
 
   it("lists the project's settlements and searches them by number on the server", async () => {

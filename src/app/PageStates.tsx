@@ -20,12 +20,12 @@ import { DASHBOARD_HREF, LOGIN_HREF } from "@/lib/routes";
 const pageShapes: readonly (readonly [RegExp, SkeletonShape])[] = [
   [/^\/(shipments|settlements)\/new$/, "form"],
   [/^\/settings\/projects\/(new|\d+\/edit|\d+\/machines\/(new|\d+))$/, "form"],
-  [/^\/(customers|users|users\/roles|audit-log)$/, "table"],
+  [/^\/(users|users\/roles|audit-log|settings\/reports)$/, "table"],
   [/^\/customers\/\d+$/, "table"],
   [/^\/settlements\/projects\/\d+$/, "table"],
   [/^\/refining\/projects\/\d+$/, "table"],
   [/^\/inventory\/(projects|resources)\/\d+$/, "table"],
-  [/^\/(employees|cash|accounting|suppliers)\/projects\/\d+$/, "table"],
+  [/^\/(employees|cash|accounting|suppliers|customers)\/projects\/\d+$/, "table"],
   [/^\/(employees|suppliers)\/\d+$/, "detail"],
   [/^\/(shipments|milling)\/projects\/\d+(\/history)?$/, "table"],
   [/^\/settings\/(profile|projects\/\d+)$/, "detail"],
@@ -34,7 +34,7 @@ const pageShapes: readonly (readonly [RegExp, SkeletonShape])[] = [
 ];
 
 const singleProjectSections =
-  /^\/(shipments|settlements|milling|refining|employees|cash|suppliers)$/;
+  /^\/(shipments|settlements|milling|refining|employees|cash|suppliers|customers)$/;
 
 export function skeletonShapeFor(pathname: string, projectScoped = false): SkeletonShape {
   const [, , ...rest] = pathname.split("/");

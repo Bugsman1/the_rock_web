@@ -60,18 +60,11 @@ beforeEach(() => {
   posted = [];
   historyAsked = null;
   server.use(
-    http.get(`${API}/projects/`, () =>
-      HttpResponse.json({
-        count: 2,
-        results: [
-          { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" },
-          { id: 4, name: "Sfariyat 1", site: "sfariyat", status: "active", capital: "0.00" },
-        ],
-      }),
-    ),
     http.get(`${API}/customers/7/`, () =>
       HttpResponse.json({
         id: 7,
+        project: 3,
+        project_name: "Zouérat 1",
         full_name: "Ahmed",
         phone: "+22222411830",
         is_active: true,
@@ -247,7 +240,7 @@ describe("CustomerScreen", () => {
 
     await user.click(await screen.findByRole("link", { name: actionLabel("add", "Zouérat 1") }));
     const dialog = within(await screen.findByRole("dialog", { name: text.form.addTitle }));
-    expect(dialog.getByLabelText(messages.common.project)).toHaveValue("3");
+    expect(dialog.queryByLabelText(messages.common.project)).toBeNull();
     await user.type(dialog.getByLabelText(text.form.amount, { exact: false }), "5000");
     await user.type(dialog.getByLabelText(text.form.description, { exact: false }), "Gasoil");
     await user.click(dialog.getByRole("button", { name: text.form.create }));
@@ -332,7 +325,7 @@ describe("CustomerScreen", () => {
     expect(screen.queryByRole("dialog", { name: text.form.decreaseTitle })).not.toBeInTheDocument();
   });
 
-  it("adds a debt to a project, its amount first, then its note", async () => {
+  it("adds a debt in the customer's project, its amount first, then its note", async () => {
     const user = userEvent.setup();
     openAt("/fr/customers/7?new=1");
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
@@ -344,18 +337,27 @@ describe("CustomerScreen", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     await user.click(dialog.getByRole("button", { name: text.form.create }));
-    expect(await dialog.findAllByText(messages.common.validation.required)).toHaveLength(2);
+    expect(await dialog.findAllByText(messages.common.validation.required)).toHaveLength(1);
 
     await user.type(dialog.getByLabelText(text.form.description, { exact: false }), "Gasoil");
     await user.type(dialog.getByLabelText(text.form.amount, { exact: false }), "12000");
-    await user.selectOptions(dialog.getByLabelText(messages.common.project), "4");
+    expect(dialog.queryByLabelText(messages.common.project)).toBeNull();
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({
       path: "customer-debts",
-      body: { customer: 7, project: 4, description: "Gasoil", original_amount: "12000" },
+      body: { customer: 7, project: 3, description: "Gasoil", original_amount: "12000" },
     });
+  });
+
+  it("goes back to the customers of the customer's project", async () => {
+    openAt("/fr/customers/7");
+
+    expect(await screen.findByRole("link", { name: /Retour/ })).toHaveAttribute(
+      "href",
+      "/fr/customers/projects/3",
+    );
   });
 
   it("lists what the client's shipments cost us apart from the debts", async () => {

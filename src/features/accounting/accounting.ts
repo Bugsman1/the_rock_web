@@ -30,6 +30,7 @@ export type AccountingSummary = {
   expense: number;
   netProfit: number;
   returns: number;
+  profits: number;
   losses: number;
   unapproved: number;
 };
@@ -55,7 +56,9 @@ export type ShipmentReturn = {
   totalCost: number;
   returnAmount: number | undefined;
   loss: number | undefined;
+  profit: number | undefined;
   cashStatus: CashStatus | undefined;
+  profitCashStatus: CashStatus | undefined;
   locked: boolean;
 };
 
@@ -118,6 +121,7 @@ export function summaryFromApi(summary: ApiSchema<"FinancialSummary">): Accounti
     netProfit: fromDecimal(summary.net_profit),
     returns: fromDecimal(summary.total_returns),
     losses: fromDecimal(summary.total_losses),
+    profits: fromDecimal(summary.total_profits),
     unapproved: summary.unapproved_transactions,
   };
 }
@@ -161,7 +165,9 @@ export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): Shi
     totalCost: fromDecimal(row.total_cost),
     returnAmount: optionalAmount(row.return_amount),
     loss: optionalAmount(row.loss),
+    profit: optionalAmount(row.profit),
     cashStatus: row.cash_status ?? undefined,
+    profitCashStatus: row.profit_cash_status ?? undefined,
     locked: row.is_locked,
   }));
 }
@@ -187,12 +193,9 @@ export function drawerParams(period: Period, drawer: AccountingDrawer): URLSearc
   return params;
 }
 
-export function createReturnSchema(messages: { returnInvalid: string }, totalCost: number) {
+export function createReturnSchema(messages: { returnInvalid: string }) {
   return z.object({
-    returnAmount: z
-      .number({ error: messages.returnInvalid })
-      .min(0, messages.returnInvalid)
-      .max(totalCost, messages.returnInvalid),
+    returnAmount: z.number({ error: messages.returnInvalid }).min(0, messages.returnInvalid),
   });
 }
 

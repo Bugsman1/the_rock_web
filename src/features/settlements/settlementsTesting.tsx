@@ -32,8 +32,8 @@ export const apiSettlement = {
   customer_phone: "+222 22 41 18 30",
   project: 3,
   project_name: "Zouérat 1",
-  shipments: [1, 2],
-  shipment_numbers: ["SHP-00001", "SHP-00002"],
+  shipment: 1,
+  shipment_number: "SHP-00001",
   grinding_cost_per_bag: "250.00",
   refining_cost_per_gram: "1500.00",
   debt: "2000.00",
@@ -52,6 +52,7 @@ export const apiSettlement = {
     total_cost: "47625.00",
     total_return: "0.00",
     total_loss: "0.00",
+    total_profit: "0.00",
   },
   returns: [],
   created_by_name: "Sidi",
@@ -111,6 +112,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     amountLeft: 1000,
     fullyPaid: false,
     debt: 0,
+    partiallySettled: false,
     ...overrides,
   };
 }

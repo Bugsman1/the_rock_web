@@ -20,6 +20,8 @@ afterAll(() => server.close());
 function apiCustomer(id: number, phone: string) {
   return {
     id,
+    project: 3,
+    project_name: "Zouérat 1",
     full_name: "Fatima",
     phone,
     debt_remaining: "2500.00",
@@ -39,26 +41,30 @@ function existing(phones: { id: number; phone: string }[]) {
 }
 
 describe("getCustomersWithPhone", () => {
-  it("finds a customer whether the phone was saved with spaces or without", async () => {
+  it("finds a project's customer whether the phone was saved with spaces or without", async () => {
     const searched: (string | null)[] = [];
+    const projects: (string | null)[] = [];
     server.use(
       http.get(CUSTOMERS_URL, ({ request }) => {
-        const search = new URL(request.url).searchParams.get("search");
+        const params = new URL(request.url).searchParams;
+        const search = params.get("search");
         searched.push(search);
+        projects.push(params.get("project"));
         const found = search === "+222 46 10 93 25" ? [apiCustomer(3, "+222 46 10 93 25")] : [];
         return HttpResponse.json({ count: found.length, results: found });
       }),
     );
 
-    const customers = await getCustomersWithPhone("46109325");
+    const customers = await getCustomersWithPhone("46109325", "3");
 
     expect(searched.sort()).toEqual(["+222 46 10 93 25", "+22246109325"]);
+    expect(projects).toEqual(["3", "3"]);
     expect(customers.map((customer) => customer.id)).toEqual(["3"]);
   });
 });
 
 describe("getCustomerPage", () => {
-  it("asks for one page, newest first, and maps the customers", async () => {
+  it("asks for one page of a project's customers, newest first, and maps them", async () => {
     let requested: URL | undefined;
     server.use(
       http.get(CUSTOMERS_URL, ({ request }) => {
@@ -67,15 +73,17 @@ describe("getCustomerPage", () => {
       }),
     );
 
-    const page = await getCustomerPage(" fati ", 2);
+    const page = await getCustomerPage(" fati ", 2, 25, "3");
 
     expect(requested?.searchParams.get("search")).toBe("fati");
+    expect(requested?.searchParams.get("project")).toBe("3");
     expect(requested?.searchParams.get("page")).toBe("2");
     expect(requested?.searchParams.get("ordering")).toBe("-created_at");
     expect(page).toEqual({
       items: [
         {
           id: "7",
+          project: "3",
           name: "Fatima",
           phone: "+222 36 52 07 14",
           addedAt: "2026-10-02T08:00:00Z",
@@ -113,7 +121,7 @@ describe("getCustomer", () => {
 });
 
 describe("createCustomer", () => {
-  it("sends the customer with the phone without spaces", async () => {
+  it("sends the customer of the project with the phone without spaces", async () => {
     let body: unknown;
     server.use(
       existing([]),
@@ -123,16 +131,16 @@ describe("createCustomer", () => {
       }),
     );
 
-    expect(await createCustomer({ name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
+    expect(await createCustomer("3", { name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
       ok: true,
     });
-    expect(body).toEqual({ full_name: "Sidi", phone: "+22246109325" });
+    expect(body).toEqual({ full_name: "Sidi", phone: "+22246109325", project: 3 });
   });
 
-  it("refuses a phone that another customer already has, without saving", async () => {
+  it("refuses a phone that another customer of the project already has, without saving", async () => {
     server.use(existing([{ id: 3, phone: "+222 46 10 93 25" }]));
 
-    expect(await createCustomer({ name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
+    expect(await createCustomer("3", { name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
       ok: false,
       fieldErrors: { phone: PHONE_TAKEN },
       failed: false,
@@ -147,7 +155,7 @@ describe("createCustomer", () => {
       ),
     );
 
-    expect(await createCustomer({ name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
+    expect(await createCustomer("3", { name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
       ok: false,
       fieldErrors: { name: "Trop long." },
       failed: false,
@@ -160,7 +168,7 @@ describe("createCustomer", () => {
       http.post(CUSTOMERS_URL, () => new HttpResponse(null, { status: 500 })),
     );
 
-    expect(await createCustomer({ name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
+    expect(await createCustomer("3", { name: "Sidi", phone: "46109325" }, PHONE_TAKEN)).toEqual({
       ok: false,
       fieldErrors: {},
       failed: true,
@@ -169,6 +177,15 @@ describe("createCustomer", () => {
 });
 
 describe("updateCustomer", () => {
+  const customer = (id: string) => ({
+    id,
+    project: "3",
+    name: "Sidi",
+    phone: "+222 46 10 93 25",
+    addedAt: "2026-10-02T08:00:00Z",
+    debt: 0,
+  });
+
   it("lets a customer keep their own phone", async () => {
     let body: unknown;
     server.use(
@@ -180,14 +197,18 @@ describe("updateCustomer", () => {
     );
 
     expect(
-      await updateCustomer("3", { name: "Sidi Salem", phone: "46109325" }, PHONE_TAKEN),
+      await updateCustomer(customer("3"), { name: "Sidi Salem", phone: "46109325" }, PHONE_TAKEN),
     ).toEqual({ ok: true });
     expect(body).toEqual({ full_name: "Sidi Salem", phone: "+22246109325" });
   });
 
   it("refuses an id that is not a number without calling the backend", async () => {
     expect(
-      await updateCustomer("../users/1", { name: "Sidi", phone: "46109325" }, PHONE_TAKEN),
+      await updateCustomer(
+        customer("../users/1"),
+        { name: "Sidi", phone: "46109325" },
+        PHONE_TAKEN,
+      ),
     ).toEqual({ ok: false, fieldErrors: {}, failed: true });
   });
 });

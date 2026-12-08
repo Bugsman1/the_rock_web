@@ -87,6 +87,7 @@ const filterCategories = [
   "other_services",
   "customer_debt_payment",
   "settlement_return",
+  "settlement_profit",
   "refiners_earnings",
   "transport_refund",
   "shipment_debt_return",

@@ -58,6 +58,7 @@ export const apiTransaction: ApiSchema<"CashTransaction"> = {
   debt_payment: null,
   shipment_payment: null,
   settlement_return: null,
+  settlement_debt: null,
   status: "pending",
   status_display: "En attente",
   is_approved: false,

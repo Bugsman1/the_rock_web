@@ -21,6 +21,7 @@ export const form = messages.shipments.form;
 
 export const mohamed: Customer = {
   id: "c-1",
+  project: "2",
   name: "محمد ولد أحمد",
   phone: "+222 22 41 18 30",
   addedAt: "2026-06-12T09:20:00Z",
@@ -31,6 +32,7 @@ export const customers: Customer[] = [
   mohamed,
   {
     id: "c-2",
+    project: "2",
     name: "فاطمة بنت سيدي",
     phone: "+222 36 52 07 14",
     addedAt: "2026-06-18T11:05:00Z",
@@ -38,6 +40,7 @@ export const customers: Customer[] = [
   },
   {
     id: "c-3",
+    project: "2",
     name: "سيدي ولد إبراهيم",
     phone: "+222 46 10 93 25",
     addedAt: "2026-07-03T08:40:00Z",
@@ -45,6 +48,7 @@ export const customers: Customer[] = [
   },
   {
     id: "c-4",
+    project: "2",
     name: "Zeinebou Ahmed",
     phone: "+222 33 70 55 61",
     addedAt: "2026-07-10T08:40:00Z",
@@ -52,6 +56,7 @@ export const customers: Customer[] = [
   },
   {
     id: "c-5",
+    project: "2",
     name: "Ahmed Salem",
     phone: "+222 33 70 55 62",
     addedAt: "2026-07-12T08:40:00Z",
@@ -162,7 +167,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     bagCount: 10,
     testBags: 0,
     remainingBags: 10,
-    project: "3",
+    project: "2",
     status: "pending",
     stage: "pending",
     source: "Chami",
@@ -173,6 +178,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     amountLeft: 1000,
     fullyPaid: false,
     debt: 0,
+    partiallySettled: false,
     ...overrides,
   };
 }

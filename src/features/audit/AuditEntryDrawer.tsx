@@ -4,18 +4,25 @@ import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatDateTime } from "@/lib/format";
-import type { AuditEntry, AuditField } from "./audit";
-import { ActionBadge, AuditValueText } from "./AuditParts";
+import type { AuditChange, AuditEntry } from "./audit";
+import { ActionBadge } from "./AuditParts";
 
 function FieldsTable({ entry }: { entry: AuditEntry }) {
   const t = useTranslations("auditLog.entry");
-  const valueColumn = (side: "before" | "after", header: string): DataColumn<AuditField> => ({
+  const valueColumn = (side: "before" | "after", header: string): DataColumn<AuditChange> => ({
     key: side,
     header,
     className: "text-ink font-semibold",
-    cell: (field) => <AuditValueText value={field[side]} />,
+    cell: (change) =>
+      change[side] === "" ? (
+        "—"
+      ) : (
+        <span dir="auto" className="break-words whitespace-pre-wrap">
+          {change[side]}
+        </span>
+      ),
   });
-  const values: Record<AuditEntry["action"], DataColumn<AuditField>[]> = {
+  const values: Record<AuditEntry["action"], DataColumn<AuditChange>[]> = {
     create: [valueColumn("after", t("value"))],
     delete: [valueColumn("before", t("value"))],
     update: [valueColumn("before", t("before")), valueColumn("after", t("after"))],
@@ -29,12 +36,12 @@ function FieldsTable({ entry }: { entry: AuditEntry }) {
             key: "field",
             header: t("field"),
             className: "text-ink-muted font-bold",
-            cell: (field) => <span dir="auto">{field.label}</span>,
+            cell: (change) => <span dir="auto">{change.label}</span>,
           },
           ...values[entry.action],
         ]}
-        rows={entry.fields}
-        rowKey={(field) => field.field}
+        rows={entry.changes}
+        rowKey={(change) => change.label}
         empty={t("noFields")}
       />
     </div>
@@ -50,10 +57,6 @@ export function AuditEntryDrawer({ entry, onClose }: AuditEntryDrawerProps) {
   const t = useTranslations("auditLog");
   const common = useTranslations("common");
   const locale = useLocale();
-  const phoneItems: { label: string; value: string; dir: "ltr" }[] =
-    entry === undefined || entry.userPhone === "" || entry.userPhone === entry.userName
-      ? []
-      : [{ label: t("fields.phone"), value: entry.userPhone, dir: "ltr" }];
 
   return (
     <Drawer
@@ -67,8 +70,8 @@ export function AuditEntryDrawer({ entry, onClose }: AuditEntryDrawerProps) {
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-3">
             <ActionBadge action={entry.action} />
-            <p className="text-ink text-sm font-bold">
-              <bdi dir="auto">{entry.modelName}</bdi> <bdi dir="ltr">#{entry.objectId}</bdi>
+            <p dir="auto" className="text-ink text-sm font-bold">
+              {entry.description}
             </p>
           </div>
 
@@ -76,7 +79,6 @@ export function AuditEntryDrawer({ entry, onClose }: AuditEntryDrawerProps) {
             items={[
               { label: t("fields.at"), value: formatDateTime(entry.at, locale) },
               { label: t("fields.user"), value: entry.userName === "" ? "—" : entry.userName },
-              ...phoneItems,
               {
                 label: t("fields.project"),
                 value: entry.projectName === "" ? "—" : entry.projectName,

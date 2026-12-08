@@ -2,14 +2,13 @@ import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
-import { onlyProjectId, ProjectSelect } from "@/components/projects/ProjectSelect";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import type { IconName } from "@/components/ui/Icon";
 import { ReadOnlyDateAndTime } from "@/components/ui/ReadOnlyField";
 import { useToast } from "@/components/ui/Toast";
 import { TextField } from "@/components/ui/TextField";
-import type { Project } from "@/lib/projects";
+import type { ProjectId } from "@/lib/projects";
 import type { SaveResult } from "@/lib/api/client";
 import { nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
 import { createNewDebtSchema } from "./debts";
@@ -131,13 +130,11 @@ export const amountInputProps = {
 export function NewDebtForm({
   customerId,
   project,
-  projects,
   onSaved,
   onCancel,
 }: FormDoneProps & {
   customerId: string;
-  project?: string;
-  projects: readonly Project[];
+  project: ProjectId;
 }) {
   const t = useTranslations("customers.debts.form");
   const common = useTranslations("common");
@@ -154,7 +151,7 @@ export function NewDebtForm({
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
-      project: project ?? onlyProjectId(projects),
+      project,
       description: "",
       amount: Number.NaN,
     },
@@ -174,12 +171,6 @@ export function NewDebtForm({
       className="flex flex-col gap-5"
     >
       <RecordedNow />
-      <ProjectSelect
-        id="debt-project"
-        projects={projects}
-        error={errors.project?.message}
-        {...register("project")}
-      />
       <TextField
         id="debt-amount"
         label={t("amount")}

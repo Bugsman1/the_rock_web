@@ -31,7 +31,6 @@ type NavItemKey =
   | "employees"
   | "inventory"
   | "suppliers"
-  | "reports"
   | "users"
   | "auditLog";
 
@@ -82,7 +81,6 @@ const navGroups: readonly NavGroup[] = [
   {
     key: "management",
     items: [
-      { key: "reports", href: "/reports", icon: "chart-bar" },
       { key: "users", href: USERS_HREF, icon: "shield-lock" },
       { key: "auditLog", href: AUDIT_LOG_HREF, icon: "history" },
     ],
@@ -94,7 +92,3 @@ export function navGroupsFor(access: Access): readonly NavGroup[] {
     .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(access, item.href)) }))
     .filter((group) => group.items.length > 0);
 }
-
-export const sectionHrefs: readonly string[] = navGroups.flatMap((group) =>
-  group.items.map((item) => item.href),
-);

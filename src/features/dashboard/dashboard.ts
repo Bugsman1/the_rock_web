@@ -1,4 +1,5 @@
 import type { ApiSchema } from "@/lib/api/client";
+import { isIsoDate } from "@/lib/datetime";
 import { fromDecimal } from "@/lib/format";
 import type { ProjectId } from "@/lib/projects";
 
@@ -46,6 +47,10 @@ export function projectChoices(today: ApiSchema<"Today">): readonly ProjectChoic
     id: String(project.project),
     name: project.project_name,
   }));
+}
+
+export function chosenDay(wanted: string | null, today: string): string | undefined {
+  return wanted !== null && isIsoDate(wanted) && wanted <= today ? wanted : undefined;
 }
 
 export function chosenProject(

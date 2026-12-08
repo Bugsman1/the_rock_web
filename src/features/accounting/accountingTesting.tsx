@@ -90,6 +90,7 @@ export const pendingExpense: ApiSchema<"CashTransaction"> = {
   debt_payment: null,
   shipment_payment: null,
   settlement_return: null,
+  settlement_debt: null,
   status: "pending",
   status_display: "En attente",
   is_approved: false,
@@ -108,7 +109,7 @@ export const pendingExpense: ApiSchema<"CashTransaction"> = {
   ...stamps,
 };
 
-const shipmentReturn = (
+export const shipmentReturn = (
   shipment: number,
   number: string,
   returned: string | null,
@@ -117,16 +118,17 @@ const shipmentReturn = (
   shipment,
   shipment_number: number,
   arrival_date: "2026-11-01T08:00:00Z",
-  bags: "10.000",
-  transport_cost: "10000.00",
-  grinding_cost: "12000.00",
-  refining_cost: "8000.00",
+  transport_cost: "25000.00",
+  debt_cost: "5000.00",
   total_cost: "30000.00",
   return_amount: returned,
-  loss: returned === null ? null : String(30000 - Number(returned)),
+  loss: returned === null ? null : String(Math.max(30000 - Number(returned), 0)),
+  profit: returned === null ? null : String(Math.max(Number(returned) - 30000, 0)),
   returned_at: returned === null ? null : "2026-11-12T09:00:00Z",
   cash_transaction: returned === null ? null : 40,
   cash_status: returned === null ? null : locked ? "approved" : "pending",
+  profit_cash_transaction: null,
+  profit_cash_status: null,
   is_locked: locked,
 });
 
@@ -182,6 +184,7 @@ export function serveAccounting(asked: Asked, sent: Sent[] = []) {
             net_profit: "70000.00",
             total_returns: "60000.00",
             total_losses: "5000.00",
+            total_profits: "0.00",
             receivables: "0.00",
             payables: "0.00",
             supplier_advances: "0.00",

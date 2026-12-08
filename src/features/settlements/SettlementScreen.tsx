@@ -130,9 +130,10 @@ function EditSettlementDrawer({ settlement, open }: { settlement: Settlement; op
       onClose={close}
     >
       <SettlementForm
+        kind={settlement.kind}
         defaultValues={{
           ...settlementAmountsFromSettlement(settlement),
-          shipmentIds: [...settlement.shipmentIds],
+          shipmentId: settlement.shipmentId,
         }}
         savedMessage={toasts("settlementUpdated")}
         submitLabel={t("form.saveChanges")}
@@ -180,7 +181,8 @@ export function SettlementScreen() {
             { label: t("fields.customer"), value: settlement.customerName },
             { label: t("fields.phone"), value: settlement.customerPhone, dir: "ltr" },
             { label: t("fields.project"), value: settlement.projectName },
-            { label: t("fields.shipments"), value: settlement.shipmentNumbers.join(", ") },
+            { label: t("fields.shipment"), value: settlement.shipmentNumber, dir: "ltr" },
+            { label: t("fields.kind"), value: t(`kinds.${settlement.kind}`) },
             {
               label: t("fields.createdBy"),
               value: settlement.createdByName === "" ? "—" : settlement.createdByName,

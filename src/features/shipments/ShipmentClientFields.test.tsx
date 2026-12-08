@@ -133,7 +133,7 @@ describe("ShipmentClientFields", () => {
     expect(within(drawer).getByLabelText(messages.customers.fields.name)).toHaveValue("");
   });
 
-  it("adds the new client and puts them on the shipment", async () => {
+  it("adds the new client to the shipment's project and puts them on the shipment", async () => {
     const user = userEvent.setup();
     renderForm();
 
@@ -148,7 +148,9 @@ describe("ShipmentClientFields", () => {
     await waitFor(() => {
       expect(screen.getByLabelText(form.customerName)).toHaveValue("سيدي");
     });
+    expect(customerPageMock).toHaveBeenCalledWith(expect.any(String), 1, 10, "2");
     expect(createCustomerMock).toHaveBeenCalledWith(
+      "2",
       { name: "سيدي", phone: "46109325" },
       messages.customers.form.errors.phoneTaken,
     );

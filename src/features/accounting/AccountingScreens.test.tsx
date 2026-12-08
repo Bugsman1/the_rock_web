@@ -96,7 +96,7 @@ describe("AccountingProjectScreen", () => {
       [90000, 20000, 70000]
         .map((amount) => formatMoney(amount, "fr"))
         .concat(
-          [60000, 5000].map((amount) => formatMoney(amount, "fr")),
+          [60000, 5000, 0].map((amount) => formatMoney(amount, "fr")),
           "2",
         ),
     );
