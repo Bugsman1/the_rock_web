@@ -42,6 +42,13 @@ import type { CashDrawer } from "./cashQuery";
 import { useBalanceStats } from "./CashScreen";
 import { TransactionTable } from "./CashTables";
 import { TransportToPay } from "./TransportToPay";
+import {
+  SkeletonActions,
+  SkeletonHeader,
+  SkeletonPanel,
+  SkeletonStats,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 function openedId(drawer: CashDrawer | undefined): string | undefined {
   return drawer === undefined ||
@@ -264,5 +271,18 @@ export function CashProjectScreen() {
         close={close}
       />
     </PageLayout>
+  );
+}
+
+export function CashProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonPanel className="p-4">
+        <SkeletonStats count={6} className="sm:grid-cols-3 lg:grid-cols-6" />
+      </SkeletonPanel>
+      <SkeletonActions count={3} />
+      <SkeletonTable columns={6} search />
+    </>
   );
 }

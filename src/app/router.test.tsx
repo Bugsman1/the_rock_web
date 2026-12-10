@@ -3,14 +3,25 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import type { RouteObject } from "react-router";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { CashProjectSkeleton } from "@/features/cash";
+import { DashboardSkeleton } from "@/features/dashboard";
+import { InventorySkeleton } from "@/features/inventory";
+import { MachineSkeleton } from "@/features/milling";
+import { SettingsHomeSkeleton } from "@/features/settings";
+import {
+  NewShipmentSkeleton,
+  ProjectStorageSkeleton,
+  ShipmentSkeleton,
+} from "@/features/shipments";
 import { modules } from "@/lib/access";
 import type { Module } from "@/lib/access";
 import { saveSession } from "@/lib/api/session";
 import messages from "@/messages/ar.json";
 
 import { routes } from "./router";
-import { skeletonShapeFor } from "./PageStates";
+import { pageSkeletonFor } from "./PageStates";
 
 function account(name: string) {
   return messages.shell.userMenu.replace("{name}", name);
@@ -284,45 +295,57 @@ describe("routes", () => {
     answerSearch();
     expect(await screen.findByText(messages.customers.noResults)).toBeInTheDocument();
   });
+
+  it("asks the backend in the new language as soon as the language changes", async () => {
+    signIn();
+    answerMe("Sidi Mohamed");
+    const languages: (string | null)[] = [];
+    server.use(
+      http.get(`${window.location.origin}/api/v1/customers/`, ({ request }) => {
+        languages.push(request.headers.get("Accept-Language"));
+        return HttpResponse.json({ count: 0, results: [] });
+      }),
+      oneProject,
+    );
+    const router = openAt("/ar/customers/projects/3");
+    expect(await screen.findByText(messages.customers.empty)).toBeInTheDocument();
+
+    await act(() => router.navigate("/fr/customers/projects/3"));
+
+    expect(languages).toEqual(["ar", "fr"]);
+  });
 });
 
-describe("skeletonShapeFor", () => {
-  it("draws forms, tables, details and cards like the page that is coming", () => {
-    expect(skeletonShapeFor("/ar/shipments/new")).toBe("form");
-    expect(skeletonShapeFor("/ar/shipments/52")).toBe("detail");
-    expect(skeletonShapeFor("/ar/settlements")).toBe("cards");
-    expect(skeletonShapeFor("/ar/settlements/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/ar/settlements/new")).toBe("form");
-    expect(skeletonShapeFor("/ar/settlements/4")).toBe("detail");
-    expect(skeletonShapeFor("/fr/settings/projects/3/machines/9")).toBe("form");
-    expect(skeletonShapeFor("/ar/settings/projects/new")).toBe("form");
-    expect(skeletonShapeFor("/ar/customers")).toBe("cards");
-    expect(skeletonShapeFor("/ar/customers/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/fr/settings/reports")).toBe("table");
-    expect(skeletonShapeFor("/ar/refining")).toBe("cards");
-    expect(skeletonShapeFor("/ar/refining/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/fr/inventory")).toBe("cards");
-    expect(skeletonShapeFor("/fr/inventory/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/fr/inventory/resources/2")).toBe("table");
-    expect(skeletonShapeFor("/ar/shipments/projects/3/history")).toBe("table");
-    expect(skeletonShapeFor("/ar/milling/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/ar/settings/profile")).toBe("detail");
-    expect(skeletonShapeFor("/ar/milling/projects/3/machines/7")).toBe("detail");
-    expect(skeletonShapeFor("/ar/shipments")).toBe("cards");
-    expect(skeletonShapeFor("/ar/settings")).toBe("cards");
-    expect(skeletonShapeFor("/ar/employees")).toBe("cards");
-    expect(skeletonShapeFor("/ar/employees/projects/3")).toBe("table");
-    expect(skeletonShapeFor("/fr/employees/301")).toBe("detail");
+function pagesOf(list: RouteObject[]): RouteObject[] {
+  return list.flatMap((route) =>
+    route.handle === undefined ? pagesOf(route.children ?? []) : [route],
+  );
+}
+
+const pages = pagesOf(routes);
+
+describe("pageSkeletonFor", () => {
+  it("draws the skeleton of the page that is coming, one for every page", () => {
+    expect(pages).toHaveLength(46);
+
+    for (const page of pages) {
+      const pathname = `/ar/${page.path?.replace(/:\w+/g, "3") ?? ""}`;
+      expect(pageSkeletonFor(pages, pathname), pathname).toBe(page.handle);
+    }
+
+    expect(pageSkeletonFor(pages, "/fr/dashboard")?.type).toBe(DashboardSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/shipments/new")?.type).toBe(NewShipmentSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/shipments/52")?.type).toBe(ShipmentSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/nowhere")).toBeUndefined();
   });
 
-  it("draws the project list for a role limited to one project, which opens its project directly", () => {
-    expect(skeletonShapeFor("/ar/shipments", true)).toBe("table");
-    expect(skeletonShapeFor("/ar/settlements", true)).toBe("table");
-    expect(skeletonShapeFor("/fr/milling", true)).toBe("table");
-    expect(skeletonShapeFor("/ar/refining", true)).toBe("table");
-    expect(skeletonShapeFor("/ar/employees", true)).toBe("table");
-    expect(skeletonShapeFor("/ar/inventory", true)).toBe("cards");
-    expect(skeletonShapeFor("/ar/settings", true)).toBe("cards");
-    expect(skeletonShapeFor("/ar/milling/projects/3/machines/7", true)).toBe("detail");
+  it("draws the project page for a role limited to one project, which opens its project directly", () => {
+    expect(pageSkeletonFor(pages, "/ar/shipments", true)?.type).toBe(ProjectStorageSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/cash", true)?.type).toBe(CashProjectSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/inventory", true)?.type).toBe(InventorySkeleton);
+    expect(pageSkeletonFor(pages, "/ar/settings", true)?.type).toBe(SettingsHomeSkeleton);
+    expect(pageSkeletonFor(pages, "/ar/milling/projects/3/machines/7", true)?.type).toBe(
+      MachineSkeleton,
+    );
   });
 });

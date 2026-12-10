@@ -28,6 +28,7 @@ import type { AuditChoice, AuditEntry } from "./audit";
 import { getAuditedModels, getAuditEntry, getAuditPage, getAuditUsers } from "./auditApi";
 import { AuditEntryDrawer } from "./AuditEntryDrawer";
 import { ActionBadge } from "./AuditParts";
+import { SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function auditLogLoader({ request }: LoaderFunctionArgs) {
   const query = auditQueryFromParams(new URL(request.url).searchParams);
@@ -212,5 +213,14 @@ export function AuditLogScreen() {
         <AuditEntryDrawer entry={entry} onClose={() => replace(hrefOf({}))} />
       </div>
     </FilterSlot>
+  );
+}
+
+export function AuditLogSkeleton() {
+  return (
+    <>
+      <SkeletonHeader stats={1} />
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

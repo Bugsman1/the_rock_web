@@ -90,6 +90,8 @@ export function apiEmployee(
     remaining_other_debt: "0.00",
     remaining_debt: "0.00",
     balance: "335860.2903225806451612903226",
+    opening_balance: null,
+    opening_balance_date: "2026-01-01",
     accumulated_salary: "335860.2903225806451612903226",
     debt: "0",
     created_by_name: "admin",

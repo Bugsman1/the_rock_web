@@ -45,8 +45,8 @@ the_rock_web/
 │  ├─ global.d.ts              ← types use-intl: Locale + Messages from ar.json
 │  ├─ app/
 │  │  ├─ app.css               ← Tailwind, design tokens (light, and dark under `[data-theme="dark"]`), custom utilities
-│  │  ├─ router.tsx            ← every route, session guard + user loader, signed-in layout
-│  │  ├─ PageStates.tsx        ← page skeleton (`skeletonShapeFor`), first load, `PageError`
+│  │  ├─ router.tsx            ← every route, session guard + user loader, signed-in layout; `/:locale` middleware sets <html lang> before any loader, so the backend answers in the new language right after a switch
+│  │  ├─ PageStates.tsx        ← page skeleton (`pageSkeletonFor`), first load, `PageError`
 │  │  └─ LocaleLayout.tsx      ← validates :locale, sets <html lang dir> + title, IntlProvider
 │  ├─ i18n/                    ← locales, messages map, language names, locale-aware navigation
 │  ├─ messages/                ← ar.json (source of truth), fr.json
@@ -141,7 +141,7 @@ checks again for later in-app navigation.
 **Access model:** roles are created in the app (Users → Roles and permissions), each with a free name,
 "limited to one project" (`is_project_scoped`, its users need a project) and view / add / edit /
 delete rights per module: shipments, grinding (Milling), refining, inventory, customers, accounts
-(Users), locations (Settings → projects), employees (Employees and payroll), suppliers (Suppliers), audit (Audit log, view only: the roles screen offers no add / edit / delete for it), cash (Caisse), daily_cash (Caisse quotidienne, the daily cash: view to open it, add to spend, edit / delete for a pending spend), dashboard (the Dashboard, view only: without it the Dashboard is hidden), report_schedules (Settings → Daily reports, backend `15cb0a2`: view to open it, add, edit (also "Send now"), delete) and accounting (Accounting: its edit right approves and rejects cash movements and enters the returns). A role limited to its projects never gets the audit log, accounting nor the daily reports, as in the backend, even when it is given the module. Any right on a module gives its view right; approve
+(Users), locations (Settings → projects), employees (Employees and payroll), suppliers (Suppliers), audit (Audit log, view only: the roles screen offers no add / edit / delete for it), cash (Caisse), daily_cash (Caisse quotidienne, the daily cash: view to open it, add to spend, edit / delete for a spend written by hand until it is rejected or cancelled), dashboard (the Dashboard, view only: without it the Dashboard is hidden), report_schedules (Settings → Daily reports, backend `15cb0a2`: view to open it, add, edit (also "Send now"), delete) and accounting (Accounting: its edit right approves and rejects cash movements and enters the returns). A role limited to its projects never gets the audit log, accounting nor the daily reports, as in the backend, even when it is given the module. Any right on a module gives its view right; approve
 follows edit. A section opens when the role can view its module; settings home, profile and
 language are open to everyone; sections still to build (dashboard, accounting…) need view on every
 module. Final settlements have their own module, `settlements` (view / add / edit / delete in the roles
@@ -211,9 +211,12 @@ positioned inside a page (such as hidden table headers) stay inside it and never
 window scroll.
 
 **Page skeleton:** while the data of another page is loading, the shell shows a skeleton shaped
-like that page (`skeletonShapeFor(pathname, projectScoped)`: `form`, `table`, `detail` or `cards`;
-for a role limited to one project, `is_project_scoped` from `/auth/me/`, Shipments, Settlements,
-Grinding, Refining and Customers draw the `table` of the project page they redirect to) and replaces it
+of that page: each route in `router.tsx` carries its own skeleton in `handle` (`<…Skeleton />`, kept
+next to its screen in the module and exported by its `index.ts`, built from the `Skeleton…` blocks of
+`LoadingDots.tsx` to match that page's title, buttons, cards, tabs and tables), found with
+`pageSkeletonFor(routes, pathname, projectScoped)` (`matchRoutes`); for a role limited to one project,
+`is_project_scoped` from `/auth/me/`, Shipments, Settlements, Grinding, Refining, Employees, Caisse,
+Suppliers and Customers draw the skeleton of the project page they redirect to) and replaces it
 in the same render as the backend's answer. It never shows when only the query changes (search,
 page, drawer). The first load of the app shows the same skeleton.
 
@@ -228,7 +231,7 @@ Ported from `the_rock`, merged to save files:
 | `TextField.tsx`        | `TextField`, `TimeField`, `TextArea`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `Cards.tsx`            | `CardGrid`, `LinkCard`, `StatGrid`, `DetailList` (an item can be `dir: "ltr"`, for phones), `DetailCard` (a `DetailList` in a card: a resource, a supplier), `FormSection`, `KpiTile`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `MultiSelect.tsx`      | `MultiSelect` (a field-like dropdown of checkboxes: "all" until a choice is ticked, then the ticked labels; closes from the field, Escape or a click outside)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `PageHeader.tsx`       | `BackLink`, `PageTitle`, `PageLayout` (back link + title + actions, full width; the page's filter button and filter card, see `FilterMenu.tsx`; with `privateStats` the title stands alone and the row under it holds `PrivateStats` at the start and the filter button and actions at the end), `PrivateStats` (the figures in one card that grows to fill the row up to the buttons, each label above its amount, with `AmountsEye`), `AmountsEye` / `useAmountsShown` (the eye button: amounts hidden as `HIDDEN_AMOUNT` "••••" by default; opening or closing it holds for the whole browser session (`sessionStorage`) and on every page that uses it)                                                                                                                                                                                                                                                                                                                                                                          |
+| `PageHeader.tsx`       | `BackLink`, `PageTitle`, `PageLayout` (back link + title + actions, full width; the page's filter button and filter card, see `FilterMenu.tsx`; with `privateStats` the title stands alone and the row under it holds `PrivateStats` on its own line and the filter button and actions on the line below), `PrivateStats` (the figures in one full-width card, each label above its amount, with `AmountsEye`), `AmountsEye` / `useAmountsShown` (the eye button: amounts hidden as `HIDDEN_AMOUNT` "••••" by default; opening or closing it holds for the whole browser session (`sessionStorage`) and on every page that uses it)                                                                                                                                                                                                                                                                                                                                                                          |
 | `FilterChips.tsx`      | `FilterChips` (a group of one-choice buttons, each with its count, `aria-pressed` on the chosen one; only a project's machine list in Grinding)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `FilterMenu.tsx`       | `FilterMenu` (the big "Filters" button, with the number of filters on; it opens and closes a compact filter card: client picker (`ClientFilter`: its choices, the chosen client's name, an optional server search; the latest 10 clients are listed as soon as the card opens), date range (only "from" / "to" shown, the date's name read out to screen readers), one dropdown per group (`MultiSelect`, or a `Select` starting on "all" for a `single` group), side by side and wrapping on narrow screens, "show results", "clear filters", "close"), `FilterSlot` / `FilterButtonTarget` / `FilterSlotTarget` (`PageLayout` holds them, and the pages with their own header (audit log, suppliers, a project's Grinding page, a machine) place the same three: wherever a page's `FilterMenu` is written, its button shows at the start of the page header's actions and its card right under the page header, above everything else; with no slot both show in place), `useFilters(fields)` (rows already loaded), `FilterData` |
 | `TablePanel.tsx`       | `ListPanel` (a `TablePanel` whose search and filters read from and write to the address: the server lists of Grinding and Refining), `TablePanel` (a titled card; its header holds an optional `action`, an optional `filter` (the "Filters" button, beside the search) and the list's search: a local filter, or a server search field via `{ field }`), `StatusBadge`, `PanelError`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -240,7 +243,7 @@ Ported from `the_rock`, merged to save files:
 | `ConnectionBanner.tsx` | Red bar with a wifi-off icon while the connection is lost (`role="alert"`), above the top bar and on the login page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `PdfPreview.tsx`       | `usePdfPreview(load)` (loads a PDF in the chosen language, keeps its blob URL), `PdfPreviewDialog` (print, download, close)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `FieldError.tsx`       | `FieldError`, `FormError`, `useSaveFailure` + `SaveFailureMessage` (save failed / backend message / unknown outcome)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `LoadingDots.tsx`      | `LoadingDots`, `PageSkeleton({ label, shape })`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `LoadingDots.tsx`      | `LoadingDots`, `DrawerFormSkeleton`, `PageSkeleton({ label, children })` and the skeleton blocks `SkeletonBar`, `SkeletonPanel`, `SkeletonActions`, `SkeletonHeader`, `SkeletonStats`, `SkeletonCards`, `SkeletonKpis`, `SkeletonTable`, `SkeletonTabs`, `SkeletonDetails`, `SkeletonForm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 `ThemeToggle.tsx`: the dark mode switch (moon icon, `aria-pressed` while dark).
 
@@ -403,7 +406,7 @@ reads the saved choice and sets `data-theme` before the page is drawn, with the 
 
 **Icons:** `src/icons` mixes Tabler (stroke) and Phosphor (fill) icons; every file uses
 `currentColor` so it follows the text colour. Clients use `users-four`; Suppliers use `supplier` (a person with a parcel) and the Caisse quotidienne `banknotes` (two notes), both drawn here in the Tabler style (24 grid, 2px round stroke); the close button of drawers and the PDF preview uses
-`cancel` (SVG Repo, fill).
+`cancel` (SVG Repo, fill). The Dashboard's mercury card uses `flask` and "not weighed" uses `scale` (Tabler).
 
 **Phones** are always shown left to right (`dir="ltr"`), so their digits keep their order in Arabic; their place still follows the page direction.
 
@@ -433,6 +436,13 @@ changed / finished, mercury added, refining saved, resource added, quantity incr
 project, machine, user and role added / changed, project and role deleted, settlement saved /
 changed / deleted. Saving
 changes to a shipment then goes back to the project's Shipments page.
+
+**Passengers in another vehicle (backend `754cb46`, `727adb7`):** the shipment form has an optional
+"passengers' vehicle" after the transport method (`passengers_transport_method`: the same vehicle as
+the bags by default, sent as `""`, or one of the three methods); the shipment's details show it when
+set. Then the shipment page's PDF button first offers the whole invoice, the bags driver's or the
+passengers driver's (`?part=bags|passengers`, `getInvoice(id, lang, part)`), then the language; the
+lists' PDF buttons give the whole invoice only.
 
 **Shipment page header:** one card: the shipment number and the PDF button; then client (with the
 phone), project, arrival and bags. It shows no status, payment or debt badge. Text inside each fact is
@@ -742,7 +752,11 @@ again when the job title changes, numbered per project since backend `7d7c500`; 
 named in the singular in `employees.jobTitles`, the names the dropdown, tables, search and the employee page
 show; the backend's plural `job_title_name` is not used), phone (sent without spaces), monthly salary, start date and time (`start_date`, a
 timestamp) and an optional end date (a date, not before the start's day). The monthly salary is typed only for a new employee, as their starting salary;
-the edit form shows it read-only, since a salary change is a raise: "raise salary" on the employee
+the edit form shows it read-only, since a salary change is a raise. An optional opening balance
+(backend `f8564ce`, `opening_balance`, 0 or more, typed in the add and edit forms, sent empty as
+`null`) is the employee's balance on the day it is first given (`opening_balance_date`, the
+backend's): earnings count only from that day; the employee page shows it as "amount au date" only
+when there is one. "Raise salary" on the employee
 page sends the new monthly salary and the date it starts (`POST /employee-salaries/`; the backend
 refuses a date on or before the start date, its message shows on the date). The salaries panel lists
 the salary history oldest first; raises are never edited or deleted from the app. Every amount comes
@@ -871,7 +885,7 @@ one card per project in service with its balance (the project's own money: capit
 daily cash (`daily_balance`, «الصندوق اليومي» / "Caisse quotidienne"), all the
 backend's (`/cash-transactions/balance/`; its `balance`, the sum of the three, is not shown); a card opens that project's page
 (`/cash/projects/<id>`), and a user who sees one project goes straight to it (no back link). The
-project page shows the project's name alone, then one row: the same six figures in a small card hidden until the eye opens them (`PrivateStats`, the same choice as the overview cards, which have the eye beside the title), and at the end the filter button, "Record an income" and "Record an expense" (`?project=`) and only that project's
+project page shows the project's name alone, then one row: the same six figures in a small card hidden until the eye opens them (`PrivateStats`, the same choice as the overview cards, which have the eye beside the title, full width), and on the line below the filter button, "Record an income" and "Record an expense" (`?project=`) and only that project's
 movements (`/cash-transactions/?project=`): date, income / expense, category (the backend's label), the amount (green up arrow
 and + for an income, red down arrow and − for an expense), who recorded it and
 its status (`status`: pending orange, approved green, rejected red, cancelled grey, `CashStatusBadge`). Only approved
@@ -931,9 +945,13 @@ movements, 25 a page (`/daily-cash/?project=`): date, funding (income) or spend,
 (`SignedAmount`), who and status; search, and filters on type, status and dates. "Record a spend"
 (add right, `?new=1`, `SpendForm`) shows what is available, then asks an amount above 0, date and time
 (now by default) and a description (required, ≤ 255), `POST /daily-cash/` with an `Idempotency-Key`; the
-backend refuses a spend above what is available, shown under the amount. A spend still pending has
-Edit (edit right, `PATCH /daily-cash/{id}/`) and Delete (delete right, asks first) in its row;
-fundings and reviewed spends never change here. Spends are approved in Accounting. Domain:
+backend refuses a spend above what is available, shown under the amount. A spend needs no approval
+(backend `ba8c7e3`: approved when written, by its writer); a spend written by hand
+(`daily_expenses`, `handWritten`) that is pending or approved has Edit (edit right,
+`PATCH /daily-cash/{id}/`) and Delete (delete right, asks first) in its row (`isSpendEditable`);
+fundings, the backend's automatic rows (a driver's payment taken from the daily cash and its
+refund) and spends an accountant rejected or cancelled never change here. Accounting can still
+unapprove, reject or cancel a spend; the funding is still reviewed there. Domain:
 `dailyCash.ts`, address: `dailyCashQuery.ts`, calls: `dailyCashApi.ts`.
 
 Categories are only added from the movement form; the app has no page to rename or delete them.
@@ -947,7 +965,7 @@ report language, next send (`next_send_at`, "—" when none) and Active / Stoppe
 `createReportScheduleSchema`): name (optional), number (required, sent with `+222`), time
 (required, hh:mm), days and projects (several, none meaning every day / every active project;
 projects out of service are not offered), language (the user's by default) and "Sending on".
-"Send now" (edit right, `POST /report-schedules/{id}/send/`) sends at once, even a stopped one, and
+"Send now" (edit right, `POST /report-schedules/{id}/send/`; the row's buttons stay on one line, the table scrolls sideways when narrow) sends at once, even a stopped one, and
 reloads the page; "Delete" (delete right, `?delete=`) asks first. Below, "Latest sends"
 (`/report-deliveries/`, 25 a page): time, schedule, project, number, automatic or by hand, Sent /
 Failed and WhatsApp's error. The one-date schedules (`send_date`) are not offered in the form.
@@ -957,7 +975,7 @@ a dropdown in the header picks it (`?project=`, the first of `/dashboard/today/`
 default, `chosenProject`), next to a "Day" date field (`?date=`, today by default, `chosenDay`: a
 malformed or later day is ignored, and typing a later day shows an error instead of opening it;
 the dropdown keeps the day) and "Daily report" (`/dashboard/today/pdf/?project=&date=&lang=`, of
-the day shown, in the PDF preview). The figures are the day's (`/dashboard/today/?date=`). "To do" (`/dashboard/attention/?project=`, `attentionFromApi`) lists only what is
+the day shown, in the PDF preview; a solid primary button as tall as the two fields). The figures are the day's (`/dashboard/today/?date=`). "To do" (`/dashboard/attention/?project=`, `attentionFromApi`) lists only what is
 waiting: grindings running too long (longer than the backend's `long_grinding_hours`), refinings with
 gold not weighed, shipments to settle (and their customers), cash movements to approve (income and
 expense amounts), transport not fully paid to the drivers (what is left); each row opens its section
@@ -969,6 +987,17 @@ refining (gold with and without mercury, refinings, not weighed), mercury (used 
 stock) and the cash (approved income, expenses and net, pending income and expenses, the project's,
 daily and refiners' cash now, today's expenses by category). Past days are not offered: the
 backend has no `?date=` yet.
+Layout (`TodayFigures.tsx`, `CashCard.tsx`, shared `FigureCard.tsx`: white card with an icon chip,
+title and an optional link shown only when the role can open it): the Caisse first, full width
+(link to the project's Caisse quotidienne; an orange "… waiting for approval" pill when pending
+expenses > 0; three tinted boxes: approved income green, approved expenses red, net soft blue with
+its value and a "positive / negative balance" pill in green or red; a strip of the pending and
+balance figures, pending ones in orange; expenses by category as a table with each category's share
+of the day's expenses (`shareOfTotal`) as a bar and a percent, hidden at phone width). Then "To do"
+(first when the role has no cash figures). Then refining
+(3/5, gold tokens, link to the project's Refining) next to mercury (2/5, link to its Inventory,
+"no stock recorded" under "—"), stacked under `xl`; then bags and machines. A zero figure is shown
+in `ink-faint`. The gold tokens (`--color-gold-*`, light and dark) are used only for gold.
 
 **Refiners' cash (backend `4216785`):** each project keeps its gold refiners' money apart from its
 own. A weighed refining's pay (its gold without material × the refiner's cost per gram on its day) is
@@ -1087,8 +1116,13 @@ project's balance.
   find the project in it, instead of reading the project and then the list. Optional backend
   filters still missing: `transport_method__in`, `arrival_date__date__gte/lte`, and the shipment
   search on `customer__phone_digits`.
-- `schema.d.ts` was generated (2026-12-08) from GitHub `main` `1162145`, not yet on the server
-  (one shipment per settlement: `shipment` / `shipment_number`, `kind` final / partial with
+- `schema.d.ts` was generated (2026-12-10) from GitHub `main` `727adb7`, not yet on the server
+  (employees' `opening_balance` / `opening_balance_date` (migration `0015`), shipments'
+  `passengers_transport_method` (migration `0024`) and the invoice's `?part=bags|passengers`;
+  daily cash spends approved when written; superusers no longer listed at `/users/`; a
+  receptionist may pay the driver from the daily cash when creating a shipment, which the app does
+  not use: drivers are paid in the Caisse). Read in the app: all of it but that payment. Before it
+  `1162145` (2026-12-08: one shipment per settlement: `shipment` / `shipment_number`, `kind` final / partial with
   `includes_passengers` / `includes_debts`, `settlement_kind` and `?partially_settleable=` on
   shipments; returns' `debt_cost`, `profit`, `profit_cash_*`, reports' `total_profits`; cash
   category / source `settlement_profit` / `settlement_debt`; customers per project: `project` /

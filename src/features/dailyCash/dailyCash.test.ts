@@ -28,21 +28,30 @@ describe("daily cash", () => {
     });
   });
 
-  it("reads a movement and tells a funding from a spend", () => {
+  it("reads a movement and tells a spend written by hand from a funding or a driver's payment", () => {
     expect(dailyMovementFromApi(apiSpend)).toMatchObject({
       id: "21",
       type: "expense",
       amount: 1500,
       byName: "Mariem",
-      funding: false,
+      handWritten: true,
     });
-    expect(dailyMovementFromApi(apiFunding).funding).toBe(true);
+    expect(dailyMovementFromApi(apiFunding).handWritten).toBe(false);
+    expect(dailyMovementFromApi({ ...apiSpend, category: "transport_expense" }).handWritten).toBe(
+      false,
+    );
   });
 
-  it("only lets a pending spend be changed", () => {
-    expect(isSpendEditable(dailyMovementFromApi(apiSpend))).toBe(true);
+  it("lets a spend written by hand be changed until it is rejected or cancelled", () => {
+    const spend = (changes: Partial<typeof apiSpend>) =>
+      isSpendEditable(dailyMovementFromApi({ ...apiSpend, ...changes }));
+
+    expect(spend({ status: "approved" })).toBe(true);
+    expect(spend({ status: "pending" })).toBe(true);
+    expect(spend({ status: "rejected" })).toBe(false);
+    expect(spend({ status: "cancelled" })).toBe(false);
+    expect(spend({ status: "approved", category: "transport_expense" })).toBe(false);
     expect(isSpendEditable(dailyMovementFromApi(apiFunding))).toBe(false);
-    expect(isSpendEditable(dailyMovementFromApi({ ...apiSpend, status: "approved" }))).toBe(false);
   });
 
   it("requires a positive amount and a description", () => {

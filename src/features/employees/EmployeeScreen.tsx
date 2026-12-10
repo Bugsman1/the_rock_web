@@ -27,6 +27,13 @@ import {
 } from "./employeesApi";
 import { RaiseForm } from "./RaiseForm";
 import { refinerFilter } from "./RefiningsTab";
+import {
+  SkeletonActions,
+  SkeletonDetails,
+  SkeletonHeader,
+  SkeletonTable,
+  SkeletonTabs,
+} from "@/components/ui/LoadingDots";
 
 function recordDrawers<Row extends { id: string }>(
   rows: readonly Row[],
@@ -208,5 +215,18 @@ export function EmployeeScreen() {
         onClose={close}
       />
     </PageLayout>
+  );
+}
+
+export function EmployeeSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={2} />
+      </SkeletonHeader>
+      <SkeletonDetails count={6} />
+      <SkeletonTabs count={4} />
+      <SkeletonTable columns={4} />
+    </>
   );
 }

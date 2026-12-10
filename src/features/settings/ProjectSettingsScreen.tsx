@@ -28,6 +28,12 @@ import {
   SETTINGS_PROJECTS_HREF,
   settingsProjectHref,
 } from "@/lib/routes";
+import {
+  SkeletonActions,
+  SkeletonDetails,
+  SkeletonHeader,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 export async function loadProjectWithGrinders(projectId: string | undefined) {
   const project = await requireProject(projectId ?? "");
@@ -221,5 +227,17 @@ export function ProjectSettingsScreen() {
 
       <DeleteProjectDrawer project={project} open={deleting && can("locations", "delete")} />
     </PageLayout>
+  );
+}
+
+export function ProjectSettingsSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={3} />
+      </SkeletonHeader>
+      <SkeletonDetails count={6} />
+      <SkeletonTable columns={4} />
+    </>
   );
 }

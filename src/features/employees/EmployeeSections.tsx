@@ -57,6 +57,17 @@ export function EmployeeDetails({ employee }: { employee: Employee }) {
                 },
                 { label: t("fields.absentDays"), value: formatCount(employee.absentDays, locale) },
               ]),
+          ...(employee.openingBalance === undefined
+            ? []
+            : [
+                {
+                  label: t("fields.openingBalance"),
+                  value: t("openingBalanceOn", {
+                    amount: formatMoney(employee.openingBalance.amount, locale),
+                    date: formatDate(employee.openingBalance.on, locale),
+                  }),
+                },
+              ]),
           { label: t("fields.earned"), value: formatMoney(employee.earned, locale) },
           { label: t("fields.withdrawn"), value: formatMoney(employee.withdrawn, locale) },
           { label: t("fields.accumulated"), value: formatMoney(employee.accumulated, locale) },

@@ -25,7 +25,7 @@ export type DailyMovement = {
   amount: number;
   status: CashStatus;
   byName: string;
-  funding: boolean;
+  handWritten: boolean;
 };
 
 export function dailyBalanceFromApi(balance: ApiSchema<"DailyCashBalance">): DailyBalance {
@@ -48,12 +48,12 @@ export function dailyMovementFromApi(movement: ApiSchema<"DailyExpense">): Daily
     amount: fromDecimal(movement.amount),
     status: movement.status,
     byName: movement.created_by_name ?? "",
-    funding: movement.daily_funding !== null,
+    handWritten: movement.category === "daily_expenses",
   };
 }
 
 export function isSpendEditable(movement: DailyMovement): boolean {
-  return !movement.funding && movement.type === "expense" && movement.status === "pending";
+  return movement.handWritten && (movement.status === "pending" || movement.status === "approved");
 }
 
 export function createSpendSchema(messages: {

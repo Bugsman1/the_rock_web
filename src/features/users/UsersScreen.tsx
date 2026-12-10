@@ -24,6 +24,12 @@ import { getRoles, roleLabel } from "@/lib/users";
 import type { User } from "@/lib/users";
 import { getUser, getUserPage } from "./usersApi";
 import { UserForm } from "./UserForm";
+import {
+  SkeletonActions,
+  SkeletonHeader,
+  SkeletonTable,
+  SkeletonTabs,
+} from "@/components/ui/LoadingDots";
 
 export async function usersLoader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams;
@@ -233,5 +239,17 @@ export function UsersScreen() {
         />
       </Drawer>
     </div>
+  );
+}
+
+export function UsersSkeleton() {
+  return (
+    <>
+      <SkeletonHeader stats={1}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTabs count={2} />
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

@@ -1,3 +1,7 @@
-export { CustomerScreen, customerLoader } from "./CustomerScreen";
-export { CustomersProjectScreen, customersProjectLoader } from "./CustomersProjectScreen";
-export { CustomersScreen, customersLoader } from "./CustomersScreen";
+export { CustomerScreen, customerLoader, CustomerSkeleton } from "./CustomerScreen";
+export {
+  CustomersProjectScreen,
+  customersProjectLoader,
+  CustomersProjectSkeleton,
+} from "./CustomersProjectScreen";
+export { CustomersScreen, customersLoader, CustomersSkeleton } from "./CustomersScreen";

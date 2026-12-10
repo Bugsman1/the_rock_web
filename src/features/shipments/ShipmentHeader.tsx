@@ -29,6 +29,14 @@ export function ShipmentDetails({
           { label: t("arrivalDate"), value: formatDateTime(shipment.arrivedAt, locale) },
           { label: t("bagCount"), value: formatCount(shipment.bagCount, locale) },
           { label: t("transportMethod"), value: transports(shipment.transportMethod) },
+          ...(shipment.passengersTransportMethod === undefined
+            ? []
+            : [
+                {
+                  label: t("passengersTransportMethod"),
+                  value: transports(shipment.passengersTransportMethod),
+                },
+              ]),
           { label: t("source"), value: shipment.source },
           ...(shipment.unloadingFare === undefined
             ? []
@@ -78,7 +86,10 @@ export function ShipmentHeader({
           <PageTitle>{t("title", { number: shipment.shipmentNumber })}</PageTitle>
           {shipment.cancellation === undefined ? null : <ShipmentStatusBadge status="cancelled" />}
         </div>
-        <InvoiceDownload shipment={shipment} />
+        <InvoiceDownload
+          shipment={shipment}
+          byDriver={shipment.passengersTransportMethod !== undefined}
+        />
       </div>
 
       <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2 lg:grid-cols-4">

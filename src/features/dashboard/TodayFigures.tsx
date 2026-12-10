@@ -1,116 +1,204 @@
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { StatGrid } from "@/components/ui/Cards";
-import type { Stat } from "@/components/ui/Cards";
-import { DataTable } from "@/components/ui/DataTable";
-import { TablePanel } from "@/components/ui/TablePanel";
-import { formatCount, formatMoney, formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { formatCount, formatQuantity } from "@/lib/format";
+import { inventoryProjectHref, refiningProjectHref } from "@/lib/routes";
+import { CashCard } from "./CashCard";
 import type { TodayFigures as Figures } from "./dashboard";
+import { Figure, FigureCard, IconChip } from "./FigureCard";
 
-function FigurePanel({ title, stats }: { title: string; stats: readonly Stat[] }) {
+type Refining = NonNullable<Figures["refining"]>;
+type Mercury = NonNullable<Figures["mercury"]>;
+
+function useFormats() {
+  const t = useTranslations("dashboard.today");
+  const locale = useLocale();
+
+  return {
+    count: (value: number) => formatCount(value, locale),
+    grams: (value: number) => t("grams", { grams: formatQuantity(value, locale) }),
+  };
+}
+
+function RefiningCard({
+  project,
+  refining,
+  className,
+}: {
+  project: string;
+  refining: Refining;
+  className?: string;
+}) {
+  const t = useTranslations("dashboard.today.refining");
+  const { count, grams } = useFormats();
+
   return (
-    <TablePanel title={title}>
-      <div className="p-4">
-        <StatGrid stats={stats} />
-      </div>
-    </TablePanel>
+    <FigureCard
+      icon="flame"
+      tone="gold"
+      title={t("title")}
+      link={{ href: refiningProjectHref(project), label: t("open") }}
+      className={className}
+    >
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-field bg-gold-50 border-gold-300 border p-4">
+          <Figure
+            label={t("gold")}
+            value={grams(refining.goldGrams)}
+            zero={refining.goldGrams === 0}
+            large
+            labelClassName="text-gold-700"
+          />
+        </div>
+        <div className="rounded-field bg-surface-page border-line border p-4">
+          <Figure
+            label={t("goldWithMercury")}
+            value={grams(refining.goldWithMercuryGrams)}
+            zero={refining.goldWithMercuryGrams === 0}
+            large
+          />
+        </div>
+      </dl>
+
+      <dl className="grid grid-cols-2 gap-4">
+        <div className="flex items-center gap-3">
+          <IconChip icon="flame" tone="gold" />
+          <Figure
+            label={t("refinings")}
+            value={count(refining.refinings)}
+            zero={refining.refinings === 0}
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <IconChip icon="scale" tone="warning" />
+          <Figure
+            label={t("notWeighed")}
+            value={count(refining.notWeighed)}
+            zero={refining.notWeighed === 0}
+            valueClassName="text-warning-700"
+          />
+        </div>
+      </dl>
+    </FigureCard>
   );
 }
 
-export function TodayFigures({ figures }: { figures: Figures }) {
-  const t = useTranslations("dashboard.today");
-  const locale = useLocale();
-  const count = (value: number) => formatCount(value, locale);
-  const money = (value: number) => formatMoney(value, locale);
-  const grams = (value: number) => t("grams", { grams: formatQuantity(value, locale) });
-  const { bags, grinders, refining, mercury, cash } = figures;
+function MercuryCard({
+  project,
+  mercury,
+  className,
+}: {
+  project: string;
+  mercury: Mercury;
+  className?: string;
+}) {
+  const t = useTranslations("dashboard.today.mercury");
+  const { grams } = useFormats();
+  const { spentGrams, remainingGrams } = mercury;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      {bags === undefined ? null : (
-        <FigurePanel
-          title={t("bags.title")}
-          stats={[
-            { label: t("bags.arrived"), value: count(bags.arrived) },
-            { label: t("bags.ground"), value: count(bags.ground) },
-            { label: t("bags.grinding"), value: count(bags.grinding) },
-            { label: t("bags.notGround"), value: count(bags.notGround) },
-          ]}
-        />
+    <FigureCard
+      icon="flask"
+      tone="brand"
+      title={t("title")}
+      link={{ href: inventoryProjectHref(project), label: t("open") }}
+      className={className}
+    >
+      <div className="flex flex-col gap-1">
+        <dl className="divide-line flex flex-col gap-4 divide-y">
+          <div className="pb-4">
+            <Figure label={t("spent")} value={grams(spentGrams)} zero={spentGrams === 0} large />
+          </div>
+          <Figure
+            label={t("remaining")}
+            value={remainingGrams === undefined ? "—" : grams(remainingGrams)}
+            zero={remainingGrams === undefined || remainingGrams === 0}
+            large
+          />
+        </dl>
+        {remainingGrams === undefined ? (
+          <p className="text-ink-faint text-xs font-semibold">{t("noStock")}</p>
+        ) : null}
+      </div>
+    </FigureCard>
+  );
+}
+
+function CountCard({
+  icon,
+  title,
+  figures,
+}: {
+  icon: "shopping-bag" | "mill";
+  title: string;
+  figures: readonly { label: string; value: number }[];
+}) {
+  const { count } = useFormats();
+
+  return (
+    <FigureCard icon={icon} tone="brand" title={title}>
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {figures.map((figure) => (
+          <Figure
+            key={figure.label}
+            label={figure.label}
+            value={count(figure.value)}
+            zero={figure.value === 0}
+          />
+        ))}
+      </dl>
+    </FigureCard>
+  );
+}
+
+type TodayFiguresProps = { project: string; figures: Figures; attention: ReactNode };
+
+export function TodayFigures({ project, figures, attention }: TodayFiguresProps) {
+  const t = useTranslations("dashboard.today");
+  const { bags, grinders, refining, mercury, cash } = figures;
+  const refiningAndMercury = refining !== undefined && mercury !== undefined;
+
+  return (
+    <div className="flex flex-col gap-5">
+      {cash === undefined ? null : <CashCard project={project} cash={cash} />}
+
+      {attention}
+
+      {refining === undefined && mercury === undefined ? null : (
+        <div className={cn("grid gap-5", refiningAndMercury && "xl:grid-cols-5")}>
+          {refining === undefined ? null : (
+            <RefiningCard project={project} refining={refining} className="xl:col-span-3" />
+          )}
+          {mercury === undefined ? null : (
+            <MercuryCard project={project} mercury={mercury} className="xl:col-span-2" />
+          )}
+        </div>
       )}
 
-      {grinders === undefined ? null : (
-        <FigurePanel
-          title={t("grinders.title")}
-          stats={[
-            { label: t("grinders.total"), value: count(grinders.total) },
-            { label: t("grinders.maintenance"), value: count(grinders.maintenance) },
-          ]}
-        />
-      )}
-
-      {refining === undefined ? null : (
-        <FigurePanel
-          title={t("refining.title")}
-          stats={[
-            { label: t("refining.gold"), value: grams(refining.goldGrams) },
-            { label: t("refining.goldWithMercury"), value: grams(refining.goldWithMercuryGrams) },
-            { label: t("refining.refinings"), value: count(refining.refinings) },
-            { label: t("refining.notWeighed"), value: count(refining.notWeighed) },
-          ]}
-        />
-      )}
-
-      {mercury === undefined ? null : (
-        <FigurePanel
-          title={t("mercury.title")}
-          stats={[
-            { label: t("mercury.spent"), value: grams(mercury.spentGrams) },
-            {
-              label: t("mercury.remaining"),
-              value: mercury.remainingGrams === undefined ? "—" : grams(mercury.remainingGrams),
-            },
-          ]}
-        />
-      )}
-
-      {cash === undefined ? null : (
-        <div className="lg:col-span-2">
-          <TablePanel title={t("cash.title")}>
-            <div className="border-line border-b-[1.5px] p-4">
-              <StatGrid
-                stats={[
-                  { label: t("cash.income"), value: money(cash.income) },
-                  { label: t("cash.expense"), value: money(cash.expense) },
-                  { label: t("cash.net"), value: money(cash.net) },
-                  { label: t("cash.pendingIncome"), value: money(cash.pendingIncome) },
-                  { label: t("cash.pendingExpense"), value: money(cash.pendingExpense) },
-                  { label: t("cash.ownerBalance"), value: money(cash.ownerBalance) },
-                  { label: t("cash.dailyBalance"), value: money(cash.dailyBalance) },
-                  { label: t("cash.refinersBalance"), value: money(cash.refinersBalance) },
-                ]}
-              />
-            </div>
-            <DataTable
-              columns={[
-                {
-                  key: "category",
-                  header: t("cash.category"),
-                  className: "text-ink font-semibold",
-                  cell: (row) => <span dir="auto">{row.label}</span>,
-                },
-                {
-                  key: "amount",
-                  header: t("cash.amount"),
-                  align: "end",
-                  className: "text-ink font-bold",
-                  cell: (row) => money(row.amount),
-                },
+      {bags === undefined && grinders === undefined ? null : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {bags === undefined ? null : (
+            <CountCard
+              icon="shopping-bag"
+              title={t("bags.title")}
+              figures={[
+                { label: t("bags.arrived"), value: bags.arrived },
+                { label: t("bags.ground"), value: bags.ground },
+                { label: t("bags.grinding"), value: bags.grinding },
+                { label: t("bags.notGround"), value: bags.notGround },
               ]}
-              rows={cash.expensesByCategory}
-              rowKey={(row) => row.category}
-              empty={t("cash.noExpenses")}
             />
-          </TablePanel>
+          )}
+          {grinders === undefined ? null : (
+            <CountCard
+              icon="mill"
+              title={t("grinders.title")}
+              figures={[
+                { label: t("grinders.total"), value: grinders.total },
+                { label: t("grinders.maintenance"), value: grinders.maintenance },
+              ]}
+            />
+          )}
         </div>
       )}
     </div>

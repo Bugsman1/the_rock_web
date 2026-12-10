@@ -1,63 +1,52 @@
-import { useEffect } from "react";
+import { isValidElement, useEffect } from "react";
+import type { ReactElement } from "react";
 import {
   isRouteErrorResponse,
+  matchRoutes,
   useLocation,
   useNavigation,
   useRevalidator,
   useRouteError,
 } from "react-router";
+import type { RouteObject } from "react-router";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Icon } from "@/components/ui/Icon";
 import { PageSkeleton } from "@/components/ui/LoadingDots";
 import { useDismissToast } from "@/components/ui/Toast";
-import type { SkeletonShape } from "@/components/ui/LoadingDots";
 import { errorKind } from "@/lib/api/client";
 import { hasSession } from "@/lib/api/session";
+import { pathnameWithoutLocale } from "@/i18n/navigation";
 import { DASHBOARD_HREF, LOGIN_HREF } from "@/lib/routes";
-
-const pageShapes: readonly (readonly [RegExp, SkeletonShape])[] = [
-  [/^\/(shipments|settlements)\/new$/, "form"],
-  [/^\/settings\/projects\/(new|\d+\/edit|\d+\/machines\/(new|\d+))$/, "form"],
-  [/^\/(users|users\/roles|audit-log|settings\/reports)$/, "table"],
-  [/^\/customers\/\d+$/, "table"],
-  [/^\/settlements\/projects\/\d+$/, "table"],
-  [/^\/refining\/projects\/\d+$/, "table"],
-  [/^\/inventory\/(projects|resources)\/\d+$/, "table"],
-  [/^\/(employees|cash|accounting|suppliers|customers)\/projects\/\d+$/, "table"],
-  [/^\/(employees|suppliers)\/\d+$/, "detail"],
-  [/^\/(shipments|milling)\/projects\/\d+(\/history)?$/, "table"],
-  [/^\/settings\/(profile|projects\/\d+)$/, "detail"],
-  [/^\/milling\/projects\/\d+\/machines\/\d+$/, "detail"],
-  [/^\/(shipments|settlements)\/\d+$/, "detail"],
-];
 
 const singleProjectSections =
   /^\/(shipments|settlements|milling|refining|employees|cash|suppliers|customers)$/;
 
-export function skeletonShapeFor(pathname: string, projectScoped = false): SkeletonShape {
-  const [, , ...rest] = pathname.split("/");
-  const page = `/${rest.join("/")}`;
+export function pageSkeletonFor(
+  routes: RouteObject[],
+  pathname: string,
+  projectScoped = false,
+): ReactElement | undefined {
+  const page = pathnameWithoutLocale(pathname);
+  const target = projectScoped && singleProjectSections.test(page) ? `${page}/projects/0` : page;
+  const handle: unknown = matchRoutes(routes, target)?.at(-1)?.route.handle;
 
-  if (projectScoped && singleProjectSections.test(page)) {
-    return "table";
-  }
-
-  return pageShapes.find(([pattern]) => pattern.test(page))?.[1] ?? "cards";
+  return isValidElement(handle) ? handle : undefined;
 }
 
-export function LoadingPage({
-  pathname,
-  projectScoped = false,
-}: {
+type LoadingPageProps = {
+  routes: RouteObject[];
   pathname: string;
   projectScoped?: boolean;
-}) {
-  const common = useTranslations("common");
+};
 
+export function LoadingPage({ routes, pathname, projectScoped = false }: LoadingPageProps) {
+  const common = useTranslations("common");
   return (
-    <PageSkeleton label={common("loading")} shape={skeletonShapeFor(pathname, projectScoped)} />
+    <PageSkeleton label={common("loading")}>
+      {pageSkeletonFor(routes, pathname, projectScoped)}
+    </PageSkeleton>
   );
 }
 
@@ -70,12 +59,12 @@ export function useNextPathname(): string | undefined {
     : undefined;
 }
 
-export function FirstLoad() {
+export function FirstLoad({ routes }: { routes: RouteObject[] }) {
   const { pathname } = useLocation();
 
   return (
     <div className="p-4 md:p-6">
-      <LoadingPage pathname={pathname} />
+      <LoadingPage routes={routes} pathname={pathname} />
     </div>
   );
 }

@@ -75,6 +75,7 @@ describe("SavedShipment", () => {
           arrivalTime: "08:30",
           bagCount: 12,
           transportMethod: "hilux",
+          passengersTransportMethod: "",
           source: "الشامي",
           bagFare: 0,
           passengerCount: 0,
@@ -114,7 +115,7 @@ describe("SavedShipment", () => {
     const preview = within(
       await screen.findByRole("dialog", { name: messages.common.pdf.previewTitle }),
     );
-    expect(getInvoiceMock).toHaveBeenCalledWith("52", "fr");
+    expect(getInvoiceMock).toHaveBeenCalledWith("52", "fr", "all");
     expect(preview.getByTitle(messages.common.pdf.previewTitle)).toHaveAttribute(
       "src",
       "blob:invoice",

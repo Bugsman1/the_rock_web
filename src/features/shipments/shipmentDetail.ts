@@ -4,7 +4,7 @@ import { fromDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import { shipmentFromApi } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
-import type { NewShipmentValues } from "./shipments";
+import type { NewShipmentValues, TransportMethodKey } from "./shipments";
 
 export type ShipmentDebt = {
   id: string;
@@ -32,6 +32,7 @@ function cancellationFromApi(shipment: ApiSchema<"Shipment">): Cancellation | un
 export type ShipmentDetail = ShipmentRecord & {
   cancellation: Cancellation | undefined;
   bagFare: number;
+  passengersTransportMethod: TransportMethodKey | undefined;
   passengerCount: number;
   passengerFare: number;
   unloadingFare: number | undefined;
@@ -44,6 +45,11 @@ export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): Shipment
     ...shipmentFromApi(shipment),
     cancellation: cancellationFromApi(shipment),
     bagFare: fromDecimal(shipment.bag_transport_cost_per_bag),
+    passengersTransportMethod:
+      shipment.passengers_transport_method === "" ||
+      shipment.passengers_transport_method === undefined
+        ? undefined
+        : shipment.passengers_transport_method,
     passengerCount: shipment.passengers_count ?? 0,
     passengerFare: fromDecimal(shipment.passenger_transport_cost_per_person ?? "0"),
     unloadingFare:
@@ -70,6 +76,7 @@ export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues 
     arrivalTime: nowAsTimeValue(arrivedAt),
     bagCount: shipment.bagCount,
     transportMethod: shipment.transportMethod,
+    passengersTransportMethod: shipment.passengersTransportMethod ?? "",
     source: shipment.source,
     bagFare: shipment.bagFare,
     passengerCount: shipment.passengerCount,

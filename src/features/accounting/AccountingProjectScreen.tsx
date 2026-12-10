@@ -23,6 +23,12 @@ import { ApprovalPanel, RejectDrawer } from "./AccountingApproval";
 import { ReturnDrawer, ReturnsPanel } from "./AccountingReturns";
 import { PeriodFilter } from "./AccountingScreens";
 import { BalancesTables, ProfitLossTables, SummaryTable } from "./AccountingTables";
+import {
+  SkeletonBar,
+  SkeletonHeader,
+  SkeletonTable,
+  SkeletonTabs,
+} from "@/components/ui/LoadingDots";
 
 export async function accountingProjectLoader({ params, request }: LoaderFunctionArgs) {
   const { signal } = request;
@@ -130,5 +136,18 @@ export function AccountingProjectScreen() {
       <RejectDrawer key={rejecting?.id ?? "none"} transaction={rejecting} onClose={close} />
       <ReturnDrawer entry={returning} onClose={close} />
     </PageLayout>
+  );
+}
+
+export function AccountingProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description>
+        <SkeletonBar className="h-12 w-64" />
+      </SkeletonHeader>
+      <SkeletonTable rows={3} columns={4} />
+      <SkeletonTabs count={2} />
+      <SkeletonTable columns={5} />
+    </>
   );
 }

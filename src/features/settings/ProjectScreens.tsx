@@ -9,6 +9,12 @@ import { formatCount } from "@/lib/format";
 import { grindersOfProject } from "@/lib/projects";
 import { getGrinders, getProjects } from "@/lib/projectsApi";
 import { NEW_PROJECT_HREF, SETTINGS_HREF, settingsProjectHref } from "@/lib/routes";
+import {
+  SkeletonActions,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 export async function projectsLoader() {
   const [projects, grinders] = await Promise.all([getProjects(), getGrinders()]);
@@ -68,5 +74,18 @@ export function ProjectsScreen() {
         </CardGrid>
       )}
     </PageLayout>
+  );
+}
+
+export function ProjectsSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonCards>
+        <SkeletonStats count={3} />
+      </SkeletonCards>
+    </>
   );
 }

@@ -21,6 +21,13 @@ import { EmployeeForm } from "./EmployeeForm";
 import { employeesOf } from "./employees";
 import { deleteEmployee, getEmployeeCounts, getEmployees } from "./employeesApi";
 import { EmployeesTable } from "./EmployeesTable";
+import {
+  SkeletonActions,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonStats,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 export async function employeesLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -163,5 +170,27 @@ export function EmployeesProjectScreen() {
         onClose={close}
       />
     </PageLayout>
+  );
+}
+
+export function EmployeesSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={1} />
+      </SkeletonCards>
+    </>
+  );
+}
+
+export function EmployeesProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back stats={1}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable columns={5} />
+    </>
   );
 }

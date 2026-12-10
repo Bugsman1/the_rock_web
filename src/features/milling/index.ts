@@ -1,3 +1,7 @@
-export { MachineDetailScreen, machineLoader } from "./MachineScreen";
-export { MillingProjectScreen, millingProjectLoader } from "./MillingProjectScreen";
-export { MillingScreen, millingLoader } from "./MillingScreens";
+export { MachineDetailScreen, machineLoader, MachineSkeleton } from "./MachineScreen";
+export {
+  MillingProjectScreen,
+  millingProjectLoader,
+  MillingProjectSkeleton,
+} from "./MillingProjectScreen";
+export { MillingScreen, millingLoader, MillingSkeleton } from "./MillingScreens";

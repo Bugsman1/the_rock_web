@@ -34,6 +34,13 @@ import { EditOperationDrawer, EndMillingAction } from "./MillingForms";
 import { MachineStatusLabel } from "./MillingScreens";
 import { MACHINE_NUMBER } from "./MillingProjectScreen";
 import { MachineHistoryTable } from "./MachineHistoryTable";
+import {
+  SkeletonHeader,
+  SkeletonPanel,
+  SkeletonStats,
+  SkeletonTable,
+  SkeletonTabs,
+} from "@/components/ui/LoadingDots";
 
 export async function machineLoader({ params, request }: LoaderFunctionArgs) {
   const projectId = params.project ?? "";
@@ -241,5 +248,18 @@ export function MachineDetailScreen() {
         />
       </div>
     </FilterSlot>
+  );
+}
+
+export function MachineSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonPanel className="flex flex-col gap-4 p-5">
+        <SkeletonTabs count={3} />
+        <SkeletonStats count={6} className="sm:grid-cols-3" />
+      </SkeletonPanel>
+      <SkeletonTable columns={5} />
+    </>
   );
 }

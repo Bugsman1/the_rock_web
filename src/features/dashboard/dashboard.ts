@@ -165,3 +165,9 @@ export function attentionFromApi(
 
   return items;
 }
+
+export function shareOfTotal(amount: number, amounts: readonly number[]): number {
+  const total = amounts.reduce((sum, value) => sum + value, 0);
+
+  return total > 0 ? Math.round((amount / total) * 100) : 0;
+}

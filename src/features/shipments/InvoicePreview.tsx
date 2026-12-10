@@ -7,12 +7,13 @@ import { LoadingDots } from "@/components/ui/LoadingDots";
 import { PdfPreviewDialog, usePdfPreview } from "@/components/ui/PdfPreview";
 import { locales } from "@/i18n/locales";
 import { getInvoice } from "./shipmentsApi";
+import type { InvoicePart } from "./shipmentsApi";
 
-export function useInvoicePreview(shipmentId: string) {
+export function useInvoicePreview(shipmentId: string, part: InvoicePart = "all") {
   const t = useTranslations("shipments.form.saved");
 
   return usePdfPreview(async (language) => {
-    const invoice = await getInvoice(shipmentId, language);
+    const invoice = await getInvoice(shipmentId, language, part);
 
     return invoice === undefined
       ? undefined

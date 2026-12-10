@@ -20,6 +20,12 @@ import { ResourceChangeForm } from "./InventoryForms";
 import { HistoryTable } from "./ResourceHistoryTable";
 import { getResource, getResourceHistory, getUnpaidPurchases } from "./resourcesApi";
 import { PayPurchaseForm, UnpaidPurchases } from "./UnpaidPurchases";
+import {
+  SkeletonActions,
+  SkeletonDetails,
+  SkeletonHeader,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 function resourceActionOf(value: string | null): ResourceAction | undefined {
   return resourceActions.find((action) => action === value);
@@ -175,5 +181,17 @@ export function ResourceScreen() {
         )}
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function ResourceSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={2} />
+      </SkeletonHeader>
+      <SkeletonDetails count={6} />
+      <SkeletonTable columns={5} />
+    </>
   );
 }

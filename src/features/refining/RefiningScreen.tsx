@@ -36,6 +36,13 @@ import { getRefiners, getRefiningSummary } from "./refiningApi";
 import { RefiningForm } from "./RefiningForm";
 import { RefiningQueueTable } from "./RefiningQueueTable";
 import { RefiningOperationsTable } from "./RefiningTables";
+import {
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonKpis,
+  SkeletonStats,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 export async function refiningLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -277,5 +284,27 @@ export function RefiningProjectScreen() {
         )}
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function RefiningProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonTable rows={3} columns={5} />
+      <SkeletonTable columns={6} />
+    </>
+  );
+}
+
+export function RefiningSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonKpis count={3} className="sm:grid-cols-3" />
+      <SkeletonCards>
+        <SkeletonStats count={3} />
+      </SkeletonCards>
+    </>
   );
 }

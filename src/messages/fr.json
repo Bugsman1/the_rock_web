@@ -566,7 +566,9 @@
       },
       "saveChanges": "Enregistrer les modifications",
       "debt": "Dette",
-      "debtNotes": "Motif de la dette"
+      "debtNotes": "Motif de la dette",
+      "passengersTransportMethod": "Véhicule des passagers",
+      "sameVehicle": "Même véhicule que les sacs"
     },
     "totalBags": "Total des sacs dans tous les projets",
     "clientsLabel": "Clients",
@@ -625,7 +627,13 @@
       "open": "Facture de l'expédition {number} (PDF)",
       "languages": "Langue de la facture de l'expédition {number}",
       "ar": "Arabe",
-      "fr": "Français"
+      "fr": "Français",
+      "parts": {
+        "all": "Facture complète",
+        "bags": "Chauffeur des sacs",
+        "passengers": "Chauffeur des passagers"
+      },
+      "choosePart": "Facture à ouvrir pour l'expédition {number}"
     },
     "detail": {
       "title": "Expédition {number}",
@@ -974,7 +982,8 @@
       "days": "Jours",
       "repayment": "Remboursement",
       "costPerGram": "Coût par gramme",
-      "refinedGold": "Or raffiné"
+      "refinedGold": "Or raffiné",
+      "openingBalance": "Solde d'ouverture"
     },
     "form": {
       "newTitle": "Nouvel employé",
@@ -989,7 +998,8 @@
       "amountInvalid": "Saisissez un montant supérieur à zéro",
       "endBeforeStart": "La date de fin ne peut pas précéder la date d'embauche",
       "absenceEndBeforeStart": "La date de fin ne peut pas précéder la date de début",
-      "costInvalid": "Saisissez un coût supérieur à zéro"
+      "costInvalid": "Saisissez un coût supérieur à zéro",
+      "openingBalanceInvalid": "Saisissez un montant positif ou nul"
     },
     "remove": {
       "title": "Supprimer l'employé",
@@ -1100,7 +1110,8 @@
     },
     "allJobs": "Tous les postes",
     "grams": "{grams} g",
-    "perGram": "{amount} / g"
+    "perGram": "{amount} / g",
+    "openingBalanceOn": "{amount} au {date}"
   },
   "inventory": {
     "title": "Inventaire",
@@ -1745,12 +1756,15 @@
         "gold": "Or sans mercure",
         "goldWithMercury": "Or avec mercure",
         "refinings": "Affinages",
-        "notWeighed": "Non pesés"
+        "notWeighed": "Non pesés",
+        "open": "Voir l'affinage"
       },
       "mercury": {
         "title": "Mercure",
         "spent": "Utilisé ce jour",
-        "remaining": "Reste en stock"
+        "remaining": "Reste en stock",
+        "open": "Inventaire",
+        "noStock": "Aucun stock enregistré"
       },
       "cash": {
         "title": "Caisse du jour",
@@ -1764,7 +1778,11 @@
         "refinersBalance": "Caisse des affineurs",
         "category": "Dépenses par catégorie",
         "amount": "Montant",
-        "noExpenses": "Aucune dépense approuvée ce jour."
+        "noExpenses": "Aucune dépense approuvée ce jour.",
+        "pending": "{amount} en attente de validation",
+        "positive": "Solde positif",
+        "negative": "Solde négatif",
+        "open": "Caisse quotidienne"
       }
     },
     "day": "Jour",

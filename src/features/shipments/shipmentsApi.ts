@@ -172,9 +172,18 @@ type Invoice = {
   fileName: string | undefined;
 };
 
-export async function getInvoice(shipmentId: string, locale: Locale): Promise<Invoice | undefined> {
+export type InvoicePart = "all" | "bags" | "passengers";
+
+export async function getInvoice(
+  shipmentId: string,
+  locale: Locale,
+  part: InvoicePart = "all",
+): Promise<Invoice | undefined> {
   const { data, response } = await apiClient.GET("/api/v1/shipments/{id}/invoice/", {
-    params: { path: { id: Number(shipmentId) }, query: { format: "pdf", lang: locale } },
+    params: {
+      path: { id: Number(shipmentId) },
+      query: { format: "pdf", lang: locale, ...(part === "all" ? {} : { part }) },
+    },
     parseAs: "blob",
   });
 

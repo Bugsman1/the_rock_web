@@ -5,16 +5,31 @@ import { PdfPreviewDialog } from "@/components/ui/PdfPreview";
 import { locales } from "@/i18n/locales";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { useInvoicePreview } from "./InvoicePreview";
+import type { InvoicePart } from "./shipmentsApi";
 
 const invoiceButtonClasses =
   "rounded-action text-brand-700 hover:bg-surface-hover inline-flex h-9 cursor-pointer items-center justify-center text-[14px] font-bold";
 
-export function InvoiceDownload({ shipment }: { shipment: ShipmentRecord }) {
+const invoiceParts: readonly InvoicePart[] = ["all", "bags", "passengers"];
+
+type InvoiceDownloadProps = {
+  shipment: ShipmentRecord;
+  byDriver?: boolean;
+};
+
+export function InvoiceDownload({ shipment, byDriver = false }: InvoiceDownloadProps) {
   const t = useTranslations("shipments.invoice");
   const saved = useTranslations("shipments.form.saved");
   const common = useTranslations("common");
   const [choosing, setChoosing] = useState(false);
-  const { loading, failed, preview, open, close } = useInvoicePreview(shipment.id);
+  const [part, setPart] = useState<InvoicePart>();
+  const { loading, failed, preview, open, close } = useInvoicePreview(shipment.id, part);
+  const choosingPart = choosing && byDriver && part === undefined;
+
+  function stopChoosing() {
+    setChoosing(false);
+    setPart(undefined);
+  }
 
   if (loading) {
     return <span className="text-ink-muted text-[13px] font-semibold">{saved("downloading")}</span>;
@@ -22,7 +37,32 @@ export function InvoiceDownload({ shipment }: { shipment: ShipmentRecord }) {
 
   return (
     <div className="flex flex-col gap-1">
-      {choosing ? (
+      {choosingPart ? (
+        <div
+          role="group"
+          aria-label={t("choosePart", { number: shipment.shipmentNumber })}
+          className="flex flex-wrap items-center gap-1"
+        >
+          {invoiceParts.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              onClick={() => setPart(choice)}
+              className={`${invoiceButtonClasses} border-line border-[1.5px] px-2.5`}
+            >
+              {t(`parts.${choice}`)}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={stopChoosing}
+            aria-label={common("close")}
+            className={`${invoiceButtonClasses} text-ink-muted size-9`}
+          >
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </div>
+      ) : choosing ? (
         <div
           role="group"
           aria-label={t("languages", { number: shipment.shipmentNumber })}
@@ -33,7 +73,7 @@ export function InvoiceDownload({ shipment }: { shipment: ShipmentRecord }) {
               key={language}
               type="button"
               onClick={() => {
-                setChoosing(false);
+                stopChoosing();
                 void open(language);
               }}
               className={`${invoiceButtonClasses} border-line border-[1.5px] px-2.5`}
@@ -43,7 +83,7 @@ export function InvoiceDownload({ shipment }: { shipment: ShipmentRecord }) {
           ))}
           <button
             type="button"
-            onClick={() => setChoosing(false)}
+            onClick={stopChoosing}
             aria-label={common("close")}
             className={`${invoiceButtonClasses} text-ink-muted size-9`}
           >

@@ -10,6 +10,7 @@ import { formatCount } from "@/lib/format";
 import { isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { customersProjectHref } from "@/lib/routes";
+import { SkeletonCards, SkeletonHeader, SkeletonStats } from "@/components/ui/LoadingDots";
 
 export async function customersLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -61,5 +62,16 @@ export function CustomersScreen() {
         </CardGrid>
       )}
     </div>
+  );
+}
+
+export function CustomersSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={1} />
+      </SkeletonCards>
+    </>
   );
 }

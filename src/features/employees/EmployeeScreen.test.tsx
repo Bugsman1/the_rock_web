@@ -51,6 +51,7 @@ describe("one employee", () => {
     expect(detail(text.fields.withdrawn)).toHaveTextContent(money(60000));
     expect(detail(text.fields.accumulated)).toHaveTextContent(money(335860.29));
     expect(detail(text.fields.debt)).toHaveTextContent(money(0));
+    expect(screen.queryByText(text.fields.openingBalance, { selector: "dt" })).toBeNull();
     await openTab(text.tabs.salaries);
     expect(rowsOf(text.raises.title).map(cellsOf)).toEqual([
       ["01/01/2026", money(39999)],
@@ -65,6 +66,17 @@ describe("one employee", () => {
       ["15/09/2026 10:30", money(40000), "Avance", "admin"],
       ["15/09/2026 10:30", money(20000), "—", "admin"],
     ]);
+  });
+
+  it("shows the opening balance with the day it was given", async () => {
+    serveProjects([11]);
+    serveEmployeeData([
+      apiEmployee(7, { opening_balance: "12000.00", opening_balance_date: "2026-12-10" }),
+    ]);
+    openAt("/fr/employees/7");
+
+    expect(await screen.findByRole("heading", { name: "Sidi Ahmed" })).toBeVisible();
+    expect(detail(text.fields.openingBalance)).toHaveTextContent(`${money(12000)} au 10/12/2026`);
   });
 
   it("shows the absent days, the debts left and the months the backend credited", async () => {

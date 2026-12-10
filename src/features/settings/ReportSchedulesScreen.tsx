@@ -21,6 +21,7 @@ import {
   getReportSchedules,
 } from "./reportSchedulesApi";
 import { DeliveryTable, ScheduleTable, scheduleLabel } from "./ReportTables";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function reportSchedulesLoader({ request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -123,5 +124,17 @@ export function ReportSchedulesScreen() {
         onClose={close}
       />
     </PageLayout>
+  );
+}
+
+export function ReportSchedulesSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable rows={3} columns={8} />
+      <SkeletonTable columns={6} />
+    </>
   );
 }

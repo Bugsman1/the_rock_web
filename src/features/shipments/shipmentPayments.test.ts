@@ -126,6 +126,20 @@ describe("shipment details and debts", () => {
     expect(shipmentFormValues(shipmentDetailFromApi(apiShipment)).unloadingFare).toBeNaN();
   });
 
+  it("reads the passengers' own vehicle, and none when they travel with the bags", () => {
+    const apart = shipmentDetailFromApi({ ...apiShipment, passengers_transport_method: "hilux" });
+
+    expect(apart.passengersTransportMethod).toBe("hilux");
+    expect(shipmentFormValues(apart).passengersTransportMethod).toBe("hilux");
+    expect(
+      shipmentDetailFromApi({ ...apiShipment, passengers_transport_method: "" })
+        .passengersTransportMethod,
+    ).toBeUndefined();
+    expect(shipmentFormValues(shipmentDetailFromApi(apiShipment)).passengersTransportMethod).toBe(
+      "",
+    );
+  });
+
   it("fills the edit form from the shipment", () => {
     expect(shipmentFormValues(shipmentDetailFromApi(apiShipment))).toMatchObject({
       customerName: "Sidi",

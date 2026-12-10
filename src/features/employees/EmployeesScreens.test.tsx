@@ -131,7 +131,7 @@ describe("a project's employees", () => {
     expect(screen.queryByRole("cell", { name: "EMP-7" })).toBeNull();
   });
 
-  it("adds an employee with a job title from the list, after refusing an incomplete form", async () => {
+  it("adds an employee with a job title from the list and an opening balance, after refusing an incomplete form", async () => {
     serveProjects([11, 12]);
     serveEmployeeData([]);
     const sent: unknown[] = [];
@@ -156,6 +156,11 @@ describe("a project's employees", () => {
     await waitFor(() => expect(matricule()).toHaveTextContent("MOU-003"));
     await user.type(drawer.getByLabelText(text.fields.phone), "36520714");
     await user.type(drawer.getByLabelText(text.fields.monthlySalary), "18000");
+    await user.type(drawer.getByLabelText(text.fields.openingBalance), "-5");
+    await user.tab();
+    expect(drawer.getByText(text.errors.openingBalanceInvalid)).toBeVisible();
+    await user.clear(drawer.getByLabelText(text.fields.openingBalance));
+    await user.type(drawer.getByLabelText(text.fields.openingBalance), "12000");
     await user.type(drawer.getByLabelText(text.fields.startedOn), "01/10/2026");
     await user.type(drawer.getByLabelText(text.fields.startTime), "08:30");
     await user.type(drawer.getByLabelText(text.fields.endedOn), "30/09/2026");
@@ -170,6 +175,7 @@ describe("a project's employees", () => {
       expect.objectContaining({
         job_title: "MOU",
         monthly_salary: "18000",
+        opening_balance: "12000",
         start_date: "2026-10-01T08:30:00.000Z",
         end_date: null,
       }),

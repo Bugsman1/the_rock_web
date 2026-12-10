@@ -22,6 +22,7 @@ import { updateGrinder } from "@/lib/projectsApi";
 import { settingsProjectHref } from "@/lib/routes";
 import { NewGrindersForm } from "./NewGrindersForm";
 import { loadProjectWithGrinders } from "./ProjectSettingsScreen";
+import { SkeletonForm, SkeletonHeader } from "@/components/ui/LoadingDots";
 
 type GrinderFormProps = {
   project: ProjectId;
@@ -161,5 +162,14 @@ export function GrinderFormScreen() {
         )}
       </section>
     </PageLayout>
+  );
+}
+
+export function GrinderFormSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description />
+      <SkeletonForm fields={3} />
+    </>
   );
 }

@@ -23,6 +23,7 @@ import { findProject, isInService } from "@/lib/projects";
 import type { Project } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { CUSTOMERS_HREF, customerHref, customersProjectHref } from "@/lib/routes";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function customersProjectLoader({ params, request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -207,5 +208,16 @@ export function CustomersProjectScreen() {
         />
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function CustomersProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back stats={1}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable columns={4} search />
+    </>
   );
 }

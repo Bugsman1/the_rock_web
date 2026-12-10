@@ -145,6 +145,7 @@ export const filledShipmentValues: NewShipmentValues = {
   arrivalTime: "08:30",
   bagCount: 16,
   transportMethod: "hilux",
+  passengersTransportMethod: "",
   source: " Chami ",
   bagFare: 200,
   passengerCount: 2,

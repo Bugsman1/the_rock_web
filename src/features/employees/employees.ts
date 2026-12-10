@@ -35,6 +35,7 @@ export type Employee = {
   earned: number;
   withdrawn: number;
   balance: number;
+  openingBalance: { amount: number; on: string } | undefined;
   accumulated: number;
   debt: number;
   debtLeft: number;
@@ -75,6 +76,7 @@ export function createEmployeeSchema(
     salaryInvalid: string;
     costInvalid: string;
     endBeforeStart: string;
+    openingBalanceInvalid: string;
   },
   paidPerGram: boolean,
 ) {
@@ -89,6 +91,7 @@ export function createEmployeeSchema(
         .refine(isValidPhone, messages.phoneInvalid),
       monthlySalary: pay(!paidPerGram, messages.salaryInvalid),
       costPerGram: pay(paidPerGram, messages.costInvalid),
+      openingBalance: z.union([z.nan(), z.number().min(0, messages.openingBalanceInvalid)]),
       startedOn: requiredIsoDate(messages),
       startTime: requiredTime(messages),
       endedOn: z.string().refine((value) => value === "" || isIsoDate(value), messages.dateInvalid),
@@ -109,6 +112,7 @@ const employeeFields: readonly (keyof EmployeeValues)[] = [
   "phone",
   "monthlySalary",
   "costPerGram",
+  "openingBalance",
   "startedOn",
   "startTime",
   "endedOn",
@@ -173,6 +177,10 @@ export function employeeFromApi(employee: ApiSchema<"Employee">): Employee {
     earned: fromDecimal(employee.accrued_salary),
     withdrawn: fromDecimal(employee.withdrawn_amount),
     balance: fromDecimal(employee.balance),
+    openingBalance:
+      employee.opening_balance === null || employee.opening_balance === undefined
+        ? undefined
+        : { amount: fromDecimal(employee.opening_balance), on: employee.opening_balance_date },
     accumulated: fromDecimal(employee.accumulated_salary),
     debt: fromDecimal(employee.debt),
     debtLeft: fromDecimal(employee.remaining_debt),
@@ -192,6 +200,9 @@ export function employeeToApi(values: EmployeeValues, startedAt: IsoTimestamp) {
     phone: phoneToApi(values.phone),
     start_date: startedAt,
     end_date: values.endedOn === "" ? null : values.endedOn,
+    opening_balance: Number.isNaN(values.openingBalance)
+      ? null
+      : toMoneyDecimal(values.openingBalance),
   };
 }
 
@@ -220,6 +231,7 @@ export function employeeErrorsFromApi(
     ...(errors.refining_cost_per_gram === undefined
       ? {}
       : { costPerGram: errors.refining_cost_per_gram }),
+    ...(errors.opening_balance === undefined ? {} : { openingBalance: errors.opening_balance }),
     ...(errors.start_date === undefined ? {} : { startedOn: errors.start_date }),
     ...(errors.end_date === undefined ? {} : { endedOn: errors.end_date }),
   };

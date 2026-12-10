@@ -22,6 +22,7 @@ import { LossesTable } from "./CustomerLosses";
 import { getCustomerLosses, getDebtBalances, getDebtHistory } from "./debtsApi";
 import { DebtActionForm, DebtDetails, DebtStatusBadge } from "./DebtDetails";
 import { NewDebtForm } from "./DebtForms";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function customerLoader({ params, request }: LoaderFunctionArgs) {
   const customer = await getCustomer(params.customer ?? "");
@@ -239,5 +240,16 @@ export function CustomerScreen() {
         />
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function CustomerSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable columns={5} />
+    </>
   );
 }

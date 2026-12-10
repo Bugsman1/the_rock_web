@@ -33,6 +33,7 @@ import {
 import type { DailyCashDrawer } from "./dailyCashQuery";
 import { useDailyBalanceStats } from "./DailyCashScreen";
 import { DailyCashTable } from "./DailyCashTable";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 function openedId(drawer: DailyCashDrawer | undefined): string | undefined {
   return drawer === undefined || drawer.kind === "new" ? undefined : drawer.id;
@@ -184,5 +185,16 @@ export function DailyCashProjectScreen() {
         close={close}
       />
     </PageLayout>
+  );
+}
+
+export function DailyCashProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back stats={2}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

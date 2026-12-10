@@ -3425,6 +3425,8 @@ export interface components {
             model: string;
             model_name: string;
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
         /**
          * @description One grinder of a bulk create: its code (unique, soft-deleted grinders' too) and
          *     status (active by default).
@@ -3925,6 +3927,10 @@ export interface components {
             absent_days: $Read<number>;
             /** Format: decimal */
             accrued_salary: $Read<string>;
+            /** Format: decimal */
+            opening_balance?: string | null;
+            /** Format: date */
+            opening_balance_date: $Read<string>;
             /** Format: decimal */
             withdrawn_amount: $Read<string>;
             /**
@@ -4970,6 +4976,13 @@ export interface components {
             results: components["schemas"]["User"][];
         };
         /**
+         * @description * `truck` - Truck
+         *     * `hilux` - Hilux
+         *     * `other` - Other
+         * @enum {string}
+         */
+        PassengersTransportMethodEnum: "truck" | "hilux" | "other";
+        /**
          * @description A cash transaction of a project. Only manual ones are written here; the automatic
          *     ones (supplier, shipment transport and customer debt payments, settlement returns) are
          *     read-only and follow their source. Each starts pending; an approved or rejected one is
@@ -5235,6 +5248,10 @@ export interface components {
             absent_days?: $Read<number>;
             /** Format: decimal */
             accrued_salary?: $Read<string>;
+            /** Format: decimal */
+            opening_balance?: string | null;
+            /** Format: date */
+            opening_balance_date?: $Read<string>;
             /** Format: decimal */
             withdrawn_amount?: $Read<string>;
             /**
@@ -5730,6 +5747,7 @@ export interface components {
             debt?: $Read<string>;
             debts?: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
             transport_method?: components["schemas"]["TransportMethodEnum"];
+            passengers_transport_method?: components["schemas"]["PassengersTransportMethodEnum"] | components["schemas"]["BlankEnum"];
             source?: string;
             project?: number;
             status?: $Read<string>;
@@ -6577,6 +6595,7 @@ export interface components {
             debt: $Read<string>;
             debts: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
             transport_method: components["schemas"]["TransportMethodEnum"];
+            passengers_transport_method?: components["schemas"]["PassengersTransportMethodEnum"] | components["schemas"]["BlankEnum"];
             source: string;
             project: number;
             status: $Read<string>;
@@ -13338,6 +13357,8 @@ export interface operations {
                 format?: "json" | "pdf";
                 /** @description Language of the invoice (`ar` by default; the letterhead stays Arabic). */
                 lang?: "ar" | "fr";
+                /** @description The invoice of one driver, only when the passengers have a transport method of their own (else 400): the bags' or the passengers'. Without it, the whole transport. */
+                part?: "bags" | "passengers";
             };
             header?: never;
             path: {

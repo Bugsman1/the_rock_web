@@ -20,6 +20,12 @@ import { getRoleDetails } from "./usersApi";
 import { UsersTabs } from "./UsersScreen";
 import { useRoleName, RoleForm } from "./RoleForm";
 import { DeleteRoleDrawer } from "./DeleteRoleDrawer";
+import {
+  SkeletonActions,
+  SkeletonHeader,
+  SkeletonTable,
+  SkeletonTabs,
+} from "@/components/ui/LoadingDots";
 
 export async function rolesLoader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams;
@@ -184,5 +190,17 @@ export function RolesScreen() {
 
       <DeleteRoleDrawer role={can("accounts", "delete") ? removing : undefined} onClose={close} />
     </div>
+  );
+}
+
+export function RolesSkeleton() {
+  return (
+    <>
+      <SkeletonHeader stats={1}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTabs count={2} />
+      <SkeletonTable columns={4} />
+    </>
   );
 }

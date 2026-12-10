@@ -75,10 +75,20 @@ describe("backend form", () => {
         passenger_transport_cost_per_person: "50.5",
         unloading_cost_per_bag: "40",
         transport_method: "hilux",
+        passengers_transport_method: "",
         source: "Chami",
         project: 3,
         notes: "Sacs mouillés",
       });
+    });
+
+    it("sends the passengers' own vehicle when they travel apart", () => {
+      expect(
+        shipmentToApi(
+          { ...values, passengersTransportMethod: "truck" },
+          { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" },
+        ),
+      ).toMatchObject({ transport_method: "hilux", passengers_transport_method: "truck" });
     });
   });
 

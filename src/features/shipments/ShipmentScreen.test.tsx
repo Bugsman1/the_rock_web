@@ -172,6 +172,51 @@ describe("ShipmentScreen", () => {
     ).toHaveTextContent(formatMoney(40, "fr"));
   });
 
+  it("offers one driver's invoice when the passengers travel in another vehicle", async () => {
+    answer([firstPayment], "350.00", { passengers_transport_method: "hilux" });
+    const parts: (string | null)[] = [];
+    server.use(
+      http.get(`${API}/shipments/52/invoice/`, ({ request }) => {
+        parts.push(new URL(request.url).searchParams.get("part"));
+        return new HttpResponse(null, { status: 404 });
+      }),
+    );
+    const user = userEvent.setup();
+    openShipment(viewer);
+
+    const vehicle = await screen.findByText(messages.shipments.form.passengersTransportMethod);
+    expect(vehicle.nextElementSibling).toHaveTextContent(messages.shipments.transportMethods.hilux);
+
+    const invoice = messages.shipments.invoice;
+    await user.click(
+      screen.getByRole("button", { name: invoice.open.replace("{number}", "SHP-00052") }),
+    );
+    const choices = within(
+      screen.getByRole("group", { name: invoice.choosePart.replace("{number}", "SHP-00052") }),
+    );
+    expect(choices.getByRole("button", { name: invoice.parts.all })).toBeVisible();
+    expect(choices.getByRole("button", { name: invoice.parts.bags })).toBeVisible();
+    await user.click(choices.getByRole("button", { name: invoice.parts.passengers }));
+    await user.click(screen.getByRole("button", { name: invoice.fr }));
+
+    await waitFor(() => expect(parts).toEqual(["passengers"]));
+  });
+
+  it("offers the whole invoice only when the passengers travel with the bags", async () => {
+    answer([firstPayment]);
+    const user = userEvent.setup();
+    openShipment(viewer);
+
+    const invoice = messages.shipments.invoice;
+    await user.click(
+      await screen.findByRole("button", { name: invoice.open.replace("{number}", "SHP-00052") }),
+    );
+
+    expect(screen.queryByRole("button", { name: invoice.parts.bags })).toBeNull();
+    expect(screen.getByRole("button", { name: invoice.fr })).toBeVisible();
+    expect(screen.queryByText(messages.shipments.form.passengersTransportMethod)).toBeNull();
+  });
+
   it("leads back to the history when opened from it", async () => {
     answer([firstPayment]);
     openShipment(undefined, "/fr/shipments/52?from=history");

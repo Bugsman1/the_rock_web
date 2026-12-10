@@ -11,6 +11,12 @@ import { getProjects } from "@/lib/projectsApi";
 import { cashProjectHref } from "@/lib/routes";
 import type { ProjectBalance } from "./cash";
 import { getBalances } from "./cashApi";
+import {
+  SkeletonBar,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 export async function cashLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -83,5 +89,18 @@ export function CashScreen() {
         </CardGrid>
       )}
     </div>
+  );
+}
+
+export function CashSkeleton() {
+  return (
+    <>
+      <SkeletonHeader>
+        <SkeletonBar className="size-11 rounded-full" />
+      </SkeletonHeader>
+      <SkeletonCards>
+        <SkeletonStats count={6} />
+      </SkeletonCards>
+    </>
   );
 }

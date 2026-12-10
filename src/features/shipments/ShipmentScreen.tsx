@@ -19,6 +19,12 @@ import { EditShipmentForm } from "./ShipmentForm";
 import { cancelShipment, getShipment } from "./shipmentsApi";
 import { DebtForm, DebtPanel } from "./DebtForm";
 import { ShipmentDetails, ShipmentHeader } from "./ShipmentHeader";
+import {
+  SkeletonActions,
+  SkeletonBar,
+  SkeletonDetails,
+  SkeletonPanel,
+} from "@/components/ui/LoadingDots";
 
 export async function shipmentLoader({ params, request }: LoaderFunctionArgs) {
   const fromHistory = new URL(request.url).searchParams.get("from") === "history";
@@ -137,5 +143,20 @@ export function ShipmentScreen() {
         />
       </Drawer>
     </div>
+  );
+}
+
+export function ShipmentSkeleton() {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SkeletonBar className="h-5 w-24" />
+        <SkeletonActions count={2} />
+      </div>
+      <SkeletonDetails count={6} />
+      <SkeletonPanel className="h-32" />
+      <SkeletonBar className="h-6 w-40" />
+      <SkeletonDetails count={9} />
+    </>
   );
 }

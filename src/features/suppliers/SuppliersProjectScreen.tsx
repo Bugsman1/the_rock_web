@@ -27,6 +27,7 @@ import { BalanceAmount, BalanceStatusBadge } from "./SupplierParts";
 import { balanceStatuses, isBalanceStatus } from "./suppliers";
 import type { BalanceStatus, Supplier } from "./suppliers";
 import { getResourceChoices, getSupplierPage } from "./suppliersApi";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 function statusFrom(value: string | null): BalanceStatus | undefined {
   return value !== null && isBalanceStatus(value) ? value : undefined;
@@ -232,5 +233,16 @@ export function SuppliersProjectScreen() {
         />
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function SuppliersProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back stats={1}>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

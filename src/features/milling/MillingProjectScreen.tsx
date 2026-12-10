@@ -29,6 +29,13 @@ import { countMachines, millingShipments, millingStatuses, operationShipments } 
 import { millingQueueFilter, queueGroups } from "./millingFilters";
 import { MillingQueueTable } from "./MillingQueueTable";
 import { MachineList } from "./MachineList";
+import {
+  SkeletonActions,
+  SkeletonBar,
+  SkeletonHeader,
+  SkeletonPanel,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 export const MACHINE_NUMBER = /^\d+$/;
 
@@ -177,5 +184,24 @@ export function MillingProjectScreen() {
         </Drawer>
       </div>
     </FilterSlot>
+  );
+}
+
+export function MillingProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonPanel className="flex flex-col gap-4 p-5">
+        <SkeletonBar className="h-5 w-40" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          {Array.from({ length: 6 }, (_, machine) => (
+            <SkeletonBar key={machine} className="h-16" />
+          ))}
+        </div>
+      </SkeletonPanel>
+      <SkeletonTable columns={6} />
+    </>
   );
 }

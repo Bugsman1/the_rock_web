@@ -19,6 +19,13 @@ import { newShipmentHref, shipmentsProjectHref } from "@/lib/routes";
 import { getStorageSummary, getTopCustomersByBags } from "./shipmentsApi";
 import { bagsInStorage, storageOf, topCustomersOf } from "./shipmentStorage";
 import type { ProjectTopCustomers, TopCustomer } from "./shipmentStorage";
+import {
+  SkeletonActions,
+  SkeletonBar,
+  SkeletonCards,
+  SkeletonKpis,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 export async function shipmentsLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -157,5 +164,25 @@ export function ShipmentsScreen() {
         ))}
       </CardGrid>
     </div>
+  );
+}
+
+export function ShipmentsSkeleton() {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <SkeletonBar className="h-8 w-56" />
+        <SkeletonKpis count={1} className="w-full sm:w-56" />
+        <SkeletonActions count={1} />
+      </div>
+      <SkeletonCards>
+        <SkeletonStats count={2} />
+        <div className="border-line flex flex-col gap-3 border-t pt-4">
+          {Array.from({ length: 3 }, (_, customer) => (
+            <SkeletonBar key={customer} className="h-5 w-full" />
+          ))}
+        </div>
+      </SkeletonCards>
+    </>
   );
 }

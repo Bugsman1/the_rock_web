@@ -13,6 +13,12 @@ import { accountingHref, accountingProjectHref } from "@/lib/routes";
 import { currentMonth, periodFromParams, periodParams } from "./accounting";
 import type { Period } from "./accounting";
 import { getProjectProfits } from "./accountingApi";
+import {
+  SkeletonBar,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 export function PeriodFilter({
   period,
@@ -109,5 +115,18 @@ export function AccountingScreen() {
         </CardGrid>
       )}
     </PageLayout>
+  );
+}
+
+export function AccountingSkeleton() {
+  return (
+    <>
+      <SkeletonHeader description>
+        <SkeletonBar className="h-12 w-64" />
+      </SkeletonHeader>
+      <SkeletonCards>
+        <SkeletonStats count={3} />
+      </SkeletonCards>
+    </>
   );
 }

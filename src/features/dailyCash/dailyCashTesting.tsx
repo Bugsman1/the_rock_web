@@ -71,8 +71,8 @@ export const apiSpend: ApiSchema<"DailyExpense"> = {
   transaction_date: "2026-12-05T09:30:00Z",
   description: "Thé et sucre",
   daily_funding: null,
-  status: "pending",
-  status_display: "En attente",
+  status: "approved",
+  status_display: "Approuvé",
 };
 
 export const apiFunding: ApiSchema<"DailyExpense"> = {

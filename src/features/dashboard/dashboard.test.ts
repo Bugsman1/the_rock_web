@@ -4,6 +4,7 @@ import {
   chosenDay,
   chosenProject,
   projectChoices,
+  shareOfTotal,
   todayFromApi,
 } from "./dashboard";
 import { apiProjectAttention, apiProjectToday, apiToday } from "./dashboardTesting";
@@ -56,5 +57,13 @@ describe("dashboard", () => {
       },
     ]);
     expect(attentionFromApi({ project: 3, project_name: "Zouérat 1" }, 8)).toEqual([]);
+  });
+
+  it("gives each expense its share of the day's expenses, in whole percents", () => {
+    expect(shareOfTotal(3000, [3000, 9000])).toBe(25);
+    expect(shareOfTotal(9000, [3000, 9000])).toBe(75);
+    expect(shareOfTotal(1, [1, 2])).toBe(33);
+    expect(shareOfTotal(0, [0, 0])).toBe(0);
+    expect(shareOfTotal(0, [])).toBe(0);
   });
 });

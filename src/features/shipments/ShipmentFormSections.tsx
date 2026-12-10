@@ -55,6 +55,17 @@ export function ShipmentArrivalFields({ form }: { form: ShipmentForm }) {
         {...register("transportMethod")}
       />
 
+      <Select
+        id="passengersTransportMethod"
+        label={t("passengersTransportMethod")}
+        options={[
+          { value: "", label: t("sameVehicle") },
+          ...transportMethodKeys.map((key) => ({ value: key, label: transports(key) })),
+        ]}
+        error={errors.passengersTransportMethod?.message}
+        {...register("passengersTransportMethod")}
+      />
+
       <TextField
         id="source"
         label={t("source")}

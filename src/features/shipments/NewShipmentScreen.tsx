@@ -7,6 +7,7 @@ import { isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { SHIPMENTS_HREF, shipmentsProjectHref } from "@/lib/routes";
 import { NewShipmentForm } from "./ShipmentForm";
+import { SkeletonForm, SkeletonHeader } from "@/components/ui/LoadingDots";
 
 export async function newShipmentLoader({ request }: LoaderFunctionArgs) {
   const requested = new URL(request.url).searchParams.get("project");
@@ -39,6 +40,15 @@ export function NewShipmentScreen() {
         defaultProject={project}
         backHref={backHref}
       />
+    </div>
+  );
+}
+
+export function NewShipmentSkeleton() {
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <SkeletonHeader back />
+      <SkeletonForm fields={9} />
     </div>
   );
 }

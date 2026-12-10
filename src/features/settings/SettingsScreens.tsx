@@ -25,6 +25,12 @@ import {
 } from "@/lib/routes";
 import { matchesSearch } from "@/lib/search";
 import { roleLabel } from "@/lib/users";
+import {
+  SkeletonBar,
+  SkeletonHeader,
+  SkeletonPanel,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 type SettingsSectionKey = "profile" | "language" | "projects" | "reports";
 
@@ -184,5 +190,55 @@ export function LanguageScreen() {
         })}
       </ul>
     </PageLayout>
+  );
+}
+
+export function SettingsHomeSkeleton() {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <SkeletonHeader />
+      <SkeletonBar className="h-11 w-full max-w-xl" />
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, section) => (
+          <SkeletonPanel key={section} className="flex items-center gap-4 p-6">
+            <SkeletonBar className="size-14 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+              <SkeletonBar className="h-6 w-32" />
+              <SkeletonBar className="h-4 w-full" />
+            </div>
+          </SkeletonPanel>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ProfileSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description />
+      <SkeletonPanel className="flex flex-col gap-6 p-6">
+        <div className="flex items-center gap-4">
+          <SkeletonBar className="size-16 shrink-0 rounded-full" />
+          <div className="flex flex-col gap-2">
+            <SkeletonBar className="h-6 w-48" />
+            <SkeletonBar className="h-4 w-28" />
+          </div>
+        </div>
+        <SkeletonStats count={4} className="sm:grid-cols-3" />
+      </SkeletonPanel>
+    </>
+  );
+}
+
+export function LanguageSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SkeletonPanel className="h-20" />
+        <SkeletonPanel className="h-20" />
+      </div>
+    </>
   );
 }

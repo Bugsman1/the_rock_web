@@ -21,6 +21,7 @@ import FileTypePdfIcon from "@/icons/file-type-pdf.svg?react";
 import FlagFrIcon from "@/icons/flag-fr.svg?react";
 import FlagMrIcon from "@/icons/flag-mr.svg?react";
 import FlameIcon from "@/icons/flame.svg?react";
+import FlaskIcon from "@/icons/flask.svg?react";
 import HistoryIcon from "@/icons/history.svg?react";
 import IdBadgeIcon from "@/icons/id-badge.svg?react";
 import LayoutDashboardIcon from "@/icons/layout-dashboard.svg?react";
@@ -36,6 +37,7 @@ import PlayerPlayIcon from "@/icons/player-play.svg?react";
 import PlusIcon from "@/icons/plus.svg?react";
 import PrinterIcon from "@/icons/printer.svg?react";
 import ReceiptIcon from "@/icons/receipt.svg?react";
+import ScaleIcon from "@/icons/scale.svg?react";
 import RefreshIcon from "@/icons/refresh.svg?react";
 import SearchIcon from "@/icons/magnifying-glass.svg?react";
 import SettingsIcon from "@/icons/settings.svg?react";
@@ -77,6 +79,7 @@ const glyphs = {
   "flag-fr": FlagFrIcon,
   "flag-mr": FlagMrIcon,
   flame: FlameIcon,
+  flask: FlaskIcon,
   history: HistoryIcon,
   "id-badge": IdBadgeIcon,
   "layout-dashboard": LayoutDashboardIcon,
@@ -93,6 +96,7 @@ const glyphs = {
   printer: PrinterIcon,
   receipt: ReceiptIcon,
   refresh: RefreshIcon,
+  scale: ScaleIcon,
   search: SearchIcon,
   settings: SettingsIcon,
   "shield-lock": ShieldLockIcon,

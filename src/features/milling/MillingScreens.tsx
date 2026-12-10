@@ -14,6 +14,13 @@ import type { MachineStatus } from "@/lib/grinding";
 import { combineSummaries, isBacklogged, millingOf, projectsForSite } from "./milling";
 import type { MillingSummary, SiteFilter } from "./milling";
 import { getMillingSummary } from "./millingApi";
+import {
+  SkeletonBar,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonKpis,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 const machineStatusDots: Record<MachineStatus, string> = {
   running: "bg-success-700",
@@ -181,5 +188,20 @@ export function MillingScreen() {
         ))}
       </CardGrid>
     </div>
+  );
+}
+
+export function MillingSkeleton() {
+  return (
+    <>
+      <SkeletonHeader>
+        <SkeletonBar className="h-10 w-64" />
+      </SkeletonHeader>
+      <SkeletonKpis count={4} className="sm:grid-cols-2 xl:grid-cols-4" />
+      <SkeletonCards>
+        <SkeletonBar className="h-8 w-48" />
+        <SkeletonStats count={2} />
+      </SkeletonCards>
+    </>
   );
 }

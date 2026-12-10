@@ -18,6 +18,12 @@ import { SettlementForm } from "./SettlementForm";
 import { settlementAmountsFromSettlement } from "./settlements";
 import type { NewSettlementValues, Settlement } from "./settlements";
 import { getSettlement, updateSettlementAmounts } from "./settlementsApi";
+import {
+  SkeletonActions,
+  SkeletonDetails,
+  SkeletonHeader,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 export async function settlementLoader({ params, request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -198,5 +204,17 @@ export function SettlementScreen() {
       {canEdit ? <EditSettlementDrawer settlement={settlement} open={editing} /> : null}
       {canDelete ? <DeleteSettlementDrawer settlement={settlement} open={deleting} /> : null}
     </PageLayout>
+  );
+}
+
+export function SettlementSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={2} />
+      </SkeletonHeader>
+      <SkeletonDetails count={6} />
+      <SkeletonTable rows={4} columns={3} />
+    </>
   );
 }

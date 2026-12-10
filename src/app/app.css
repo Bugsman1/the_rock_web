@@ -43,6 +43,11 @@
   --color-danger-300: #fca5a5;
   --color-danger-700: #b91c1c;
 
+  --color-gold-50: #fdf8ec;
+  --color-gold-100: #f8ecc9;
+  --color-gold-300: #e3c77d;
+  --color-gold-700: #8a6514;
+
   --radius-action: 10px;
   --radius-field: 12px;
   --radius-card: 20px;
@@ -126,6 +131,11 @@
   --color-danger-100: #3d1a1d;
   --color-danger-300: #7f2d2d;
   --color-danger-700: #e5484d;
+
+  --color-gold-50: #2a2414;
+  --color-gold-100: #3a3118;
+  --color-gold-300: #7a6428;
+  --color-gold-700: #e0b94f;
 
   --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 40px rgba(0, 0, 0, 0.45);

@@ -1,1 +1,1 @@
-export { DashboardScreen, dashboardLoader } from "./DashboardScreen";
+export { DashboardScreen, dashboardLoader, DashboardSkeleton } from "./DashboardScreen";

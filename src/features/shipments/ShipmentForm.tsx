@@ -56,6 +56,7 @@ export function NewShipmentForm({
         arrivalTime: defaultArrivalTime,
         bagCount: Number.NaN,
         transportMethod: transportMethodKeys[0],
+        passengersTransportMethod: "",
         source: "",
         bagFare: Number.NaN,
         passengerCount: Number.NaN,

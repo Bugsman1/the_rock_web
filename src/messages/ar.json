@@ -566,7 +566,9 @@
       },
       "saveChanges": "حفظ التعديلات",
       "debt": "الدين",
-      "debtNotes": "سبب الدين"
+      "debtNotes": "سبب الدين",
+      "passengersTransportMethod": "وسيلة نقل الركاب",
+      "sameVehicle": "نفس وسيلة نقل الأكياس"
     },
     "totalBags": "إجمالي الأكياس في جميع المشاريع",
     "clientsLabel": "العملاء",
@@ -625,7 +627,13 @@
       "open": "فاتورة الشحنة {number} (PDF)",
       "languages": "لغة فاتورة الشحنة {number}",
       "ar": "عربية",
-      "fr": "فرنسية"
+      "fr": "فرنسية",
+      "parts": {
+        "all": "الفاتورة كاملة",
+        "bags": "سائق الأكياس",
+        "passengers": "سائق الركاب"
+      },
+      "choosePart": "الفاتورة المطلوبة للشحنة {number}"
     },
     "detail": {
       "title": "الشحنة {number}",
@@ -974,7 +982,8 @@
       "days": "الأيام",
       "repayment": "طريقة السداد",
       "costPerGram": "السعر للغرام",
-      "refinedGold": "الذهب المصفّى"
+      "refinedGold": "الذهب المصفّى",
+      "openingBalance": "الرصيد الافتتاحي"
     },
     "form": {
       "newTitle": "موظف جديد",
@@ -989,7 +998,8 @@
       "amountInvalid": "أدخل مبلغًا أكبر من صفر",
       "endBeforeStart": "تاريخ النهاية لا يمكن أن يسبق تاريخ البدء",
       "absenceEndBeforeStart": "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية",
-      "costInvalid": "أدخل سعرًا أكبر من صفر"
+      "costInvalid": "أدخل سعرًا أكبر من صفر",
+      "openingBalanceInvalid": "أدخل مبلغًا موجبًا أو صفرًا"
     },
     "remove": {
       "title": "حذف الموظف",
@@ -1100,7 +1110,8 @@
     },
     "allJobs": "كل الوظائف",
     "grams": "{grams} غ",
-    "perGram": "{amount} / غ"
+    "perGram": "{amount} / غ",
+    "openingBalanceOn": "{amount} بتاريخ {date}"
   },
   "inventory": {
     "title": "المخزون",
@@ -1742,15 +1753,18 @@
       },
       "refining": {
         "title": "تصفية اليوم",
-        "gold": "ذهب بدون زئبق",
+        "gold": "الذهب الصافي",
         "goldWithMercury": "ذهب بالزئبق",
         "refinings": "عمليات التصفية",
-        "notWeighed": "غير موزونة"
+        "notWeighed": "غير موزونة",
+        "open": "عرض التصفية"
       },
       "mercury": {
         "title": "الزئبق",
         "spent": "المستعمل اليوم",
-        "remaining": "المتبقي في المخزن"
+        "remaining": "المتبقي في المخزن",
+        "open": "المخزون",
+        "noStock": "لا يوجد مخزون مسجّل"
       },
       "cash": {
         "title": "صندوق اليوم",
@@ -1764,7 +1778,11 @@
         "refinersBalance": "صندوق المصفّين",
         "category": "المصاريف حسب الفئة",
         "amount": "المبلغ",
-        "noExpenses": "لا توجد مصاريف معتمدة في هذا اليوم."
+        "noExpenses": "لا توجد مصاريف معتمدة في هذا اليوم.",
+        "pending": "{amount} بانتظار الاعتماد",
+        "positive": "رصيد موجب",
+        "negative": "رصيد سالب",
+        "open": "الصندوق اليومي"
       }
     },
     "day": "التاريخ",

@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { dailyCashProjectHref } from "@/lib/routes";
 import type { DailyBalance } from "./dailyCash";
 import { getDailyBalances } from "./dailyCashApi";
+import { SkeletonCards, SkeletonHeader, SkeletonStats } from "@/components/ui/LoadingDots";
 
 export async function dailyCashLoader({ params }: LoaderFunctionArgs) {
   const balances = await getDailyBalances();
@@ -62,5 +63,16 @@ export function DailyCashScreen() {
         </CardGrid>
       )}
     </div>
+  );
+}
+
+export function DailyCashSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={2} />
+      </SkeletonCards>
+    </>
   );
 }

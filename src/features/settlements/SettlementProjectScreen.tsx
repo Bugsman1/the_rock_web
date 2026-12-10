@@ -19,6 +19,7 @@ import { matchesSearch } from "@/lib/search";
 import { getShipments } from "@/lib/shipmentsApi";
 import { getSettlementPage } from "./settlementsApi";
 import { SettlementTable, WaitingShipmentsTable } from "./SettlementTables";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function settlementProjectLoader({ params, request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -128,5 +129,17 @@ export function SettlementProjectScreen() {
         ) : null}
       </TablePanel>
     </PageLayout>
+  );
+}
+
+export function SettlementProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonTable rows={3} columns={4} />
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

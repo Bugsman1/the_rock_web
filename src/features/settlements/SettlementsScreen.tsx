@@ -11,6 +11,7 @@ import { getProjects } from "@/lib/projectsApi";
 import { settlementsProjectHref } from "@/lib/routes";
 import { settlementsOf } from "./settlements";
 import { getSettlementSummary } from "./settlementsApi";
+import { SkeletonCards, SkeletonHeader, SkeletonStats } from "@/components/ui/LoadingDots";
 
 export async function settlementsLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -64,5 +65,16 @@ export function SettlementsScreen() {
         ))}
       </CardGrid>
     </div>
+  );
+}
+
+export function SettlementsSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={2} />
+      </SkeletonCards>
+    </>
   );
 }

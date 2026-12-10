@@ -36,6 +36,7 @@ import { storageOf, storedStatuses } from "./shipmentStorage";
 import { shipmentGroupChoices, shipmentListFilter } from "./shipmentHistory";
 import { ClientQueueTable } from "./ClientQueueTable";
 import { ShipmentFilterMenu } from "./ShipmentFilters";
+import { SkeletonActions, SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 async function getGrindingChoices(project: string) {
   const [grinders, operators, running, shipments] = await Promise.all([
@@ -207,5 +208,16 @@ export function ProjectStorageScreen() {
         closeHref={shipmentsProjectHref(project.id, listParams)}
       />
     </PageLayout>
+  );
+}
+
+export function ProjectStorageSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back>
+        <SkeletonActions count={2} />
+      </SkeletonHeader>
+      <SkeletonTable columns={5} search />
+    </>
   );
 }

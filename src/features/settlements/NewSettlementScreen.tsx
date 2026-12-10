@@ -22,6 +22,7 @@ import { SettlementForm } from "./SettlementForm";
 import { isSettlementKind, settlementKinds } from "./settlements";
 import type { NewSettlementValues, SettlementKind } from "./settlements";
 import { createSettlement } from "./settlementsApi";
+import { SkeletonForm, SkeletonHeader } from "@/components/ui/LoadingDots";
 
 export async function newSettlementLoader({ request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams;
@@ -149,5 +150,14 @@ export function NewSettlementScreen() {
         )}
       </section>
     </PageLayout>
+  );
+}
+
+export function NewSettlementSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonForm fields={6} />
+    </>
   );
 }

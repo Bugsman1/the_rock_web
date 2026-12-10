@@ -6,16 +6,27 @@ import {
   accountingProjectLoader,
   AccountingScreen,
   accountingLoader,
+  AccountingProjectSkeleton,
+  AccountingSkeleton,
 } from "@/features/accounting";
-import { AuditLogScreen, auditLogLoader } from "@/features/audit";
+import { AuditLogScreen, auditLogLoader, AuditLogSkeleton } from "@/features/audit";
 import { LoginScreen } from "@/features/auth";
-import { CashProjectScreen, cashProjectLoader, CashScreen, cashLoader } from "@/features/cash";
-import { DashboardScreen, dashboardLoader } from "@/features/dashboard";
+import {
+  CashProjectScreen,
+  cashProjectLoader,
+  CashScreen,
+  cashLoader,
+  CashProjectSkeleton,
+  CashSkeleton,
+} from "@/features/cash";
+import { DashboardScreen, dashboardLoader, DashboardSkeleton } from "@/features/dashboard";
 import {
   DailyCashProjectScreen,
   DailyCashScreen,
   dailyCashLoader,
   dailyCashProjectLoader,
+  DailyCashProjectSkeleton,
+  DailyCashSkeleton,
 } from "@/features/dailyCash";
 import {
   CustomerScreen,
@@ -24,6 +35,9 @@ import {
   customersProjectLoader,
   CustomersScreen,
   customersLoader,
+  CustomerSkeleton,
+  CustomersProjectSkeleton,
+  CustomersSkeleton,
 } from "@/features/customers";
 import {
   EmployeeScreen,
@@ -32,6 +46,9 @@ import {
   employeesProjectLoader,
   EmployeesScreen,
   employeesLoader,
+  EmployeeSkeleton,
+  EmployeesSkeleton,
+  EmployeesProjectSkeleton,
 } from "@/features/employees";
 import {
   InventoryProjectScreen,
@@ -40,6 +57,9 @@ import {
   inventoryLoader,
   ResourceScreen,
   resourceLoader,
+  InventorySkeleton,
+  InventoryProjectSkeleton,
+  ResourceSkeleton,
 } from "@/features/inventory";
 import {
   MachineDetailScreen,
@@ -48,12 +68,17 @@ import {
   millingProjectLoader,
   MillingScreen,
   millingLoader,
+  MachineSkeleton,
+  MillingProjectSkeleton,
+  MillingSkeleton,
 } from "@/features/milling";
 import {
   RefiningProjectScreen,
   refiningProjectLoader,
   RefiningScreen,
   refiningLoader,
+  RefiningProjectSkeleton,
+  RefiningSkeleton,
 } from "@/features/refining";
 import {
   GrinderFormScreen,
@@ -70,6 +95,14 @@ import {
   ReportSchedulesScreen,
   reportSchedulesLoader,
   SettingsHomeScreen,
+  ProjectsSkeleton,
+  ProjectSettingsSkeleton,
+  ProjectFormSkeleton,
+  GrinderFormSkeleton,
+  ReportSchedulesSkeleton,
+  SettingsHomeSkeleton,
+  ProfileSkeleton,
+  LanguageSkeleton,
 } from "@/features/settings";
 import {
   NewSettlementScreen,
@@ -80,6 +113,10 @@ import {
   settlementLoader,
   SettlementsScreen,
   settlementsLoader,
+  NewSettlementSkeleton,
+  SettlementProjectSkeleton,
+  SettlementSkeleton,
+  SettlementsSkeleton,
 } from "@/features/settlements";
 import { AppShell } from "@/features/shell";
 import {
@@ -93,6 +130,11 @@ import {
   shipmentLoader,
   ShipmentScreen,
   shipmentsLoader,
+  NewShipmentSkeleton,
+  ShipmentSkeleton,
+  ShipmentsSkeleton,
+  ProjectStorageSkeleton,
+  ShipmentHistorySkeleton,
 } from "@/features/shipments";
 import {
   SupplierScreen,
@@ -101,8 +143,18 @@ import {
   suppliersProjectLoader,
   SuppliersScreen,
   suppliersLoader,
+  SupplierSkeleton,
+  SuppliersProjectSkeleton,
+  SuppliersSkeleton,
 } from "@/features/suppliers";
-import { RolesScreen, rolesLoader, UsersScreen, usersLoader } from "@/features/users";
+import {
+  RolesScreen,
+  rolesLoader,
+  UsersScreen,
+  usersLoader,
+  UsersSkeleton,
+  RolesSkeleton,
+} from "@/features/users";
 import { defaultLocale, isLocale } from "@/i18n/locales";
 import type { Locale } from "@/i18n/locales";
 import { localizedHref, pathnameWithoutLocale, Redirect, usePathname } from "@/i18n/navigation";
@@ -170,7 +222,11 @@ function SignedInLayout() {
         {nextPathname === undefined ? (
           <Outlet />
         ) : (
-          <LoadingPage pathname={nextPathname} projectScoped={projectScoped} />
+          <LoadingPage
+            routes={sectionRoutes}
+            pathname={nextPathname}
+            projectScoped={projectScoped}
+          />
         )}
       </AppShell>
     </AccessContext>
@@ -178,115 +234,256 @@ function SignedInLayout() {
 }
 
 const sectionRoutes: RouteObject[] = [
-  { path: "dashboard", loader: dashboardLoader, element: <DashboardScreen /> },
-  { path: "customers", loader: customersLoader, element: <CustomersScreen /> },
+  {
+    path: "dashboard",
+    loader: dashboardLoader,
+    element: <DashboardScreen />,
+    handle: <DashboardSkeleton />,
+  },
+  {
+    path: "customers",
+    loader: customersLoader,
+    element: <CustomersScreen />,
+    handle: <CustomersSkeleton />,
+  },
   {
     path: "customers/projects/:project",
     loader: customersProjectLoader,
     element: <CustomersProjectScreen />,
+    handle: <CustomersProjectSkeleton />,
   },
-  { path: "customers/:customer", loader: customerLoader, element: <CustomerScreen /> },
-  { path: "settlements", loader: settlementsLoader, element: <SettlementsScreen /> },
-  { path: "settlements/new", loader: newSettlementLoader, element: <NewSettlementScreen /> },
+  {
+    path: "customers/:customer",
+    loader: customerLoader,
+    element: <CustomerScreen />,
+    handle: <CustomerSkeleton />,
+  },
+  {
+    path: "settlements",
+    loader: settlementsLoader,
+    element: <SettlementsScreen />,
+    handle: <SettlementsSkeleton />,
+  },
+  {
+    path: "settlements/new",
+    loader: newSettlementLoader,
+    element: <NewSettlementScreen />,
+    handle: <NewSettlementSkeleton />,
+  },
   {
     path: "settlements/projects/:project",
     loader: settlementProjectLoader,
     element: <SettlementProjectScreen />,
+    handle: <SettlementProjectSkeleton />,
   },
-  { path: "settlements/:settlement", loader: settlementLoader, element: <SettlementScreen /> },
-  { path: "users", loader: usersLoader, element: <UsersScreen /> },
-  { path: "users/roles", loader: rolesLoader, element: <RolesScreen /> },
-  { path: "shipments", loader: shipmentsLoader, element: <ShipmentsScreen /> },
-  { path: "shipments/new", loader: newShipmentLoader, element: <NewShipmentScreen /> },
-  { path: "shipments/:shipment", loader: shipmentLoader, element: <ShipmentScreen /> },
+  {
+    path: "settlements/:settlement",
+    loader: settlementLoader,
+    element: <SettlementScreen />,
+    handle: <SettlementSkeleton />,
+  },
+  { path: "users", loader: usersLoader, element: <UsersScreen />, handle: <UsersSkeleton /> },
+  { path: "users/roles", loader: rolesLoader, element: <RolesScreen />, handle: <RolesSkeleton /> },
+  {
+    path: "shipments",
+    loader: shipmentsLoader,
+    element: <ShipmentsScreen />,
+    handle: <ShipmentsSkeleton />,
+  },
+  {
+    path: "shipments/new",
+    loader: newShipmentLoader,
+    element: <NewShipmentScreen />,
+    handle: <NewShipmentSkeleton />,
+  },
+  {
+    path: "shipments/:shipment",
+    loader: shipmentLoader,
+    element: <ShipmentScreen />,
+    handle: <ShipmentSkeleton />,
+  },
   {
     path: "shipments/projects/:project",
     loader: projectStorageLoader,
     element: <ProjectStorageScreen />,
+    handle: <ProjectStorageSkeleton />,
   },
   {
     path: "shipments/projects/:project/history",
     loader: projectShipmentsLoader,
     element: <ShipmentHistoryScreen />,
+    handle: <ShipmentHistorySkeleton />,
   },
-  { path: "milling", loader: millingLoader, element: <MillingScreen /> },
+  {
+    path: "milling",
+    loader: millingLoader,
+    element: <MillingScreen />,
+    handle: <MillingSkeleton />,
+  },
   {
     path: "milling/projects/:project",
     loader: millingProjectLoader,
     element: <MillingProjectScreen />,
+    handle: <MillingProjectSkeleton />,
   },
   {
     path: "milling/projects/:project/machines/:machine",
     loader: machineLoader,
     element: <MachineDetailScreen />,
+    handle: <MachineSkeleton />,
   },
-  { path: "refining", loader: refiningLoader, element: <RefiningScreen /> },
+  {
+    path: "refining",
+    loader: refiningLoader,
+    element: <RefiningScreen />,
+    handle: <RefiningSkeleton />,
+  },
   {
     path: "refining/projects/:project",
     loader: refiningProjectLoader,
     element: <RefiningProjectScreen />,
+    handle: <RefiningProjectSkeleton />,
   },
-  { path: "inventory", loader: inventoryLoader, element: <InventoryScreen /> },
+  {
+    path: "inventory",
+    loader: inventoryLoader,
+    element: <InventoryScreen />,
+    handle: <InventorySkeleton />,
+  },
   {
     path: "inventory/projects/:project",
     loader: inventoryProjectLoader,
     element: <InventoryProjectScreen />,
+    handle: <InventoryProjectSkeleton />,
   },
   {
     path: "inventory/resources/:resource",
     loader: resourceLoader,
     element: <ResourceScreen />,
+    handle: <ResourceSkeleton />,
   },
-  { path: "employees", loader: employeesLoader, element: <EmployeesScreen /> },
+  {
+    path: "employees",
+    loader: employeesLoader,
+    element: <EmployeesScreen />,
+    handle: <EmployeesSkeleton />,
+  },
   {
     path: "employees/projects/:project",
     loader: employeesProjectLoader,
     element: <EmployeesProjectScreen />,
+    handle: <EmployeesProjectSkeleton />,
   },
-  { path: "employees/:employee", loader: employeeLoader, element: <EmployeeScreen /> },
-  { path: "suppliers", loader: suppliersLoader, element: <SuppliersScreen /> },
+  {
+    path: "employees/:employee",
+    loader: employeeLoader,
+    element: <EmployeeScreen />,
+    handle: <EmployeeSkeleton />,
+  },
+  {
+    path: "suppliers",
+    loader: suppliersLoader,
+    element: <SuppliersScreen />,
+    handle: <SuppliersSkeleton />,
+  },
   {
     path: "suppliers/projects/:project",
     loader: suppliersProjectLoader,
     element: <SuppliersProjectScreen />,
+    handle: <SuppliersProjectSkeleton />,
   },
-  { path: "suppliers/:supplier", loader: supplierLoader, element: <SupplierScreen /> },
-  { path: "audit-log", loader: auditLogLoader, element: <AuditLogScreen /> },
-  { path: "accounting", loader: accountingLoader, element: <AccountingScreen /> },
+  {
+    path: "suppliers/:supplier",
+    loader: supplierLoader,
+    element: <SupplierScreen />,
+    handle: <SupplierSkeleton />,
+  },
+  {
+    path: "audit-log",
+    loader: auditLogLoader,
+    element: <AuditLogScreen />,
+    handle: <AuditLogSkeleton />,
+  },
+  {
+    path: "accounting",
+    loader: accountingLoader,
+    element: <AccountingScreen />,
+    handle: <AccountingSkeleton />,
+  },
   {
     path: "accounting/projects/:project",
     loader: accountingProjectLoader,
     element: <AccountingProjectScreen />,
+    handle: <AccountingProjectSkeleton />,
   },
-  { path: "cash", loader: cashLoader, element: <CashScreen /> },
-  { path: "cash/projects/:project", loader: cashProjectLoader, element: <CashProjectScreen /> },
-  { path: "daily-cash", loader: dailyCashLoader, element: <DailyCashScreen /> },
+  { path: "cash", loader: cashLoader, element: <CashScreen />, handle: <CashSkeleton /> },
+  {
+    path: "cash/projects/:project",
+    loader: cashProjectLoader,
+    element: <CashProjectScreen />,
+    handle: <CashProjectSkeleton />,
+  },
+  {
+    path: "daily-cash",
+    loader: dailyCashLoader,
+    element: <DailyCashScreen />,
+    handle: <DailyCashSkeleton />,
+  },
   {
     path: "daily-cash/projects/:project",
     loader: dailyCashProjectLoader,
     element: <DailyCashProjectScreen />,
+    handle: <DailyCashProjectSkeleton />,
   },
-  { path: "settings", element: <SettingsHomeScreen /> },
-  { path: "settings/profile", loader: profileLoader, element: <ProfileScreen /> },
-  { path: "settings/language", element: <LanguageScreen /> },
-  { path: "settings/projects", loader: projectsLoader, element: <ProjectsScreen /> },
-  { path: "settings/reports", loader: reportSchedulesLoader, element: <ReportSchedulesScreen /> },
-  { path: "settings/projects/new", loader: projectFormLoader, element: <ProjectFormScreen /> },
-  { path: "settings/projects/:project", loader: projectLoader, element: <ProjectSettingsScreen /> },
+  { path: "settings", element: <SettingsHomeScreen />, handle: <SettingsHomeSkeleton /> },
+  {
+    path: "settings/profile",
+    loader: profileLoader,
+    element: <ProfileScreen />,
+    handle: <ProfileSkeleton />,
+  },
+  { path: "settings/language", element: <LanguageScreen />, handle: <LanguageSkeleton /> },
+  {
+    path: "settings/projects",
+    loader: projectsLoader,
+    element: <ProjectsScreen />,
+    handle: <ProjectsSkeleton />,
+  },
+  {
+    path: "settings/reports",
+    loader: reportSchedulesLoader,
+    element: <ReportSchedulesScreen />,
+    handle: <ReportSchedulesSkeleton />,
+  },
+  {
+    path: "settings/projects/new",
+    loader: projectFormLoader,
+    element: <ProjectFormScreen />,
+    handle: <ProjectFormSkeleton />,
+  },
+  {
+    path: "settings/projects/:project",
+    loader: projectLoader,
+    element: <ProjectSettingsScreen />,
+    handle: <ProjectSettingsSkeleton />,
+  },
   {
     path: "settings/projects/:project/edit",
     loader: projectFormLoader,
     element: <ProjectFormScreen />,
+    handle: <ProjectFormSkeleton />,
   },
   {
     path: "settings/projects/:project/machines/new",
     loader: grinderFormLoader,
     element: <GrinderFormScreen />,
+    handle: <GrinderFormSkeleton />,
   },
   {
     path: "settings/projects/:project/machines/:machine",
     loader: grinderFormLoader,
     element: <GrinderFormScreen />,
+    handle: <GrinderFormSkeleton />,
   },
 ];
 
@@ -294,6 +491,11 @@ export const routes: RouteObject[] = [
   { path: "/", element: <Redirect locale={defaultLocale} href={LOGIN_HREF} /> },
   {
     path: "/:locale",
+    middleware: [
+      ({ params }) => {
+        document.documentElement.lang = localeOf(params);
+      },
+    ],
     element: <LocaleLayout />,
     children: [
       {
@@ -305,7 +507,7 @@ export const routes: RouteObject[] = [
         loader: loadSignedInUser,
         shouldRevalidate: () => false,
         element: <SignedInLayout />,
-        hydrateFallbackElement: <FirstLoad />,
+        hydrateFallbackElement: <FirstLoad routes={sectionRoutes} />,
         errorElement: <PageError />,
         children: [{ errorElement: <PageError />, children: sectionRoutes }],
       },

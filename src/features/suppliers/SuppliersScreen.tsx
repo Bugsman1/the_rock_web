@@ -11,6 +11,7 @@ import { getProjects } from "@/lib/projectsApi";
 import { suppliersProjectHref } from "@/lib/routes";
 import { suppliersOf } from "./suppliers";
 import { getSupplierSummary } from "./suppliersApi";
+import { SkeletonCards, SkeletonHeader, SkeletonStats } from "@/components/ui/LoadingDots";
 
 export async function suppliersLoader({ params }: LoaderFunctionArgs) {
   const inService = (await getProjects()).filter(isInService);
@@ -65,5 +66,16 @@ export function SuppliersScreen() {
         </CardGrid>
       )}
     </div>
+  );
+}
+
+export function SuppliersSkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={5} />
+      </SkeletonCards>
+    </>
   );
 }

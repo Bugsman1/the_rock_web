@@ -102,7 +102,7 @@ export function PrivateStats({ stats }: { stats: readonly PageStat[] }) {
   const shown = useAmountsShown();
 
   return (
-    <div className="rounded-card border-line bg-surface shadow-subtle flex grow basis-96 items-center gap-4 border-[1.5px] py-2.5 ps-6 pe-2">
+    <div className="rounded-card border-line bg-surface shadow-subtle flex basis-full items-center gap-4 border-[1.5px] py-2.5 ps-6 pe-2">
       <dl className="flex flex-1 flex-wrap justify-between gap-x-8 gap-y-2">
         {stats.map((stat) => (
           <div key={stat.label} className="flex flex-col gap-0.5">

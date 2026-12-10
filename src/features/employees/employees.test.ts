@@ -24,6 +24,7 @@ const schemaMessages = {
   salaryInvalid: "salary",
   costInvalid: "cost",
   endBeforeStart: "endBeforeStart",
+  openingBalanceInvalid: "openingBalance",
 };
 
 const employeeSchema = createEmployeeSchema(schemaMessages, false);
@@ -36,6 +37,7 @@ const validEmployee = {
   phone: "46109325",
   monthlySalary: 15000,
   costPerGram: Number.NaN,
+  openingBalance: Number.NaN,
   startedOn: "2026-09-01",
   startTime: "08:30",
   endedOn: "",
@@ -99,7 +101,16 @@ describe("employee form", () => {
     ).toEqual([["monthlySalary", "salary"]]);
   });
 
+  it("takes an optional opening balance of zero or more", () => {
+    expect(employeeSchema.safeParse({ ...validEmployee, openingBalance: 0 }).success).toBe(true);
+    expect(employeeSchema.safeParse({ ...validEmployee, openingBalance: 2500 }).success).toBe(true);
+    expect(issues(employeeSchema.safeParse({ ...validEmployee, openingBalance: -1 }))).toEqual([
+      ["openingBalance", "openingBalance"],
+    ]);
+  });
+
   it("knows its fields", () => {
+    expect(isEmployeeField("openingBalance")).toBe(true);
     expect(isEmployeeField("costPerGram")).toBe(true);
     expect(isEmployeeField("endedOn")).toBe(true);
     expect(isEmployeeField("matricule")).toBe(false);
@@ -171,6 +182,7 @@ describe("employees from and to the backend", () => {
       earned: expect.closeTo(395860.29, 2),
       withdrawn: 60000,
       balance: expect.closeTo(335860.29, 2),
+      openingBalance: undefined,
       accumulated: expect.closeTo(335860.29, 2),
       debt: 5000.5,
       debtLeft: 9500,
@@ -178,6 +190,14 @@ describe("employees from and to the backend", () => {
       otherDebtLeft: 2500,
     });
     expect(employeeFromApi(apiEmployee(7)).endedOn).toBeUndefined();
+  });
+
+  it("reads the opening balance with the day it was given", () => {
+    expect(
+      employeeFromApi(
+        apiEmployee(7, { opening_balance: "12000.00", opening_balance_date: "2026-12-10" }),
+      ).openingBalance,
+    ).toEqual({ amount: 12000, on: "2026-12-10" });
   });
 
   it("reads a gold refiner's cost per gram, its history and the gold refined", () => {
@@ -215,7 +235,11 @@ describe("employees from and to the backend", () => {
       phone: "+22246109325",
       start_date: "2026-09-01T08:30:00.000Z",
       end_date: null,
+      opening_balance: null,
     });
+    expect(
+      employeeToApi({ ...values, openingBalance: 12000 }, "2026-09-01T08:30:00.000Z"),
+    ).toMatchObject({ opening_balance: "12000" });
     expect(newEmployeeToApi("11", values, "2026-09-01T08:30:00.000Z")).toMatchObject({
       project: 11,
       monthly_salary: "15000",

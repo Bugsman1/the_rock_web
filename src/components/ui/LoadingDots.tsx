@@ -31,162 +31,200 @@ export function DrawerFormSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex animate-pulse flex-col gap-5">
       {repeat(4, (field) => (
-        <div key={field} className="flex flex-col gap-1.5">
-          <div className={`${bar} h-4 w-28`} />
-          <div className={`${bar} h-12 w-full`} />
-        </div>
+        <SkeletonField key={field} />
       ))}
-      <div className="flex gap-3">
-        <div className={`${bar} h-13 w-40`} />
-        <div className={`${bar} h-13 w-28`} />
-      </div>
+      <SkeletonActions count={2} />
     </div>
   );
 }
 
-export type SkeletonShape = "cards" | "table" | "form" | "detail";
-
-const bar = "bg-line-subtle rounded-lg";
 const panel = "rounded-card border-line bg-surface border-[1.5px]";
 
 function repeat(count: number, render: (index: number) => ReactNode) {
   return Array.from({ length: count }, (_, index) => render(index));
 }
 
-function CardsSkeleton() {
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className={`${bar} h-8 w-48`} />
-        <div className={`${panel} h-16 w-56`} />
-        <div className={`${bar} h-13 w-44`} />
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        {repeat(2, (index) => (
-          <div key={index} className={`${panel} flex h-72 flex-col gap-5 p-6`}>
-            <div className={`${bar} h-6 w-40`} />
-            <div className="grid grid-cols-2 gap-4">
-              {repeat(2, (stat) => (
-                <div key={stat} className="flex flex-col gap-2">
-                  <div className={`${bar} h-3 w-20`} />
-                  <div className={`${bar} h-6 w-16`} />
-                </div>
-              ))}
-            </div>
-            {repeat(3, (line) => (
-              <div key={line} className="flex flex-col gap-2">
-                <div className={`${bar} h-4 w-2/3`} />
-                <div className={`${bar} h-1.5 w-full`} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function TableSkeleton() {
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className={`${bar} h-8 w-56`} />
-        <div className={`${bar} h-11 w-full max-w-md`} />
-        <div className={`${bar} h-13 w-40`} />
-      </div>
-
-      <div className={`${panel} overflow-hidden`}>
-        <div className="border-line border-b-[1.5px] p-4">
-          <div className={`${bar} h-5 w-40`} />
-        </div>
-        <div className="bg-surface-page flex gap-6 px-4 py-3">
-          {repeat(4, (index) => (
-            <div key={index} className={`${bar} h-3 flex-1`} />
-          ))}
-        </div>
-        {repeat(6, (row) => (
-          <div key={row} className="border-line-subtle flex h-14 items-center gap-6 border-b px-4">
-            {repeat(4, (cell) => (
-              <div key={cell} className={`${bar} h-4 flex-1`} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function FormSkeleton() {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <div className={`${bar} h-5 w-24`} />
-      <div className={`${bar} h-8 w-56`} />
-
-      <div className={`${panel} flex flex-col gap-6 p-6`}>
-        {repeat(3, (section) => (
-          <div key={section} className="flex flex-col gap-3">
-            <div className={`${bar} h-3 w-28`} />
-            <div className="grid gap-x-5 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
-              {repeat(3, (field) => (
-                <div key={field} className="flex flex-col gap-1.5">
-                  <div className={`${bar} h-4 w-24`} />
-                  <div className={`${bar} h-12 w-full`} />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        <div className="flex gap-3">
-          <div className={`${bar} h-13 w-40`} />
-          <div className={`${bar} h-13 w-28`} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className={`${bar} h-5 w-24`} />
-        <div className={`${bar} h-8 w-56`} />
-      </div>
-
-      <div className={`${panel} grid gap-x-6 gap-y-4 p-6 sm:grid-cols-2 lg:grid-cols-3`}>
-        {repeat(3, (index) => (
-          <div key={index} className="flex flex-col gap-2">
-            <div className={`${bar} h-3 w-20`} />
-            <div className={`${bar} h-5 w-32`} />
-          </div>
-        ))}
-      </div>
-
-      <div className={`${panel} flex flex-col gap-4 p-4`}>
-        <div className={`${bar} h-5 w-40`} />
-        {repeat(4, (row) => (
-          <div key={row} className={`${bar} h-10 w-full`} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const skeletons = {
-  cards: CardsSkeleton,
-  table: TableSkeleton,
-  form: FormSkeleton,
-  detail: DetailSkeleton,
-} as const satisfies Record<SkeletonShape, () => ReactNode>;
-
-export function PageSkeleton({ label, shape }: { label: string; shape: SkeletonShape }) {
-  const Shape = skeletons[shape];
-
+export function PageSkeleton({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div role="status" aria-label={label} className="flex animate-pulse flex-col gap-6">
-      <Shape />
+      {children}
     </div>
+  );
+}
+
+export function SkeletonBar({ className }: { className: string }) {
+  return <div className={cn("bg-line-subtle rounded-lg", className)} />;
+}
+
+export function SkeletonPanel({
+  className,
+  children,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) {
+  return <div className={cn(panel, className)}>{children}</div>;
+}
+
+export function SkeletonActions({ count }: { count: number }) {
+  return (
+    <div className="flex flex-wrap gap-3">
+      {repeat(count, (action) => (
+        <SkeletonBar key={action} className="h-13 w-40" />
+      ))}
+    </div>
+  );
+}
+
+type SkeletonHeaderProps = {
+  back?: boolean;
+  description?: boolean;
+  stats?: number;
+  children?: ReactNode;
+};
+
+export function SkeletonHeader({
+  back = false,
+  description = false,
+  stats = 0,
+  children,
+}: SkeletonHeaderProps) {
+  return (
+    <div className="flex flex-col gap-3">
+      {back ? <SkeletonBar className="h-5 w-24" /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <SkeletonBar className="h-8 w-56" />
+          {description ? <SkeletonBar className="h-4 w-72 max-w-full" /> : null}
+          {stats === 0 ? null : (
+            <div className="flex flex-wrap gap-6">
+              {repeat(stats, (stat) => (
+                <SkeletonBar key={stat} className="h-5 w-32" />
+              ))}
+            </div>
+          )}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function SkeletonStats({ count, className }: { count: number; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-4", className)}>
+      {repeat(count, (stat) => (
+        <div key={stat} className="flex flex-col gap-2">
+          <SkeletonBar className="h-3 w-20" />
+          <SkeletonBar className="h-6 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonCards({ count = 2, children }: { count?: number; children: ReactNode }) {
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      {repeat(count, (card) => (
+        <SkeletonPanel key={card} className="flex flex-col gap-5 p-6">
+          <div className="flex items-center justify-between gap-3">
+            <SkeletonBar className="h-6 w-40" />
+            <SkeletonBar className="h-5 w-28" />
+          </div>
+          {children}
+        </SkeletonPanel>
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonKpis({ count, className }: { count: number; className: string }) {
+  return (
+    <div className={cn("grid gap-4", className)}>
+      {repeat(count, (kpi) => (
+        <SkeletonPanel key={kpi} className="flex items-center gap-4 p-4">
+          <SkeletonBar className="size-12 shrink-0 rounded-full" />
+          <div className="flex flex-col gap-2">
+            <SkeletonBar className="h-3 w-24" />
+            <SkeletonBar className="h-6 w-16" />
+          </div>
+        </SkeletonPanel>
+      ))}
+    </div>
+  );
+}
+
+type SkeletonTableProps = {
+  rows?: number;
+  columns?: number;
+  search?: boolean;
+};
+
+export function SkeletonTable({ rows = 6, columns = 4, search = false }: SkeletonTableProps) {
+  return (
+    <SkeletonPanel className="overflow-hidden">
+      <div className="border-line flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] p-4">
+        <SkeletonBar className="h-5 w-40" />
+        {search ? <SkeletonBar className="h-11 w-full sm:w-72" /> : null}
+      </div>
+      <div className="bg-surface-page flex gap-6 px-4 py-3">
+        {repeat(columns, (column) => (
+          <SkeletonBar key={column} className="h-3 flex-1" />
+        ))}
+      </div>
+      {repeat(rows, (row) => (
+        <div key={row} className="border-line-subtle flex h-12 items-center gap-6 border-b px-4">
+          {repeat(columns, (cell) => (
+            <SkeletonBar key={cell} className="h-4 flex-1" />
+          ))}
+        </div>
+      ))}
+    </SkeletonPanel>
+  );
+}
+
+export function SkeletonTabs({ count }: { count: number }) {
+  return (
+    <div className="border-line flex gap-2 border-b-[1.5px] pb-2">
+      {repeat(count, (tab) => (
+        <SkeletonBar key={tab} className="h-9 w-28" />
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonDetails({ count }: { count: number }) {
+  return (
+    <SkeletonPanel className="grid gap-x-6 gap-y-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
+      {repeat(count, (item) => (
+        <div key={item} className="flex flex-col gap-2">
+          <SkeletonBar className="h-3 w-20" />
+          <SkeletonBar className="h-5 w-32" />
+        </div>
+      ))}
+    </SkeletonPanel>
+  );
+}
+
+function SkeletonField() {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <SkeletonBar className="h-4 w-28" />
+      <SkeletonBar className="h-12 w-full" />
+    </div>
+  );
+}
+
+export function SkeletonForm({ fields }: { fields: number }) {
+  return (
+    <SkeletonPanel className="flex flex-col gap-6 p-6">
+      <div className="grid gap-x-5 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
+        {repeat(fields, (field) => (
+          <SkeletonField key={field} />
+        ))}
+      </div>
+      <SkeletonActions count={2} />
+    </SkeletonPanel>
   );
 }

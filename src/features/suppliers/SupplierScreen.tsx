@@ -24,6 +24,12 @@ import {
   getSupplierAccount,
 } from "./suppliersApi";
 import { useResourceLabel } from "./SupplierParts";
+import {
+  SkeletonActions,
+  SkeletonDetails,
+  SkeletonHeader,
+  SkeletonTable,
+} from "@/components/ui/LoadingDots";
 
 const flagDrawers = ["edit", "delete", "addPayment", "addDelivery"] as const;
 
@@ -159,5 +165,17 @@ export function SupplierScreen() {
         projects={projects}
       />
     </PageLayout>
+  );
+}
+
+export function SupplierSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description>
+        <SkeletonActions count={4} />
+      </SkeletonHeader>
+      <SkeletonDetails count={6} />
+      <SkeletonTable columns={5} />
+    </>
   );
 }

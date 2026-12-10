@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDate, formatTime } from "@/lib/format";
@@ -158,14 +158,18 @@ describe("ShipmentForm", () => {
     );
   });
 
-  it("offers the three transport methods", () => {
+  it("offers the three transport methods, and the passengers' own vehicle or the same", () => {
     renderForm();
 
-    const select = screen.getByLabelText(form.transportMethod);
+    const bags = screen.getByLabelText(form.transportMethod);
+    const passengers = screen.getByLabelText(form.passengersTransportMethod);
 
-    expect(select).toHaveValue("truck");
+    expect(bags).toHaveValue("truck");
+    expect(passengers).toHaveValue("");
+    expect(within(passengers).getByRole("option", { name: form.sameVehicle })).toBeInTheDocument();
     for (const label of Object.values(messages.shipments.transportMethods)) {
-      expect(screen.getByRole("option", { name: label })).toBeInTheDocument();
+      expect(within(bags).getByRole("option", { name: label })).toBeInTheDocument();
+      expect(within(passengers).getByRole("option", { name: label })).toBeInTheDocument();
     }
   });
 

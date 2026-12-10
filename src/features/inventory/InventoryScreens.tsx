@@ -21,6 +21,13 @@ import { matchesSearch } from "@/lib/search";
 import { ResourceForm } from "./ResourceForm";
 import type { Resource } from "./resources";
 import { getResources } from "./resourcesApi";
+import {
+  SkeletonActions,
+  SkeletonBar,
+  SkeletonCards,
+  SkeletonHeader,
+  SkeletonStats,
+} from "@/components/ui/LoadingDots";
 
 function LoadError({ status }: { status: number }) {
   const errors = useTranslations("errors");
@@ -222,5 +229,30 @@ export function InventoryProjectScreen() {
         />
       </Drawer>
     </PageLayout>
+  );
+}
+
+export function InventorySkeleton() {
+  return (
+    <>
+      <SkeletonHeader />
+      <SkeletonCards>
+        <SkeletonStats count={4} />
+      </SkeletonCards>
+    </>
+  );
+}
+
+export function InventoryProjectSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back description>
+        <SkeletonActions count={1} />
+      </SkeletonHeader>
+      <SkeletonBar className="h-11 w-full sm:w-72" />
+      <SkeletonCards count={4}>
+        <SkeletonStats count={2} />
+      </SkeletonCards>
+    </>
   );
 }

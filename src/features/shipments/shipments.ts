@@ -8,6 +8,8 @@ import { isValidPhone } from "@/lib/phone";
 
 export const transportMethodKeys = ["truck", "hilux", "other"] as const;
 
+export type TransportMethodKey = (typeof transportMethodKeys)[number];
+
 type TransportCostInput = {
   bagCount: number;
   bagFare: number;
@@ -76,6 +78,7 @@ export function createNewShipmentSchema(
         .number({ error: messages.bagCountInvalid })
         .refine(isHalfBagCount, messages.bagCountInvalid),
       transportMethod: z.enum(transportMethodKeys),
+      passengersTransportMethod: z.union([z.literal(""), z.enum(transportMethodKeys)]),
       source: z.string().trim().min(1, messages.required),
       bagFare: z.number({ error: messages.amountInvalid }).min(0, messages.amountInvalid),
       passengerCount: z.union(
@@ -126,6 +129,7 @@ const shipmentFields: readonly ShipmentField[] = [
   "arrivalTime",
   "bagCount",
   "transportMethod",
+  "passengersTransportMethod",
   "source",
   "bagFare",
   "passengerCount",
@@ -142,6 +146,7 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   arrival_date: "arrivalDate",
   bags_count: "bagCount",
   transport_method: "transportMethod",
+  passengers_transport_method: "passengersTransportMethod",
   source: "source",
   bag_transport_cost_per_bag: "bagFare",
   passengers_count: "passengerCount",
@@ -175,6 +180,7 @@ export function shipmentToApi(
       ? null
       : toMoneyDecimal(values.unloadingFare),
     transport_method: values.transportMethod,
+    passengers_transport_method: values.passengersTransportMethod,
     source: values.source.trim(),
     project: Number(values.mill),
     notes: values.notes.trim(),

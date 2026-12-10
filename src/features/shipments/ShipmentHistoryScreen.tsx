@@ -25,6 +25,7 @@ import type { ShipmentListFilter, ShipmentSlice } from "@/lib/shipmentsApi";
 import { historyStatuses, shipmentGroupChoices, shipmentListFilter } from "./shipmentHistory";
 import { InvoiceDownload } from "./InvoiceDownload";
 import { ShipmentFilterMenu } from "./ShipmentFilters";
+import { SkeletonHeader, SkeletonTable } from "@/components/ui/LoadingDots";
 
 export async function projectShipmentsLoader({ params, request }: LoaderFunctionArgs) {
   const project = await requireProject(params.project ?? "");
@@ -200,5 +201,14 @@ export function ShipmentHistoryScreen() {
         clientName={clientName}
       />
     </PageLayout>
+  );
+}
+
+export function ShipmentHistorySkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonTable columns={6} search />
+    </>
   );
 }

@@ -14,6 +14,7 @@ import { activityStatuses, createProjectSchema, isProjectField, siteKeys } from 
 import type { Project, ProjectValues } from "@/lib/projects";
 import { createProject, requireProject, updateProject } from "@/lib/projectsApi";
 import { SETTINGS_PROJECTS_HREF, settingsProjectHref } from "@/lib/routes";
+import { SkeletonForm, SkeletonHeader } from "@/components/ui/LoadingDots";
 
 export type FormProps<Item> = {
   item?: Item;
@@ -158,5 +159,14 @@ export function ProjectFormScreen() {
         <ProjectForm item={project} onCancel={close} onSaved={close} />
       </section>
     </PageLayout>
+  );
+}
+
+export function ProjectFormSkeleton() {
+  return (
+    <>
+      <SkeletonHeader back />
+      <SkeletonForm fields={6} />
+    </>
   );
 }

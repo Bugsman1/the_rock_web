@@ -51,7 +51,7 @@ function SendNowButton({ schedule }: { schedule: ReportSchedule }) {
         {t("send")}
       </ActionButton>
       {failure === undefined ? null : (
-        <p role="alert" className="text-danger-700 text-[13px] font-semibold">
+        <p role="alert" className="text-danger-700 text-[13px] font-semibold whitespace-normal">
           {failure}
         </p>
       )}
@@ -134,7 +134,7 @@ export function ScheduleTable({ schedules }: { schedules: readonly ReportSchedul
       align: "center",
       interactive: true,
       cell: (schedule) => (
-        <div className="flex flex-wrap items-start justify-center gap-2">
+        <div className="flex items-start justify-center gap-2 whitespace-nowrap">
           {canEdit ? <SendNowButton schedule={schedule} /> : null}
           {canEdit ? (
             <ActionLink

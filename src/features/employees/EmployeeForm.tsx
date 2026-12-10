@@ -34,6 +34,7 @@ function defaultValues(employee: Employee | undefined): EmployeeInput {
         phone: "",
         monthlySalary: Number.NaN,
         costPerGram: Number.NaN,
+        openingBalance: Number.NaN,
         startedOn: "",
         startTime: "",
         endedOn: "",
@@ -44,6 +45,7 @@ function defaultValues(employee: Employee | undefined): EmployeeInput {
         phone: employee.phone,
         monthlySalary: employee.monthlySalary ?? Number.NaN,
         costPerGram: employee.costPerGram ?? Number.NaN,
+        openingBalance: employee.openingBalance?.amount ?? Number.NaN,
         startedOn: todayAsInputValue(new Date(employee.startedAt)),
         startTime: nowAsTimeValue(new Date(employee.startedAt)),
         endedOn: employee.endedOn ?? "",
@@ -68,6 +70,7 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
       salaryInvalid: t("errors.salaryInvalid"),
       costInvalid: t("errors.costInvalid"),
       endBeforeStart: t("errors.endBeforeStart"),
+      openingBalanceInvalid: t("errors.openingBalanceInvalid"),
     };
 
     return {
@@ -212,6 +215,17 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
             value={formatMoney(currentPay(employee), locale)}
           />
         )}
+
+        <TextField
+          id="employee-opening-balance"
+          type="number"
+          min={0}
+          step="any"
+          inputMode="decimal"
+          label={t("fields.openingBalance")}
+          error={errors.openingBalance?.message}
+          {...register("openingBalance", { valueAsNumber: true })}
+        />
 
         <Controller
           control={control}
