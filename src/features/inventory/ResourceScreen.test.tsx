@@ -236,6 +236,62 @@ describe("ResourceScreen", () => {
     );
   });
 
+  it("deletes the resource once confirmed and goes back to its project", async () => {
+    let deleted = false;
+    server.use(
+      http.delete(`${API}/resources/2/`, () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    openAt("/fr/inventory/resources/2");
+
+    await user.click(await screen.findByRole("link", { name: new RegExp(text.delete) }));
+    const dialog = within(await screen.findByRole("dialog", { name: text.remove.title }));
+    expect(dialog.getByText(text.remove.question.replace("{name}", "Mercure"))).toBeVisible();
+    expect(deleted).toBe(false);
+    await user.click(dialog.getByRole("button", { name: messages.common.remove.confirm }));
+
+    await waitFor(() => expect(deleted).toBe(true));
+    expect(
+      await screen.findByRole("heading", {
+        name: messages.common.projectTitle.replace("{name}", "Zouérat 1"),
+      }),
+    ).toBeVisible();
+  });
+
+  it("shows why the backend refuses to delete a resource", async () => {
+    server.use(
+      http.delete(`${API}/resources/2/`, () =>
+        HttpResponse.json(["Une ressource qui a des livraisons ne peut pas être supprimée."], {
+          status: 400,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    openAt("/fr/inventory/resources/2?action=delete");
+
+    const dialog = within(await screen.findByRole("dialog", { name: text.remove.title }));
+    await user.click(dialog.getByRole("button", { name: messages.common.remove.confirm }));
+
+    expect(
+      await dialog.findByText("Une ressource qui a des livraisons ne peut pas être supprimée."),
+    ).toBeVisible();
+  });
+
+  it("offers no delete to a role without the delete right", async () => {
+    openAt("/fr/inventory/resources/2?action=delete", {
+      userId: "",
+      superuser: false,
+      rights: rightsFromApi([{ module: "inventory", can_view: true, can_add: true }]),
+    });
+
+    expect(await screen.findByRole("heading", { name: "Mercure" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: new RegExp(text.delete) })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("answers not found for an unknown resource", async () => {
     server.use(http.get(`${API}/resources/9/`, () => new HttpResponse(null, { status: 404 })));
     openAt("/fr/inventory/resources/9");

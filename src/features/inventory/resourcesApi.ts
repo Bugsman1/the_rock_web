@@ -1,5 +1,13 @@
-import { apiClient, idempotent, notFound, saveFailed, saveOutcome, unwrap } from "@/lib/api/client";
-import type { SaveResult } from "@/lib/api/client";
+import {
+  apiClient,
+  deleteResult,
+  idempotent,
+  notFound,
+  saveFailed,
+  saveOutcome,
+  unwrap,
+} from "@/lib/api/client";
+import type { DeleteResult, SaveResult } from "@/lib/api/client";
 import { fetchAllPages, MAX_PAGE_SIZE, toPage } from "@/lib/api/pagination";
 import type { Page } from "@/lib/api/pagination";
 import { isRecordId } from "@/lib/projects";
@@ -156,4 +164,12 @@ export async function payPurchase(
   );
 
   return saveOutcome(response, error, purchasePaymentErrorsFromApi);
+}
+
+export async function deleteResource(id: string): Promise<DeleteResult> {
+  const { response, error } = await apiClient.DELETE("/api/v1/resources/{id}/", {
+    params: { path: { id: Number(id) } },
+  });
+
+  return deleteResult(response, error);
 }

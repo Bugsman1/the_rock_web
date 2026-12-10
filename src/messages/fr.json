@@ -1196,7 +1196,12 @@
     },
     "open": "Ouvrir",
     "historyEmpty": "Aucun mouvement sur cette ressource pour le moment.",
-    "surplus": "+{quantity} surplus"
+    "surplus": "+{quantity} surplus",
+    "delete": "Supprimer",
+    "remove": {
+      "title": "Supprimer la ressource",
+      "question": "Supprimer {name} ? Cette action est définitive."
+    }
   },
   "suppliers": {
     "title": "Fournisseurs",
@@ -1533,7 +1538,8 @@
     "reportScheduleAdded": "Envoi ajouté",
     "reportScheduleUpdated": "Envoi modifié",
     "reportScheduleDeleted": "Envoi supprimé",
-    "reportScheduleSent": "Rapport envoyé"
+    "reportScheduleSent": "Rapport envoyé",
+    "resourceDeleted": "Ressource supprimée"
   },
   "cash": {
     "title": "Caisse",

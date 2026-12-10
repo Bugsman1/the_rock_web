@@ -1196,7 +1196,12 @@
     },
     "open": "فتح",
     "historyEmpty": "لا توجد حركات على هذا المورد بعد.",
-    "surplus": "+{quantity} فائض"
+    "surplus": "+{quantity} فائض",
+    "delete": "حذف",
+    "remove": {
+      "title": "حذف المورد",
+      "question": "حذف {name}؟ لا يمكن التراجع عن ذلك."
+    }
   },
   "suppliers": {
     "title": "إدارة الموردين",
@@ -1533,7 +1538,8 @@
     "reportScheduleAdded": "تمت إضافة الجدول",
     "reportScheduleUpdated": "تم تعديل الجدول",
     "reportScheduleDeleted": "تم حذف الجدول",
-    "reportScheduleSent": "تم إرسال التقرير"
+    "reportScheduleSent": "تم إرسال التقرير",
+    "resourceDeleted": "تم حذف المورد"
   },
   "cash": {
     "title": "الصندوق",

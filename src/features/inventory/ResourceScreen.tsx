@@ -4,11 +4,13 @@ import { useLocale, useTranslations } from "use-intl";
 import { useResourceName } from "@/components/resources/useResourceName";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailCard } from "@/components/ui/Cards";
+import { DeleteDrawer } from "@/components/ui/DeleteDrawer";
 import { Drawer, useRouteDrawer } from "@/components/ui/Drawer";
 import { Icon } from "@/components/ui/Icon";
 import { PageLayout } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { TablePanel } from "@/components/ui/TablePanel";
+import { useReplace } from "@/i18n/navigation";
 import { useCan } from "@/lib/accessContext";
 import { notFound } from "@/lib/api/client";
 import { parsePageNumber } from "@/lib/api/pagination";
@@ -18,7 +20,12 @@ import { inventoryProjectHref, resourceActions, resourceHref } from "@/lib/route
 import type { ResourceAction } from "@/lib/routes";
 import { ResourceChangeForm } from "./InventoryForms";
 import { HistoryTable } from "./ResourceHistoryTable";
-import { getResource, getResourceHistory, getUnpaidPurchases } from "./resourcesApi";
+import {
+  deleteResource,
+  getResource,
+  getResourceHistory,
+  getUnpaidPurchases,
+} from "./resourcesApi";
 import { PayPurchaseForm, UnpaidPurchases } from "./UnpaidPurchases";
 import {
   SkeletonActions,
@@ -63,11 +70,14 @@ export function ResourceScreen() {
   const t = useTranslations("inventory");
   const resourceName = useResourceName();
   const common = useTranslations("common");
+  const toasts = useTranslations("toasts");
   const locale = useLocale();
+  const replace = useReplace();
   const { close } = useRouteDrawer(resourceHref(resource.id, { page }));
   const can = useCan();
   const canChange = can("inventory", "add");
-  const allowedAction = canChange ? action : undefined;
+  const canDelete = can("inventory", "delete");
+  const allowedAction = canChange && action !== "delete" ? action : undefined;
   const allowedPaying = canChange ? paying : undefined;
   const label = resourceName(resource);
 
@@ -78,24 +88,35 @@ export function ResourceScreen() {
       title={label}
       description={resource.isRefiningMaterial ? t("material.hint") : undefined}
       action={
-        canChange ? (
-          <>
+        <>
+          {canChange ? (
+            <>
+              <ButtonLink
+                href={resourceHref(resource.id, { page, action: "increase" })}
+                variant="primary"
+              >
+                <Icon name="plus" />
+                {t("increase")}
+              </ButtonLink>
+              <ButtonLink
+                href={resourceHref(resource.id, { page, action: "decrease" })}
+                variant="secondary"
+              >
+                <Icon name="minus" />
+                {t("decrease")}
+              </ButtonLink>
+            </>
+          ) : null}
+          {canDelete ? (
             <ButtonLink
-              href={resourceHref(resource.id, { page, action: "increase" })}
-              variant="primary"
-            >
-              <Icon name="plus" />
-              {t("increase")}
-            </ButtonLink>
-            <ButtonLink
-              href={resourceHref(resource.id, { page, action: "decrease" })}
+              href={resourceHref(resource.id, { page, action: "delete" })}
               variant="secondary"
             >
-              <Icon name="minus" />
-              {t("decrease")}
+              <Icon name="trash" />
+              {t("delete")}
             </ButtonLink>
-          </>
-        ) : null
+          ) : null}
+        </>
       }
     >
       <DetailCard
@@ -163,6 +184,16 @@ export function ResourceScreen() {
           />
         )}
       </Drawer>
+
+      <DeleteDrawer
+        open={action === "delete" && canDelete}
+        title={t("remove.title")}
+        question={t("remove.question", { name: label })}
+        deletedMessage={toasts("resourceDeleted")}
+        onDelete={() => deleteResource(resource.id)}
+        onDeleted={() => replace(inventoryProjectHref(resource.project))}
+        onClose={close}
+      />
 
       <Drawer
         open={allowedPaying !== undefined}

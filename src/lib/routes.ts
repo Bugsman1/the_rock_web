@@ -303,7 +303,7 @@ export function inventoryProjectHref(project: string, newResource = false): stri
   return newResource ? `${base}?new=resource` : base;
 }
 
-export const resourceActions = ["increase", "decrease"] as const;
+export const resourceActions = ["increase", "decrease", "delete"] as const;
 
 export type ResourceAction = (typeof resourceActions)[number];
 
