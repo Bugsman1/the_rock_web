@@ -710,8 +710,12 @@ grinding number (`grinding_sequence`) beside its type. On mercury the history ad
 the refining's loss on its `returned` line, "—" on every other line.
 The backend writes the first history line itself (`change_type` `initial`: 0 → initial quantity),
 shown as "Initial quantity". It also refuses a second mercury, water or fuel in a project under any
-spelling and names them "Mercury", "Water" and "Fuel", but still accepts resources with any other
-name: only the app limits a project to those three.
+spelling and names them "Mercury", "Water" and "Fuel", and accepts resources with any other name.
+The new-resource form (`ResourceForm`) never lets mercury be typed: a project without mercury gets a
+"Resource" dropdown, Mercury (preselected, sent as `Mercury` with `is_refining_material`) or "Other
+resource", which shows the name field; a project that has its mercury gets the name field only. A
+typed name that means mercury in any spelling (`kindNamed`) is refused ("choose mercury in the
+list"); any other name is typed freely.
 
 ---
 

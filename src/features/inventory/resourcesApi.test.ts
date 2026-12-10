@@ -82,7 +82,8 @@ describe("createResource", () => {
     expect(
       await createResource({
         project: "3",
-        name: "Mercure",
+        choice: "mercury",
+        name: "",
         initialQuantity: 10,
         supplier: "",
         initialPrice: Number.NaN,
@@ -91,7 +92,7 @@ describe("createResource", () => {
     ).toEqual({ ok: true, id: "2" });
     expect(body).toEqual({
       project: 3,
-      name: "Mercure",
+      name: "Mercury",
       initial_quantity: "10.000",
       is_refining_material: true,
       is_stockable: true,
@@ -109,7 +110,8 @@ describe("createResource", () => {
     expect(
       await createResource({
         project: "3",
-        name: "Mercure",
+        choice: "other",
+        name: "Chaux",
         initialQuantity: 10,
         supplier: "",
         initialPrice: Number.NaN,

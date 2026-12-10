@@ -48,6 +48,12 @@ export type ResourceChange = {
   at: IsoTimestamp;
 };
 
+export const resourceChoices = ["mercury", "other"] as const;
+
+export type ResourceChoice = (typeof resourceChoices)[number];
+
+const MERCURY_NAME = "Mercury";
+
 export function chargesInitialPrice(values: { supplier: string; initialQuantity: number }) {
   return values.supplier !== "" && values.initialQuantity > 0;
 }
@@ -65,15 +71,27 @@ export function createResourceSchema(messages: {
   quantityInvalid: string;
   priceInvalid: string;
   priceAboveZero: string;
+  mercuryFromList: string;
 }) {
   return z
     .object({
       project: z.string().min(1, messages.required),
-      name: z.string().trim().min(1, messages.required).max(NAME_MAX_LENGTH),
+      choice: z.enum(resourceChoices),
+      name: z.string().trim().max(NAME_MAX_LENGTH),
       initialQuantity: z.number({ error: messages.required }).min(0, messages.quantityInvalid),
       supplier: z.string(),
       initialPrice: z.union([z.nan(), z.number()]),
       paidFromCash: z.boolean(),
+    })
+    .refine((values) => values.choice === "mercury" || values.name !== "", {
+      path: ["name"],
+      message: messages.required,
+      when: () => true,
+    })
+    .refine((values) => values.choice === "mercury" || kindNamed(values.name) !== "mercury", {
+      path: ["name"],
+      message: messages.mercuryFromList,
+      when: () => true,
     })
     .superRefine((values, context) => {
       if (chargesInitialPrice(values) && !(values.initialPrice >= 0)) {
@@ -209,9 +227,9 @@ function initialPurchaseToApi(values: ResourceValues) {
 export function resourceToApi(values: ResourceValues) {
   return {
     project: Number(values.project),
-    name: values.name,
+    name: values.choice === "mercury" ? MERCURY_NAME : values.name,
     initial_quantity: toDecimal(values.initialQuantity),
-    is_refining_material: kindNamed(values.name) === "mercury",
+    is_refining_material: values.choice === "mercury",
     is_stockable: true,
     ...initialPurchaseToApi(values),
   };

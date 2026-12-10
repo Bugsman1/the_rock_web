@@ -10,8 +10,12 @@ import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import type { Project } from "@/lib/projects";
-import { kindNamed } from "@/lib/resourceKinds";
-import { buysInitialQuantity, chargesInitialPrice, createResourceSchema } from "./resources";
+import {
+  buysInitialQuantity,
+  chargesInitialPrice,
+  createResourceSchema,
+  resourceChoices,
+} from "./resources";
 import type { SupplierChoice } from "@/lib/suppliersApi";
 import type { ResourceValues } from "./resources";
 import { createResource } from "./resourcesApi";
@@ -31,13 +35,21 @@ function isResourceField(value: string): value is keyof ResourceValues {
 type ResourceFormProps = {
   project: Pick<Project, "id" | "name">;
   suppliers: readonly SupplierChoice[] | undefined;
+  hasMercury: boolean;
   onSaved: (id: string) => void;
   onCancel: () => void;
 };
 
-export function ResourceForm({ project, suppliers, onSaved, onCancel }: ResourceFormProps) {
+export function ResourceForm({
+  project,
+  suppliers,
+  hasMercury,
+  onSaved,
+  onCancel,
+}: ResourceFormProps) {
   const t = useTranslations("inventory");
   const common = useTranslations("common");
+  const kinds = useTranslations("resourceKinds");
   const toasts = useTranslations("toasts");
   const toast = useToast();
   const saveFailure = useSaveFailure();
@@ -49,6 +61,7 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
         quantityInvalid: t("errors.quantityInvalid"),
         priceInvalid: t("errors.priceInvalid"),
         priceAboveZero: t("errors.priceAboveZero"),
+        mercuryFromList: t("errors.mercuryFromList"),
       }),
     [t, common],
   );
@@ -58,6 +71,7 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
     resolver: zodResolver(schema),
     defaultValues: {
       project: project.id,
+      choice: hasMercury ? "other" : "mercury",
       name: "",
       initialQuantity: Number.NaN,
       supplier: "",
@@ -67,9 +81,9 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
   });
 
   const { errors } = formState;
-  const [name, supplier, initialQuantity] = useWatch({
+  const [choice, supplier, initialQuantity] = useWatch({
     control,
-    name: ["name", "supplier", "initialQuantity"],
+    name: ["choice", "supplier", "initialQuantity"],
   });
 
   async function onSubmit(values: ResourceValues) {
@@ -100,18 +114,31 @@ export function ResourceForm({ project, suppliers, onSaved, onCancel }: Resource
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <ReadOnlyField label={t("fields.project")} value={project.name} />
 
-      <TextField
-        id="resource-name"
-        label={t("fields.name")}
-        required
-        autoComplete="off"
-        error={errors.name?.message}
-        {...register("name")}
-      />
+      {hasMercury ? null : (
+        <Select
+          id="resource-choice"
+          label={t("fields.resource")}
+          required
+          options={resourceChoices.map((option) => ({
+            value: option,
+            label: option === "mercury" ? kinds("mercury") : t("form.otherResource"),
+          }))}
+          {...register("choice")}
+        />
+      )}
 
-      {kindNamed(name) === "mercury" ? (
+      {choice === "mercury" ? (
         <p className="text-ink-muted -mt-2 text-[13px] font-semibold">{t("material.hint")}</p>
-      ) : null}
+      ) : (
+        <TextField
+          id="resource-name"
+          label={t("fields.name")}
+          required
+          autoComplete="off"
+          error={errors.name?.message}
+          {...register("name")}
+        />
+      )}
 
       <TextField
         id="resource-initial-quantity"

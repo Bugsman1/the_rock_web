@@ -232,6 +232,7 @@ export const schemaMessages = {
   quantityTooMuch: "too much",
   priceInvalid: "price",
   priceAboveZero: "above zero",
+  mercuryFromList: "mercury from list",
 };
 
 export function issuesOf(result: {

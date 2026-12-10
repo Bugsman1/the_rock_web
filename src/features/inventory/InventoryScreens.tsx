@@ -224,6 +224,7 @@ export function InventoryProjectScreen() {
         <ResourceForm
           project={project}
           suppliers={suppliers}
+          hasMercury={resources.some((resource) => resource.isRefiningMaterial)}
           onCancel={close}
           onSaved={(id) => replace(resourceHref(id))}
         />

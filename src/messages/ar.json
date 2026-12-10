@@ -1158,7 +1158,8 @@
       "deliveryPrice": "مبلغ التوريد",
       "purchasePrice": "سعر الشراء",
       "price": "السعر",
-      "cash": "الصندوق"
+      "cash": "الصندوق",
+      "resource": "المورد"
     },
     "form": {
       "newTitle": "مورد جديد",
@@ -1171,14 +1172,16 @@
       "noSupplier": "بدون مزوّد",
       "fromSupplier": "مستلمة من مزوّد",
       "supplierPlaceholder": "اختر المزوّد",
-      "paidFromCash": "مدفوع من الصندوق"
+      "paidFromCash": "مدفوع من الصندوق",
+      "otherResource": "مورد آخر"
     },
     "errors": {
       "quantityInvalid": "أدخل كمية صحيحة لا تقل عن 0",
       "changeInvalid": "أدخل كمية أكبر من 0",
       "quantityTooMuch": "المتبقي {left} فقط",
       "priceInvalid": "أدخل سعرًا صحيحًا لا يقل عن 0",
-      "priceAboveZero": "أدخل سعرًا أكبر من 0 للدفع من الصندوق"
+      "priceAboveZero": "أدخل سعرًا أكبر من 0 للدفع من الصندوق",
+      "mercuryFromList": "اختر الزئبق من قائمة المورد"
     },
     "refiningMaterial": "مادة التصفية",
     "grindingNumber": "الطحنة {number}",

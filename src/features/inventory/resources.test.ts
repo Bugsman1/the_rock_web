@@ -8,8 +8,15 @@ import {
   resourceFromApi,
   resourceToApi,
 } from "./resources";
+import type { ResourceChoice } from "./resources";
 
 const noSupplier = { supplier: "", initialPrice: Number.NaN, paidFromCash: false };
+
+const typed: ResourceChoice = "other";
+
+const mercury: ResourceChoice = "mercury";
+
+const other = { choice: typed, ...noSupplier };
 
 describe("createResourceSchema", () => {
   it("accepts any name with its initial quantity", () => {
@@ -18,7 +25,7 @@ describe("createResourceSchema", () => {
         project: "3",
         name: "Chaux",
         initialQuantity: 0,
-        ...noSupplier,
+        ...other,
       }).success,
     ).toBe(true);
   });
@@ -28,11 +35,11 @@ describe("createResourceSchema", () => {
 
     expect(
       issuesOf(
-        schema.safeParse({ project: "3", name: "  ", initialQuantity: Number.NaN, ...noSupplier }),
+        schema.safeParse({ project: "3", name: "  ", initialQuantity: Number.NaN, ...other }),
       ),
     ).toEqual({ name: "required", initialQuantity: "required" });
     expect(
-      issuesOf(schema.safeParse({ project: "3", name: "Eau", initialQuantity: -1, ...noSupplier })),
+      issuesOf(schema.safeParse({ project: "3", name: "Eau", initialQuantity: -1, ...other })),
     ).toEqual({ initialQuantity: "invalid" });
   });
 
@@ -40,6 +47,7 @@ describe("createResourceSchema", () => {
     const schema = createResourceSchema(messages);
     const fuel = {
       project: "3",
+      choice: typed,
       name: "Gasoil",
       initialQuantity: 100,
       supplier: "5",
@@ -60,7 +68,7 @@ describe("createResourceSchema", () => {
 
   it("takes an optional price for an initial quantity bought without a supplier", () => {
     const schema = createResourceSchema(messages);
-    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...other };
 
     expect(schema.safeParse(lime).success).toBe(true);
     expect(schema.safeParse({ ...lime, initialPrice: 200 }).success).toBe(true);
@@ -69,9 +77,31 @@ describe("createResourceSchema", () => {
     });
   });
 
+  it("takes the mercury from the list without a name, and refuses it typed", () => {
+    const schema = createResourceSchema(messages);
+
+    expect(
+      schema.safeParse({
+        project: "3",
+        name: "",
+        initialQuantity: 500,
+        ...noSupplier,
+        choice: mercury,
+      }).success,
+    ).toBe(true);
+    for (const name of ["Mercure", " الزئبق ", "mercury"]) {
+      expect(
+        issuesOf(schema.safeParse({ project: "3", name, initialQuantity: 500, ...other })),
+      ).toEqual({ name: "mercury from list" });
+    }
+    expect(
+      schema.safeParse({ project: "3", name: "Eau", initialQuantity: 0, ...other }).success,
+    ).toBe(true);
+  });
+
   it("pays an initial quantity from the cash only at a price above zero", () => {
     const schema = createResourceSchema(messages);
-    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...other };
 
     expect(issuesOf(schema.safeParse({ ...lime, paidFromCash: true }))).toEqual({
       initialPrice: "above zero",
@@ -100,20 +130,24 @@ describe("chargesInitialPrice", () => {
 });
 
 describe("resourceToApi", () => {
-  it("saves the name as typed and marks a mercury name as the refining material", () => {
+  it("saves the mercury chosen as the refining material, any other under the name typed", () => {
     expect(
-      resourceToApi({ project: "3", name: "Mercure", initialQuantity: 10, ...noSupplier }),
+      resourceToApi({
+        project: "3",
+        name: "",
+        initialQuantity: 10,
+        ...noSupplier,
+        choice: mercury,
+      }),
     ).toEqual({
       project: 3,
-      name: "Mercure",
+      name: "Mercury",
       initial_quantity: "10.000",
       is_refining_material: true,
       is_stockable: true,
       initial_paid_from_cash: false,
     });
-    expect(
-      resourceToApi({ project: "3", name: "Chaux", initialQuantity: 2, ...noSupplier }),
-    ).toEqual({
+    expect(resourceToApi({ project: "3", name: "Chaux", initialQuantity: 2, ...other })).toEqual({
       project: 3,
       name: "Chaux",
       initial_quantity: "2.000",
@@ -127,6 +161,7 @@ describe("resourceToApi", () => {
     expect(
       resourceToApi({
         project: "3",
+        choice: typed,
         name: "Gasoil",
         initialQuantity: 100,
         supplier: "5",
@@ -142,6 +177,7 @@ describe("resourceToApi", () => {
     expect(
       resourceToApi({
         project: "3",
+        choice: typed,
         name: "Gasoil",
         initialQuantity: 0,
         supplier: "5",
@@ -152,7 +188,7 @@ describe("resourceToApi", () => {
   });
 
   it("sends the price of an initial quantity bought without a supplier, paid from the cash", () => {
-    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...noSupplier };
+    const lime = { project: "3", name: "Chaux", initialQuantity: 10, ...other };
 
     expect(resourceToApi({ ...lime, initialPrice: 200, paidFromCash: true })).toMatchObject({
       initial_price: "200",

@@ -23,11 +23,15 @@ beforeEach(() => {
 
 const fields = text.fields;
 
-function renderResourceForm({ readable = true }: { readable?: boolean } = {}) {
+function renderResourceForm({
+  readable = true,
+  hasMercury = true,
+}: { readable?: boolean; hasMercury?: boolean } = {}) {
   return inFrench(
     <ResourceForm
       project={{ id: "3", name: "Zouérat 1" }}
       suppliers={readable ? formSuppliers : undefined}
+      hasMercury={hasMercury}
       onSaved={onSaved}
       onCancel={vi.fn()}
     />,
@@ -46,6 +50,7 @@ describe("ResourceForm", () => {
 
     expect(api.createResource).toHaveBeenCalledWith({
       project: "3",
+      choice: "other",
       name: "Chaux",
       initialQuantity: 10.5,
       supplier: "",
@@ -134,19 +139,40 @@ describe("ResourceForm", () => {
     expect(screen.queryByLabelText(fields.supplier)).toBeNull();
   });
 
-  it("adds the project's mercury when its name is typed", async () => {
+  it("offers the mercury from the list first to a project without one, never typed", async () => {
     const user = userEvent.setup();
-    renderResourceForm();
+    renderResourceForm({ hasMercury: false });
 
-    await user.type(screen.getByLabelText(fields.name), "Mercure");
+    expect(screen.getByLabelText(fields.resource)).toHaveValue("mercury");
+    expect(screen.queryByLabelText(fields.name)).toBeNull();
     expect(screen.getByText(text.material.hint)).toBeVisible();
 
     await user.type(screen.getByLabelText(fields.initialQuantity), "500");
     await user.click(screen.getByRole("button", { name: text.form.create }));
 
     expect(api.createResource).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Mercure", initialQuantity: 500 }),
+      expect.objectContaining({ choice: "mercury", initialQuantity: 500 }),
     );
+  });
+
+  it("types any other resource's name, but sends a typed mercury back to the list", async () => {
+    const user = userEvent.setup();
+    renderResourceForm({ hasMercury: false });
+
+    await user.selectOptions(screen.getByLabelText(fields.resource), "other");
+    await user.type(screen.getByLabelText(fields.name), "Mercure");
+    await user.type(screen.getByLabelText(fields.initialQuantity), "500");
+    await user.click(screen.getByRole("button", { name: text.form.create }));
+
+    expect(await screen.findByText(text.errors.mercuryFromList)).toBeVisible();
+    expect(api.createResource).not.toHaveBeenCalled();
+  });
+
+  it("asks only a name when the project already has its mercury", () => {
+    renderResourceForm();
+
+    expect(screen.queryByLabelText(fields.resource)).toBeNull();
+    expect(screen.getByLabelText(fields.name)).toBeVisible();
   });
 
   it("flags the empty fields", async () => {

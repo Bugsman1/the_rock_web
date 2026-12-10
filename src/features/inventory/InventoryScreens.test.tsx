@@ -168,6 +168,7 @@ describe("InventoryScreen", () => {
     openAt("/fr/inventory/projects/3?new=resource");
 
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
+    await user.selectOptions(dialog.getByLabelText(text.fields.resource), "other");
     await user.type(dialog.getByLabelText(text.fields.name), "Eau");
     await user.type(dialog.getByLabelText(text.fields.initialQuantity), "5");
     await user.click(dialog.getByRole("button", { name: text.form.create }));

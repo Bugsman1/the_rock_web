@@ -1158,7 +1158,8 @@
       "deliveryPrice": "Montant de la livraison",
       "purchasePrice": "Prix d'achat",
       "price": "Prix",
-      "cash": "Caisse"
+      "cash": "Caisse",
+      "resource": "Ressource"
     },
     "form": {
       "newTitle": "Nouvelle ressource",
@@ -1171,14 +1172,16 @@
       "noSupplier": "Sans fournisseur",
       "fromSupplier": "Reçue d'un fournisseur",
       "supplierPlaceholder": "Choisir le fournisseur",
-      "paidFromCash": "Payé depuis la caisse"
+      "paidFromCash": "Payé depuis la caisse",
+      "otherResource": "Autre ressource"
     },
     "errors": {
       "quantityInvalid": "Saisissez une quantité valide d'au moins 0",
       "changeInvalid": "Saisissez une quantité supérieure à 0",
       "quantityTooMuch": "Il ne reste que {left}",
       "priceInvalid": "Saisissez un prix valide d'au moins 0",
-      "priceAboveZero": "Saisissez un prix supérieur à 0 pour payer depuis la caisse"
+      "priceAboveZero": "Saisissez un prix supérieur à 0 pour payer depuis la caisse",
+      "mercuryFromList": "Choisissez le mercure dans la liste Ressource"
     },
     "refiningMaterial": "Matière d'affinage",
     "grindingNumber": "broyage {number}",
