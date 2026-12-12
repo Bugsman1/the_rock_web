@@ -4,6 +4,7 @@ import { isJobFilter, isJobTitle, isPaidPerGram, jobChoices, matchesJob } from "
 describe("job titles", () => {
   it("knows the backend's job title codes only", () => {
     expect(isJobTitle("CHF")).toBe(true);
+    expect(isJobTitle("MSV")).toBe(true);
     expect(isJobTitle("Chauffeur")).toBe(false);
   });
 
@@ -19,6 +20,7 @@ describe("job titles", () => {
   it("pays only the gold refiners per gram", () => {
     expect(isPaidPerGram("SAF")).toBe(true);
     expect(isPaidPerGram("CHF")).toBe(false);
+    expect(isPaidPerGram("MSV")).toBe(false);
   });
 
   it("offers every job to a new employee, and never a move to or from gold refiner", () => {

@@ -1,5 +1,6 @@
 const LOCAL_DIGITS = 8;
 const COUNTRY_CODE = "222";
+const LOCAL_FIRST_DIGITS = ["2", "3", "4"];
 
 export const PHONE_PLACEHOLDER = "+222 XX XX XX XX";
 
@@ -7,7 +8,7 @@ export function sanitizePhone(value: string): string {
   return value.replace(/[^\d +]/g, "").replace(/(?!^)\+/g, "");
 }
 
-export function isValidPhone(value: string): boolean {
+export function hasPhoneShape(value: string): boolean {
   const digits = value.replace(/\D/g, "");
 
   return (
@@ -20,12 +21,16 @@ function localDigits(value: string): string {
   return value.replace(/\D/g, "").slice(-LOCAL_DIGITS);
 }
 
+export function isValidPhone(value: string): boolean {
+  return hasPhoneShape(value) && LOCAL_FIRST_DIGITS.includes(localDigits(value).charAt(0));
+}
+
 export function isSamePhone(a: string, b: string): boolean {
   return localDigits(a) === localDigits(b);
 }
 
 export function formatPhone(value: string): string {
-  if (!isValidPhone(value)) {
+  if (!hasPhoneShape(value)) {
     return value;
   }
 

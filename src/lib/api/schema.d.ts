@@ -4322,9 +4322,10 @@ export interface components {
          *     * `SOU` - Welders
          *     * `TEC` - Technicians
          *     * `SAF` - Gold Refiners
+         *     * `MSV` - Mine Supervisor
          * @enum {string}
          */
-        JobTitleEnum: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF";
+        JobTitleEnum: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF" | "MSV";
         /**
          * @description * `final` - Final
          *     * `partial` - Partial
@@ -10466,8 +10467,9 @@ export interface operations {
                  *     * `SOU` - Welders
                  *     * `TEC` - Technicians
                  *     * `SAF` - Gold Refiners
+                 *     * `MSV` - Mine Supervisor
                  */
-                job_title?: "ADM" | "CHF" | "ENG" | "MEC" | "MIN" | "MOU" | "SAF" | "SOU" | "TEC";
+                job_title?: "ADM" | "CHF" | "ENG" | "MEC" | "MIN" | "MOU" | "MSV" | "SAF" | "SOU" | "TEC";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -10634,8 +10636,9 @@ export interface operations {
                  *     * `SOU` - Welders
                  *     * `TEC` - Technicians
                  *     * `SAF` - Gold Refiners
+                 *     * `MSV` - Mine Supervisor
                  */
-                job_title: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF";
+                job_title: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF" | "MSV";
                 project: number;
             };
             header?: never;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidPhone } from "@/lib/phone";
+import { hasPhoneShape } from "@/lib/phone";
 
 type ValidationMessages = {
   phoneRequired: string;
@@ -13,7 +13,7 @@ export function createLoginSchema(messages: ValidationMessages) {
       .string()
       .trim()
       .min(1, { message: messages.phoneRequired, abort: true })
-      .refine(isValidPhone, messages.phoneInvalid),
+      .refine(hasPhoneShape, messages.phoneInvalid),
     password: z.string().min(1, messages.passwordRequired),
     rememberMe: z.boolean(),
   });

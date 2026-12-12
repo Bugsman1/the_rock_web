@@ -18,7 +18,7 @@
     "nextPage": "Suivant",
     "validation": {
       "required": "Ce champ est obligatoire",
-      "phoneInvalid": "Saisissez un numéro à 8 chiffres, par exemple +222 22 33 44 55",
+      "phoneInvalid": "Saisissez un numéro à 8 chiffres commençant par 2, 3 ou 4, par exemple +222 22 33 44 55",
       "dateInvalid": "Saisissez une date valide au format jj/mm/aaaa",
       "timeInvalid": "Saisissez une heure valide au format hh:mm"
     },
@@ -1097,7 +1097,8 @@
       "MEC": "Mécanicien",
       "SOU": "Soudeur",
       "TEC": "Technicien",
-      "SAF": "Affineur"
+      "SAF": "Affineur",
+      "MSV": "Superviseur de mine"
     },
     "tabs": {
       "label": "Dossiers de l'employé",

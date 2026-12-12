@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatPhone, isSamePhone, isValidPhone, phoneToApi, sanitizePhone } from "./phone";
+import {
+  formatPhone,
+  hasPhoneShape,
+  isSamePhone,
+  isValidPhone,
+  phoneToApi,
+  sanitizePhone,
+} from "./phone";
 
 describe("sanitizePhone", () => {
   it("keeps digits, spaces and a leading plus only", () => {
@@ -17,6 +24,26 @@ describe("isValidPhone", () => {
   it("rejects a number with the wrong length", () => {
     expect(isValidPhone("2233445")).toBe(false);
     expect(isValidPhone("+222 22 33 44 556")).toBe(false);
+  });
+
+  it("accepts only a local number starting with 2, 3 or 4", () => {
+    expect(isValidPhone("32334455")).toBe(true);
+    expect(isValidPhone("222 42334455")).toBe(true);
+    expect(isValidPhone("52334455")).toBe(false);
+    expect(isValidPhone("+222 12 33 44 55")).toBe(false);
+  });
+
+  it("rejects another country code", () => {
+    expect(isValidPhone("00222 22 33 44 55")).toBe(false);
+    expect(isValidPhone("+221 22 33 44 55")).toBe(false);
+  });
+});
+
+describe("hasPhoneShape", () => {
+  it("accepts any 8-digit local number, whatever its first digit", () => {
+    expect(hasPhoneShape("52334455")).toBe(true);
+    expect(hasPhoneShape("+222 12 33 44 55")).toBe(true);
+    expect(hasPhoneShape("2233445")).toBe(false);
   });
 });
 

@@ -10,6 +10,7 @@ export const jobTitles = [
   "SOU",
   "TEC",
   "SAF",
+  "MSV",
 ] as const satisfies readonly ApiSchema<"Employee">["job_title"][];
 
 export type JobTitle = (typeof jobTitles)[number];

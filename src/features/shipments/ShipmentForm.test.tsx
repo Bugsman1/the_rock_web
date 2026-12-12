@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDate, formatTime } from "@/lib/format";
@@ -107,7 +107,7 @@ describe("ShipmentForm", () => {
     await typeNoTransportCost(user);
     await user.click(screen.getByRole("button", { name: form.submit }));
 
-    expect(await screen.findByText("هذا الرقم مسجل للعميل فاطمة")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("هذا الرقم مسجل للعميل فاطمة")).toBeVisible());
     expect(replace).not.toHaveBeenCalled();
   });
 
