@@ -1,18 +1,43 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { createMemoryRouter, RouterProvider, useSearchParams } from "react-router";
 import { IntlProvider } from "use-intl";
 import { describe, expect, it, vi } from "vitest";
 import messages from "@/messages/fr.json";
-import { Drawer, DrawerActions } from "./Drawer";
+import { Drawer, DrawerActions, useRouteDrawer } from "./Drawer";
+
+function showPage(page: ReactNode, loader: () => Promise<null> = async () => null) {
+  const router = createMemoryRouter([{ path: "/:locale/cash", loader, element: page }], {
+    initialEntries: ["/fr/cash?add=1"],
+  });
+
+  return render(
+    <IntlProvider locale="fr" messages={messages} timeZone="Africa/Nouakchott">
+      <RouterProvider router={router} />
+    </IntlProvider>,
+  );
+}
+
+function ExpensePage() {
+  const [search] = useSearchParams();
+  const { close } = useRouteDrawer("/cash");
+
+  return (
+    <Drawer open={search.has("add")} title="Nouvelle dépense" closeLabel="Fermer" onClose={close}>
+      <p>Formulaire</p>
+    </Drawer>
+  );
+}
 
 describe("Drawer", () => {
-  it("closes itself when it is removed while still open, such as leaving the page", () => {
-    const { unmount } = render(
+  it("closes itself when it is removed while still open, such as leaving the page", async () => {
+    const { unmount } = showPage(
       <Drawer open title="Modifier l'affinage" closeLabel="Fermer" onClose={vi.fn()}>
         <p>Formulaire</p>
       </Drawer>,
     );
-    const dialog = screen.getByRole("dialog", { name: "Modifier l'affinage" });
+    const dialog = await screen.findByRole("dialog", { name: "Modifier l'affinage" });
 
     expect(dialog).toHaveAttribute("open");
 
@@ -21,15 +46,40 @@ describe("Drawer", () => {
     expect(dialog).not.toHaveAttribute("open");
   });
 
-  it("stays open while it is shown", () => {
-    render(
+  it("stays open while it is shown", async () => {
+    showPage(
       <Drawer open title="Modifier l'affinage" closeLabel="Fermer" onClose={vi.fn()}>
         <p>Formulaire</p>
       </Drawer>,
     );
 
-    expect(screen.getByRole("dialog", { name: "Modifier l'affinage" })).toHaveAttribute("open");
+    expect(await screen.findByRole("dialog", { name: "Modifier l'affinage" })).toHaveAttribute(
+      "open",
+    );
     expect(screen.getByText("Formulaire")).toBeVisible();
+  });
+
+  it("closes at once when the close button is pressed, without waiting for the page to reload", async () => {
+    const reload = Promise.withResolvers<null>();
+    let firstLoad = true;
+    showPage(<ExpensePage />, () => {
+      if (firstLoad) {
+        firstLoad = false;
+        return Promise.resolve(null);
+      }
+
+      return reload.promise;
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Nouvelle dépense" });
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Fermer" }));
+
+    expect(dialog).not.toHaveAttribute("open");
+    expect(screen.queryByText("Formulaire")).not.toBeInTheDocument();
+
+    await act(async () => reload.resolve(null));
+
+    expect(dialog).not.toHaveAttribute("open");
   });
 });
 

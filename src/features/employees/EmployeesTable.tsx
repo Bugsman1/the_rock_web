@@ -121,6 +121,7 @@ export function EmployeesTable({
               href={employeesProjectHref(employee.project, { remove: employee.id })}
               icon="trash"
               variant="ghost"
+              tone="danger"
               ariaLabel={t("deleteLabel", { name: employee.name })}
             >
               {t("delete")}

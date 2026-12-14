@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { IconButton } from "./IconButton";
 import { DrawerFormSkeleton, LoadingDots } from "./LoadingDots";
-import { useReplace } from "@/i18n/navigation";
+import { useClosingDrawer, useReplace } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 
 type DrawerProps = {
@@ -65,7 +65,9 @@ export function useModalDialog(open: boolean) {
 }
 
 export function Drawer({ open, title, closeLabel, onClose, wide = false, children }: DrawerProps) {
-  const dialogRef = useModalDialog(open);
+  const closing = useClosingDrawer();
+  const shown = open && !closing;
+  const dialogRef = useModalDialog(shown);
   const titleId = useId();
 
   return (
@@ -73,7 +75,7 @@ export function Drawer({ open, title, closeLabel, onClose, wide = false, childre
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={() => {
-        if (open) {
+        if (shown) {
           onClose();
         }
       }}
@@ -90,7 +92,7 @@ export function Drawer({ open, title, closeLabel, onClose, wide = false, childre
           <IconButton icon="cancel" label={closeLabel} iconClassName="h-7 w-7" onClick={onClose} />
         </header>
 
-        <div className="flex-1 p-6">{open ? children : null}</div>
+        <div className="flex-1 p-6">{shown ? children : null}</div>
       </div>
     </dialog>
   );

@@ -201,7 +201,12 @@ reload fails, the error page shows instead.
 gets a query, `useLinkStatus` in `i18n/navigation`) carries `opensDrawer` in its navigation state.
 While the page's data reloads for it, `AppShell` shows `LoadingDrawer`: a drawer with a form-shaped
 skeleton (`DrawerFormSkeleton`) over the page, so nothing can be clicked twice; the real drawer replaces
-it with the data. Every `ButtonLink` and `ActionLink` (start grinding, start refining, edit, new…)
+it with the data.
+
+**Closing a drawer:** a navigation on the same page without `opensDrawer` (close button, Escape,
+cancel, after a save: `useRouteDrawer`) hides the open `Drawer` at once (`useClosingDrawer` in
+`i18n/navigation`); the page's data reloads behind it, so a slow connection never keeps the drawer
+on screen or lets a second tap reach the page. Every `ButtonLink` and `ActionLink` (start grinding, start refining, edit, new…)
 shows small loading dots in place of its text and ignores clicks while the page or drawer it opens
 loads.
 

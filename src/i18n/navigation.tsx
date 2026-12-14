@@ -61,6 +61,17 @@ export function useOpeningDrawer(): boolean {
   return navigation.state === "loading" && isDrawerState(navigation.location.state);
 }
 
+export function useClosingDrawer(): boolean {
+  const navigation = useNavigation();
+  const { pathname } = useLocation();
+
+  return (
+    navigation.state === "loading" &&
+    navigation.location.pathname === pathname &&
+    !isDrawerState(navigation.location.state)
+  );
+}
+
 export function usePathname(): string {
   return pathnameWithoutLocale(useLocation().pathname);
 }
