@@ -200,14 +200,16 @@ describe("AccountingProjectScreen review", () => {
     );
   });
 
-  it("enters a shipment's return, above its cost too, never negative, and locks an approved one", async () => {
+  it("enters a shipment's return, above its cost too, never negative, and locks a rejected one", async () => {
     const user = userEvent.setup();
     openAt(`/fr/accounting/projects/3?${period}`);
 
     await openTab(text.returns);
     await screen.findByRole("heading", { name: text.shipmentReturns.title });
     const returns = panel(text.shipmentReturns.title);
-    expect(returns.getAllByRole("link", { name: /Saisir le retour/ })).toHaveLength(1);
+    expect(returns.getAllByRole("link", { name: /Saisir le retour/ })).toHaveLength(2);
+    expect(returns.getByRole("link", { name: /Saisir le retour de SHP-00053/ })).toBeVisible();
+    expect(returns.queryByRole("link", { name: /Saisir le retour de SHP-00055/ })).toBeNull();
 
     await user.click(returns.getByRole("link", { name: /Saisir le retour de SHP-00052/ }));
     const dialog = within(

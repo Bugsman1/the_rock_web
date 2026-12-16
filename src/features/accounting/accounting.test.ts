@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { transactionFromApi } from "@/lib/cashTransactions";
+import type { CashStatus } from "@/lib/cashTransactions";
 import { pendingExpense } from "./accountingTesting";
 import {
   currentMonth,
   isRefinersHalfOfPay,
+  isReturnEditable,
   periodFromParams,
   periodParams,
   profitAndLossFromApi,
   projectProfitFromApi,
   summaryFromApi,
 } from "./accounting";
+import type { ShipmentReturn } from "./accounting";
 
 const now = new Date("2026-11-16T10:00:00Z");
 
@@ -130,5 +133,30 @@ describe("report mapping", () => {
       profits: 0,
       unapproved: 2,
     });
+  });
+});
+
+describe("isReturnEditable", () => {
+  const entry = (cashStatus?: CashStatus, profitCashStatus?: CashStatus): ShipmentReturn => ({
+    settlement: "4",
+    settlementNumber: "STL-2026-00004",
+    customerName: "Ahmed",
+    customerPhone: "+222 22 41 18 30",
+    shipment: "60",
+    shipmentNumber: "SHP-00060",
+    totalCost: 30000,
+    returnAmount: cashStatus === undefined ? undefined : 36000,
+    loss: undefined,
+    profit: undefined,
+    cashStatus,
+    profitCashStatus,
+  });
+
+  it("lets a return change until one of its incomes is rejected or cancelled", () => {
+    expect(isReturnEditable(entry())).toBe(true);
+    expect(isReturnEditable(entry("pending", "pending"))).toBe(true);
+    expect(isReturnEditable(entry("approved", "approved"))).toBe(true);
+    expect(isReturnEditable(entry("rejected"))).toBe(false);
+    expect(isReturnEditable(entry("approved", "cancelled"))).toBe(false);
   });
 });

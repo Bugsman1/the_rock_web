@@ -1051,8 +1051,8 @@ project has none), then tabs (`Tabs`), each showing one thing, opening on "To ap
   (`customer_phone`, so two clients with the same name can be told apart), total cost (what the shipment
   cost the mill: transport + unloading + debts, the backend's since `1487bb9`), return, loss (red when above 0), the status of its
   income (not entered, pending, approved, rejected), profit (the backend's `profit`, "—" when none) and
-  the status of the profit's income (`profit_cash_status`). "Enter the return" (accounting edit right, not on a
-  locked one) opens a drawer (`?return=<settlement>:<shipment>`): customer, total cost, return of 0 or more
+  the status of the profit's income (`profit_cash_status`). "Enter the return" (accounting edit right; also once its incomes are
+  approved, which the backend lets a cash reviewer change, never once one is rejected or cancelled, `isReturnEditable`) opens a drawer (`?return=<settlement>:<shipment>`): customer, total cost, return of 0 or more
   (`createReturnSchema`; above the cost the backend counts a profit), `PATCH /settlements/{id}/shipments/{shipment}/return/`. A
   return above 0 is a pending income of the project's caisse; the loss is never a debt.
 - **Receivables and payables** (tab): **what customers owe** (`/accounting/receivables/?project=`: the project's customer debts),

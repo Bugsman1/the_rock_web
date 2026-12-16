@@ -113,7 +113,7 @@ export const shipmentReturn = (
   shipment: number,
   number: string,
   returned: string | null,
-  locked = false,
+  status: "pending" | "approved" | "rejected" = "pending",
 ) => ({
   shipment,
   shipment_number: number,
@@ -126,10 +126,10 @@ export const shipmentReturn = (
   profit: returned === null ? null : String(Math.max(Number(returned) - 30000, 0)),
   returned_at: returned === null ? null : "2026-11-12T09:00:00Z",
   cash_transaction: returned === null ? null : 40,
-  cash_status: returned === null ? null : locked ? "approved" : "pending",
+  cash_status: returned === null ? null : status,
   profit_cash_transaction: null,
   profit_cash_status: null,
-  is_locked: locked,
+  is_locked: returned !== null && status !== "pending",
 });
 
 export const settlement = {
@@ -139,7 +139,8 @@ export const settlement = {
   customer_phone: "+22222411830",
   returns: [
     shipmentReturn(52, "SHP-00052", null),
-    shipmentReturn(53, "SHP-00053", "30000.00", true),
+    shipmentReturn(53, "SHP-00053", "30000.00", "approved"),
+    shipmentReturn(55, "SHP-00055", "28000.00", "rejected"),
   ],
 };
 

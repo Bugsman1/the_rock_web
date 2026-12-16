@@ -59,7 +59,6 @@ export type ShipmentReturn = {
   profit: number | undefined;
   cashStatus: CashStatus | undefined;
   profitCashStatus: CashStatus | undefined;
-  locked: boolean;
 };
 
 export type AccountingDrawer =
@@ -168,8 +167,15 @@ export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): Shi
     profit: optionalAmount(row.profit),
     cashStatus: row.cash_status ?? undefined,
     profitCashStatus: row.profit_cash_status ?? undefined,
-    locked: row.is_locked,
   }));
+}
+
+const lockedStatuses: readonly CashStatus[] = ["rejected", "cancelled"];
+
+export function isReturnEditable(entry: ShipmentReturn): boolean {
+  return [entry.cashStatus, entry.profitCashStatus].every(
+    (status) => status === undefined || !lockedStatuses.includes(status),
+  );
 }
 
 export function drawerFromParams(params: URLSearchParams): AccountingDrawer | undefined {

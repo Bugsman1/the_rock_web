@@ -15,7 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/lib/accessContext";
 import type { CashStatus } from "@/lib/cashTransactions";
 import { formatMoney } from "@/lib/format";
-import { createReturnSchema } from "./accounting";
+import { createReturnSchema, isReturnEditable } from "./accounting";
 import type { AccountingDrawer, ReturnValues, ShipmentReturn } from "./accounting";
 import { saveReturn } from "./accountingApi";
 
@@ -120,7 +120,7 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
       hideHeader: true,
       align: "end",
       cell: (row) =>
-        row.locked ? null : (
+        isReturnEditable(row) ? (
           <ActionLink
             href={hrefOf({ kind: "return", settlement: row.settlement, shipment: row.shipment })}
             icon="pencil"
@@ -129,7 +129,7 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
           >
             {t("enter")}
           </ActionLink>
-        ),
+        ) : null,
     });
   }
 

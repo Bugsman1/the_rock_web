@@ -8,7 +8,13 @@ import { notFound } from "@/lib/api/client";
 import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { accountingHref, accountingProjectHref } from "@/lib/routes";
-import { drawerFromParams, drawerParams, periodFromParams, periodParams } from "./accounting";
+import {
+  drawerFromParams,
+  drawerParams,
+  isReturnEditable,
+  periodFromParams,
+  periodParams,
+} from "./accounting";
 import type { AccountingDrawer } from "./accounting";
 import {
   getPayables,
@@ -53,7 +59,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
           (entry) =>
             entry.settlement === drawer.settlement &&
             entry.shipment === drawer.shipment &&
-            !entry.locked,
+            isReturnEditable(entry),
         )
       : undefined;
 
