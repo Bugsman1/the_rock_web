@@ -207,9 +207,11 @@ describe("AccountingProjectScreen review", () => {
     await openTab(text.returns);
     await screen.findByRole("heading", { name: text.shipmentReturns.title });
     const returns = panel(text.shipmentReturns.title);
-    expect(returns.getAllByRole("link", { name: /Saisir le retour/ })).toHaveLength(2);
-    expect(returns.getByRole("link", { name: /Saisir le retour de SHP-00053/ })).toBeVisible();
-    expect(returns.queryByRole("link", { name: /Saisir le retour de SHP-00055/ })).toBeNull();
+    expect(returns.getAllByRole("link", { name: /Saisir le retour/ })).toHaveLength(1);
+    expect(
+      returns.getByRole("link", { name: "Modifier le retour de SHP-00053" }),
+    ).toHaveTextContent("Modifier le retour");
+    expect(returns.queryByRole("link", { name: /le retour de SHP-00055/ })).toBeNull();
 
     await user.click(returns.getByRole("link", { name: /Saisir le retour de SHP-00052/ }));
     const dialog = within(

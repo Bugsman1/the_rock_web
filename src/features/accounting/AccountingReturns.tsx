@@ -125,9 +125,11 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
             href={hrefOf({ kind: "return", settlement: row.settlement, shipment: row.shipment })}
             icon="pencil"
             variant="ghost"
-            ariaLabel={t("enterLabel", { shipment: row.shipmentNumber })}
+            ariaLabel={t(row.returnAmount === undefined ? "enterLabel" : "changeLabel", {
+              shipment: row.shipmentNumber,
+            })}
           >
-            {t("enter")}
+            {t(row.returnAmount === undefined ? "enter" : "change")}
           </ActionLink>
         ) : null,
     });

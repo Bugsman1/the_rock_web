@@ -1858,6 +1858,8 @@
       "notEntered": "Non saisi",
       "enter": "Saisir le retour",
       "enterLabel": "Saisir le retour de {shipment}",
+      "change": "Modifier le retour",
+      "changeLabel": "Modifier le retour de {shipment}",
       "formTitle": "Retour de l'expédition {shipment}",
       "save": "Enregistrer le retour",
       "saving": "Enregistrement",
