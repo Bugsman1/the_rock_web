@@ -32,7 +32,6 @@ export const page = (results: readonly object[]) =>
 const zouerat = {
   id: 3,
   name: "Zouérat 1",
-  site: "zouerat",
   status: "active",
   is_active: true,
   created_at: "2026-10-01T08:00:00Z",

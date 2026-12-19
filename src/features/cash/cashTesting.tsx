@@ -33,10 +33,10 @@ export const apiTransaction: ApiSchema<"CashTransaction"> = {
   id: 9,
   project: 3,
   project_name: "Zouérat 1",
-  project_site: "zouerat",
   transaction_type: "expense",
   transaction_type_display: "Dépense",
   category: "fuel",
+  category_id: null,
   category_display: "Carburant",
   amount: "15000.00",
   transaction_date: "2026-11-12T09:30:00Z",
@@ -136,7 +136,6 @@ export const project = (id: number, name: string, site: string) => ({
 export const apiBalance = {
   project: 3,
   project_name: "Zouérat 1",
-  project_site: "zouerat",
   capital: "1000000.00",
   income: "40000.00",
   expense: "15000.00",
@@ -176,7 +175,6 @@ export function serveCash(sent: Sent[]) {
           {
             project: 4,
             project_name: "Sfariyat 1",
-            project_site: "sfariyat",
             capital: "0.00",
             income: "0.00",
             expense: "2000.00",

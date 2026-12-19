@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { transactionFromApi } from "@/lib/cashTransactions";
 import type { CashStatus } from "@/lib/cashTransactions";
-import { pendingExpense } from "./accountingTesting";
+import { listedReturns, pendingExpense } from "./accountingTesting";
 import {
   currentMonth,
   isRefinersHalfOfPay,
   isReturnEditable,
+  listedReturnFromApi,
+  netResult,
   periodFromParams,
   periodParams,
   profitAndLossFromApi,
@@ -75,7 +77,6 @@ describe("report mapping", () => {
       projectProfitFromApi({
         project: 4,
         project_name: "Sfariyat 1",
-        project_site: "sfariyat",
         income: "0.00",
         expense: "3000.00",
         net_profit: "-3000.00",
@@ -110,7 +111,6 @@ describe("report mapping", () => {
       summaryFromApi({
         project: 3,
         project_name: "Zouérat 1",
-        project_site: "zouerat",
         total_income: "90000.00",
         total_expense: "20000.00",
         net_profit: "70000.00",
@@ -158,5 +158,39 @@ describe("isReturnEditable", () => {
     expect(isReturnEditable(entry("approved", "approved"))).toBe(true);
     expect(isReturnEditable(entry("rejected"))).toBe(false);
     expect(isReturnEditable(entry("approved", "cancelled"))).toBe(false);
+  });
+});
+
+describe("netResult", () => {
+  it("names a negative net a loss, shown without its minus", () => {
+    expect(netResult(70000)).toEqual({ label: "netProfit", amount: 70000 });
+    expect(netResult(0)).toEqual({ label: "netProfit", amount: 0 });
+    expect(netResult(-3000)).toEqual({ label: "netLoss", amount: 3000 });
+  });
+});
+
+describe("listedReturnFromApi", () => {
+  it("reads a listed return with its settlement and client", () => {
+    const [notEntered, approved] = listedReturns;
+
+    expect(notEntered === undefined ? undefined : listedReturnFromApi(notEntered)).toEqual({
+      settlement: "4",
+      settlementNumber: "STL-2026-00004",
+      customerName: "Ahmed",
+      customerPhone: "+222 22 41 18 30",
+      shipment: "52",
+      shipmentNumber: "SHP-00052",
+      totalCost: 30000,
+      returnAmount: undefined,
+      loss: undefined,
+      profit: undefined,
+      cashStatus: undefined,
+      profitCashStatus: undefined,
+    });
+    expect(approved === undefined ? undefined : listedReturnFromApi(approved)).toMatchObject({
+      returnAmount: 30000,
+      loss: 0,
+      cashStatus: "approved",
+    });
   });
 });

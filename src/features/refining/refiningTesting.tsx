@@ -62,12 +62,12 @@ const grinding = (
   updated_at: "2026-10-05T06:00:00Z",
 });
 
-const zouerat = { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", ...stamps };
+const zouerat = { id: 3, name: "Zouérat 1", status: "active", ...stamps };
 
 export function withTwoProjects() {
   server.use(
     http.get(`${API}/projects/`, () =>
-      page([zouerat, { id: 4, name: "Sfariyat 1", site: "sfariyat", status: "active", ...stamps }]),
+      page([zouerat, { id: 4, name: "Sfariyat 1", status: "active", ...stamps }]),
     ),
   );
 }

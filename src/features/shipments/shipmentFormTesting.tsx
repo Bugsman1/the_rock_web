@@ -15,6 +15,7 @@ import type { Project } from "@/lib/projects";
 import type { ShipmentRecord } from "@/lib/shipments";
 import { NewShipmentForm } from "./ShipmentForm";
 import { ShipmentScreen, shipmentLoader } from "./ShipmentScreen";
+import { vehicleChoiceFromApi } from "./shipmentVehicles";
 import type { NewShipmentValues } from "./shipments";
 
 export const form = messages.shipments.form;
@@ -77,9 +78,16 @@ export async function customerPageFor(search: string): Promise<Page<Customer>> {
 }
 
 export const projects: readonly Project[] = [
-  { id: "2", name: "Zouérat 2", site: "zouerat", status: "active", capital: 0 },
-  { id: "3", name: "Sfariyat 1", site: "sfariyat", status: "maintenance", capital: 0 },
+  { id: "2", name: "Zouérat 2", status: "active", capital: 0, phones: [] },
+  { id: "3", name: "Sfariyat 1", status: "maintenance", capital: 0, phones: [] },
 ];
+
+export const apiVehicleChoices = [
+  { id: 4, name: "Camion Volvo", plate_number: "1234 AB 00" },
+  { id: 5, name: "Hilux", plate_number: "5678 CD 00" },
+];
+
+export const vehicleChoices = apiVehicleChoices.map(vehicleChoiceFromApi);
 
 export function renderForm(defaultProject?: string, access: Access = allRights) {
   return render(
@@ -94,6 +102,7 @@ export function renderForm(defaultProject?: string, access: Access = allRights) 
                   defaultArrivalDate="2026-10-07"
                   defaultArrivalTime="08:30"
                   projects={projects}
+                  vehicles={vehicleChoices}
                   defaultProject={defaultProject}
                   backHref={
                     defaultProject === undefined
@@ -146,6 +155,9 @@ export const filledShipmentValues: NewShipmentValues = {
   bagCount: 16,
   transportMethod: "hilux",
   passengersTransportMethod: "",
+  vehicle: "",
+  passengersVehicle: "",
+  taxPerBag: Number.NaN,
   source: " Chami ",
   bagFare: 200,
   passengerCount: 2,
@@ -180,6 +192,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     fullyPaid: false,
     debt: 0,
     partiallySettled: false,
+    driversLeft: undefined,
     ...overrides,
   };
 }
@@ -275,12 +288,18 @@ export function shipmentHandlers(payments: Payments, debt = "350.00", overrides:
       page([{ id: 7, full_name: "Sidi", phone: "+222 46 10 93 25", is_active: true, ...stamps }]),
     ),
     http.get(`${API}/projects/`, () =>
-      page([{ id: 3, name: "Zouérat 1", site: "zouerat", status: "active", ...stamps }]),
+      page([{ id: 3, name: "Zouérat 1", status: "active", ...stamps }]),
     ),
+    http.get(`${API}/shipments/vehicle-choices/`, () => HttpResponse.json(apiVehicleChoices)),
   ];
 }
 
-export const firstPayment = { id: 1, amount: "1000.00", paid_at: "2026-10-10T08:30:00Z" };
+export const firstPayment = {
+  id: 1,
+  amount: "1000.00",
+  part: "all",
+  paid_at: "2026-10-10T08:30:00Z",
+};
 
 export function openShipment(access: Access = allRights, path = "/fr/shipments/52") {
   const router = createMemoryRouter(

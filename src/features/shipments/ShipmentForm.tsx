@@ -11,6 +11,8 @@ import { formatCount, formatMoney } from "@/lib/format";
 import type { Project } from "@/lib/projects";
 import { createNewShipmentSchema, isShipmentField, transportMethodKeys } from "./shipments";
 import type { NewShipmentValues } from "./shipments";
+import { withCurrentVehicles } from "./shipmentVehicles";
+import type { VehicleChoice } from "./shipmentVehicles";
 import { shipmentFormValues } from "./shipmentDetail";
 import type { ShipmentDetail } from "./shipmentDetail";
 import { createShipment, updateShipment } from "./shipmentsApi";
@@ -29,6 +31,7 @@ type ShipmentFormMode =
 type ShipmentFormProps = {
   defaultValues: NewShipmentValues;
   projects: readonly Project[];
+  vehicles: readonly VehicleChoice[];
   mode: ShipmentFormMode;
 };
 
@@ -36,6 +39,7 @@ type NewShipmentFormProps = {
   defaultArrivalDate: string;
   defaultArrivalTime: string;
   projects: readonly Project[];
+  vehicles: readonly VehicleChoice[];
   defaultProject: string | undefined;
   backHref: string;
 };
@@ -44,6 +48,7 @@ export function NewShipmentForm({
   defaultArrivalDate,
   defaultArrivalTime,
   projects,
+  vehicles,
   defaultProject,
   backHref,
 }: NewShipmentFormProps) {
@@ -57,6 +62,9 @@ export function NewShipmentForm({
         bagCount: Number.NaN,
         transportMethod: transportMethodKeys[0],
         passengersTransportMethod: "",
+        vehicle: "",
+        passengersVehicle: "",
+        taxPerBag: Number.NaN,
         source: "",
         bagFare: Number.NaN,
         passengerCount: Number.NaN,
@@ -68,6 +76,7 @@ export function NewShipmentForm({
         notes: "",
       }}
       projects={projects}
+      vehicles={vehicles}
       mode={{ kind: "create", backHref }}
     />
   );
@@ -76,14 +85,16 @@ export function NewShipmentForm({
 type EditShipmentFormProps = {
   shipment: ShipmentDetail;
   projects: readonly Project[];
+  vehicles: readonly VehicleChoice[];
   onSaved: () => void;
 };
 
-export function EditShipmentForm({ shipment, projects, onSaved }: EditShipmentFormProps) {
+export function EditShipmentForm({ shipment, projects, vehicles, onSaved }: EditShipmentFormProps) {
   return (
     <ShipmentForm
       defaultValues={shipmentFormValues(shipment)}
       projects={projects}
+      vehicles={withCurrentVehicles(vehicles, [shipment.vehicle, shipment.passengersVehicle])}
       mode={{
         kind: "edit",
         shipmentId: shipment.id,
@@ -95,7 +106,7 @@ export function EditShipmentForm({ shipment, projects, onSaved }: EditShipmentFo
   );
 }
 
-function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
+function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormProps) {
   const t = useTranslations("shipments.form");
   const common = useTranslations("common");
   const replace = useReplace();
@@ -121,6 +132,7 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
           passengerFareRequired: t("errors.passengerFareRequired"),
           totalBelowPaid: t("errors.totalBelowPaid", { paid: formatMoney(paid, locale) }),
           bagsBelowTest: t("errors.bagsBelowTest", { testBags: formatCount(testBags, locale) }),
+          taxAboveFare: t("errors.taxAboveFare"),
         },
         paid,
         testBags,
@@ -189,7 +201,7 @@ function ShipmentForm({ defaultValues, projects, mode }: ShipmentFormProps) {
         className="rounded-card shadow-subtle border-line bg-surface flex w-full flex-col gap-5 border-[1.5px] p-6"
       >
         <ShipmentClientFields form={form} choices={choices} newCustomer={newCustomer} />
-        <ShipmentArrivalFields form={form} />
+        <ShipmentArrivalFields form={form} vehicles={vehicles} driversLocked={paid > 0} />
         <TransportCostFields form={form} showDebt={mode.kind === "create"} />
         <DestinationFields form={form} projects={projects} />
 

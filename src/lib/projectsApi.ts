@@ -5,11 +5,13 @@ import {
   grinderErrorsFromApi,
   grinderFromApi,
   grinderToApi,
+  hasNewLogo,
   isRecordId,
   newGrinderNumbers,
   newGrindersErrorsFromApi,
   newGrindersToApi,
   projectErrorsFromApi,
+  projectFormData,
   projectFromApi,
   projectToApi,
   refusedGrinderNumbers,
@@ -62,6 +64,7 @@ export async function createProject(
 ): Promise<SaveResult<keyof ProjectValues>> {
   const { response, error } = await apiClient.POST("/api/v1/projects/", {
     body: projectToApi(values),
+    bodySerializer: () => projectFormData(values),
   });
 
   return saveOutcome(response, error, projectErrorsFromApi);
@@ -78,6 +81,7 @@ export async function updateProject(
   const { response, error } = await apiClient.PATCH("/api/v1/projects/{id}/", {
     params: { path: { id: Number(id) } },
     body: projectToApi(values),
+    ...(hasNewLogo(values) ? { bodySerializer: () => projectFormData(values) } : {}),
   });
 
   return saveOutcome(response, error, projectErrorsFromApi);

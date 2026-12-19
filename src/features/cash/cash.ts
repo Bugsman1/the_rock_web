@@ -10,12 +10,6 @@ const DESCRIPTION_MAX_LENGTH = 255;
 const CANCEL_REASON_MAX_LENGTH = 255;
 const CATEGORY_NAME_MAX_LENGTH = 100;
 
-export const transactionTypes = ["income", "expense"] as const satisfies readonly TransactionType[];
-
-export function isTransactionType(value: string): value is TransactionType {
-  return transactionTypes.some((type) => type === value);
-}
-
 export const cashBoxes = ["project", "refiners", "daily"] as const satisfies readonly CashBox[];
 
 export function isCashBox(value: string): value is CashBox {

@@ -10,16 +10,29 @@ import { formatMoney } from "@/lib/format";
 import type { Project } from "@/lib/projects";
 import {
   bagsCost,
+  hasBags,
   hasPassengers,
   passengersCost,
   transportMethodKeys,
   transportTotal,
 } from "./shipments";
 import type { NewShipmentValues } from "./shipments";
+import type { VehicleChoice } from "./shipmentVehicles";
+import { ShipmentDriverFields } from "./ShipmentDriverFields";
 
 type ShipmentForm = UseFormReturn<NewShipmentValues>;
 
-export function ShipmentArrivalFields({ form }: { form: ShipmentForm }) {
+type ShipmentArrivalFieldsProps = {
+  form: ShipmentForm;
+  vehicles: readonly VehicleChoice[];
+  driversLocked: boolean;
+};
+
+export function ShipmentArrivalFields({
+  form,
+  vehicles,
+  driversLocked,
+}: ShipmentArrivalFieldsProps) {
   const t = useTranslations("shipments.form");
   const transports = useTranslations("shipments.transportMethods");
   const { register, formState, getValues } = form;
@@ -37,11 +50,10 @@ export function ShipmentArrivalFields({ form }: { form: ShipmentForm }) {
       <TextField
         id="bagCount"
         type="number"
-        min={BAG_STEP}
+        min={0}
         step={BAG_STEP}
         inputMode="decimal"
         label={t("bagCount")}
-        required
         error={errors.bagCount?.message}
         {...register("bagCount", { valueAsNumber: true })}
       />
@@ -55,16 +67,7 @@ export function ShipmentArrivalFields({ form }: { form: ShipmentForm }) {
         {...register("transportMethod")}
       />
 
-      <Select
-        id="passengersTransportMethod"
-        label={t("passengersTransportMethod")}
-        options={[
-          { value: "", label: t("sameVehicle") },
-          ...transportMethodKeys.map((key) => ({ value: key, label: transports(key) })),
-        ]}
-        error={errors.passengersTransportMethod?.message}
-        {...register("passengersTransportMethod")}
-      />
+      <ShipmentDriverFields form={form} vehicles={vehicles} locked={driversLocked} />
 
       <TextField
         id="source"
@@ -89,10 +92,19 @@ export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps
   const locale = useLocale();
   const { control, register, formState } = form;
   const { errors } = formState;
-  const [bagCount, bagFare, passengerCount, passengerFare, unloadingFare] = useWatch({
-    control,
-    name: ["bagCount", "bagFare", "passengerCount", "passengerFare", "unloadingFare"],
-  });
+  const [bagCount, bagFare, passengerCount, passengerFare, unloadingFare, vehicle, taxPerBag] =
+    useWatch({
+      control,
+      name: [
+        "bagCount",
+        "bagFare",
+        "passengerCount",
+        "passengerFare",
+        "unloadingFare",
+        "vehicle",
+        "taxPerBag",
+      ],
+    });
   const total = transportTotal({ bagCount, bagFare, passengerCount, passengerFare });
 
   function money(amount: number) {
@@ -108,7 +120,7 @@ export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps
         step="any"
         inputMode="decimal"
         label={t("bagFare")}
-        required
+        required={hasBags(bagCount)}
         error={errors.bagFare?.message}
         {...register("bagFare", { valueAsNumber: true })}
       />
@@ -144,6 +156,23 @@ export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps
       />
 
       <ReadOnlyField label={t("transportTotal")} value={money(total)} emphasis />
+
+      {vehicle === "" ? null : (
+        <>
+          <TextField
+            id="taxPerBag"
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            label={t("taxPerBag")}
+            error={errors.taxPerBag?.message}
+            {...register("taxPerBag", { valueAsNumber: true })}
+          />
+
+          <ReadOnlyField label={t("taxesTotal")} value={money(bagsCost(bagCount, taxPerBag))} />
+        </>
+      )}
 
       <TextField
         id="unloadingFare"

@@ -34,7 +34,7 @@ function cardOf(name: string) {
 }
 
 describe("AccountingScreen", () => {
-  it("shows each project's income, expenses and net profit, each opening that project", async () => {
+  it("shows each project's income, expenses and net profit or net loss, each opening that project", async () => {
     openAt(`/fr/accounting?${period}`);
 
     await screen.findByRole("heading", { name: title("Zouérat 1") });
@@ -42,8 +42,9 @@ describe("AccountingScreen", () => {
     expect(cardOf("Zouérat 1").getByText(text.netProfit).nextElementSibling).toHaveTextContent(
       money(70000),
     );
-    expect(cardOf("Sfariyat 1").getByText(text.netProfit).nextElementSibling).toHaveTextContent(
-      money(-3000),
+    expect(cardOf("Sfariyat 1").queryByText(text.netProfit)).toBeNull();
+    expect(cardOf("Sfariyat 1").getByText(text.netLoss).nextElementSibling).toHaveTextContent(
+      money(3000),
     );
     expect(cardOf("Zouérat 1").getByRole("link", { name: common.openProject })).toHaveAttribute(
       "href",

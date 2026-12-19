@@ -5,6 +5,7 @@ import type { IconName } from "@/components/ui/Icon";
 import { Link, usePathname, useReplace } from "@/i18n/navigation";
 import { canOpen } from "@/lib/access";
 import type { Access } from "@/lib/access";
+import { endServerSession } from "@/lib/api/auth";
 import { clearSession } from "@/lib/api/session";
 import { cn } from "@/lib/cn";
 import { isWithinHref, LOGIN_HREF, SETTINGS_HREF } from "@/lib/routes";
@@ -20,10 +21,11 @@ type SidebarItemProps = {
   onNavigate: () => void;
 };
 
-export function useLogOut(): () => void {
+export function useLogOut(): () => Promise<void> {
   const replace = useReplace();
 
-  return () => {
+  return async () => {
+    await endServerSession();
     clearSession();
     replace(LOGIN_HREF);
   };

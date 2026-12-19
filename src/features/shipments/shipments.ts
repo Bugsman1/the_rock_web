@@ -5,6 +5,7 @@ import { amountOrZero, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import { isHalfBagCount } from "@/lib/grinding";
 import { isValidPhone } from "@/lib/phone";
+import { isOutsideOrVehicle, vehicleIdToApi } from "./shipmentVehicles";
 
 export const transportMethodKeys = ["truck", "hilux", "other"] as const;
 
@@ -19,6 +20,10 @@ type TransportCostInput = {
 
 export function bagsCost(bagCount: number, bagFare: number): number {
   return amountOrZero(bagCount) * amountOrZero(bagFare);
+}
+
+export function hasBags(bagCount: number): boolean {
+  return amountOrZero(bagCount) > 0;
 }
 
 export function hasPassengers(passengerCount: number): boolean {
@@ -40,6 +45,10 @@ export function transportTotal({
 
 export const NOTES_MAX_LENGTH = 1000;
 
+function isNoneOrHalfBags(bags: number): boolean {
+  return bags === 0 || isHalfBagCount(bags);
+}
+
 type ValidationMessages = {
   required: string;
   bagCountInvalid: string;
@@ -51,6 +60,7 @@ type ValidationMessages = {
   passengerFareRequired: string;
   totalBelowPaid: string;
   bagsBelowTest: string;
+  taxAboveFare: string;
 };
 
 export function createNewShipmentSchema(
@@ -74,13 +84,20 @@ export function createNewShipmentSchema(
         .string()
         .min(1, { message: messages.required, abort: true })
         .refine(isTimeValue, messages.timeInvalid),
-      bagCount: z
-        .number({ error: messages.bagCountInvalid })
-        .refine(isHalfBagCount, messages.bagCountInvalid),
+      bagCount: z.union([z.nan(), z.number().refine(isNoneOrHalfBags, messages.bagCountInvalid)], {
+        error: messages.bagCountInvalid,
+      }),
       transportMethod: z.enum(transportMethodKeys),
       passengersTransportMethod: z.union([z.literal(""), z.enum(transportMethodKeys)]),
+      vehicle: z.string().refine(isOutsideOrVehicle),
+      passengersVehicle: z.string().refine(isOutsideOrVehicle),
+      taxPerBag: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
+        error: messages.amountInvalid,
+      }),
       source: z.string().trim().min(1, messages.required),
-      bagFare: z.number({ error: messages.amountInvalid }).min(0, messages.amountInvalid),
+      bagFare: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
+        error: messages.amountInvalid,
+      }),
       passengerCount: z.union(
         [
           z.nan(),
@@ -101,6 +118,16 @@ export function createNewShipmentSchema(
       mill: z.string().min(1, messages.required),
       notes: z.string().max(NOTES_MAX_LENGTH),
     })
+    .refine((values) => !hasBags(values.bagCount) || !Number.isNaN(values.bagFare), {
+      path: ["bagFare"],
+      message: messages.required,
+      when: () => true,
+    })
+    .refine(
+      (values) =>
+        values.vehicle === "" || amountOrZero(values.taxPerBag) <= amountOrZero(values.bagFare),
+      { path: ["taxPerBag"], message: messages.taxAboveFare, when: () => true },
+    )
     .refine(
       (values) => !hasPassengers(values.passengerCount) || amountOrZero(values.passengerFare) > 0,
       { path: ["passengerFare"], message: messages.passengerFareRequired, when: () => true },
@@ -108,7 +135,7 @@ export function createNewShipmentSchema(
     .superRefine((values, context) => {
       const total = transportTotal(values);
 
-      if (testBags > 0 && values.bagCount <= testBags) {
+      if (testBags > 0 && amountOrZero(values.bagCount) <= testBags) {
         context.addIssue({ code: "custom", path: ["bagCount"], message: messages.bagsBelowTest });
       }
 
@@ -130,6 +157,9 @@ const shipmentFields: readonly ShipmentField[] = [
   "bagCount",
   "transportMethod",
   "passengersTransportMethod",
+  "vehicle",
+  "passengersVehicle",
+  "taxPerBag",
   "source",
   "bagFare",
   "passengerCount",
@@ -147,6 +177,9 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   bags_count: "bagCount",
   transport_method: "transportMethod",
   passengers_transport_method: "passengersTransportMethod",
+  vehicle: "vehicle",
+  passengers_vehicle: "passengersVehicle",
+  tax_per_bag: "taxPerBag",
   source: "source",
   bag_transport_cost_per_bag: "bagFare",
   passengers_count: "passengerCount",
@@ -172,8 +205,8 @@ export function shipmentToApi(
   return {
     customer: Number(customerId),
     arrival_date: arrivedAt,
-    bags_count: values.bagCount,
-    bag_transport_cost_per_bag: toMoneyDecimal(values.bagFare),
+    bags_count: amountOrZero(values.bagCount),
+    bag_transport_cost_per_bag: toMoneyDecimal(amountOrZero(values.bagFare)),
     passengers_count: amountOrZero(values.passengerCount),
     passenger_transport_cost_per_person: toMoneyDecimal(amountOrZero(values.passengerFare)),
     unloading_cost_per_bag: Number.isNaN(values.unloadingFare)
@@ -181,6 +214,10 @@ export function shipmentToApi(
       : toMoneyDecimal(values.unloadingFare),
     transport_method: values.transportMethod,
     passengers_transport_method: values.passengersTransportMethod,
+    vehicle: vehicleIdToApi(values.vehicle),
+    passengers_vehicle:
+      values.passengersTransportMethod === "" ? null : vehicleIdToApi(values.passengersVehicle),
+    tax_per_bag: toMoneyDecimal(values.vehicle === "" ? 0 : amountOrZero(values.taxPerBag)),
     source: values.source.trim(),
     project: Number(values.mill),
     notes: values.notes.trim(),

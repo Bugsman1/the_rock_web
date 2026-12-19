@@ -26,7 +26,6 @@ export function ProjectsScreen() {
   const { projects, grinders } = useLoaderData<typeof projectsLoader>();
   const t = useTranslations("settings.projects");
   const common = useTranslations("common");
-  const sites = useTranslations("sites");
   const statuses = useTranslations("activityStatuses");
   const locale = useLocale();
   const canAdd = useCan()("locations", "add");
@@ -61,7 +60,6 @@ export function ProjectsScreen() {
             >
               <StatGrid
                 stats={[
-                  { label: t("fields.site"), value: sites(project.site) },
                   { label: t("fields.status"), value: statuses(project.status) },
                   {
                     label: t("machines"),

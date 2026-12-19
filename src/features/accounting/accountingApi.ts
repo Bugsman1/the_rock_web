@@ -1,13 +1,23 @@
-import { apiClient, deleteResult, saveFailed, saveOutcome, unwrap } from "@/lib/api/client";
+import {
+  apiClient,
+  attachmentFileName,
+  deleteResult,
+  saveFailed,
+  saveOutcome,
+  unwrap,
+} from "@/lib/api/client";
 import type { DeleteResult, SaveResult } from "@/lib/api/client";
-import { fetchAllPages, MAX_PAGE_SIZE, PAGE_SIZE, toPage } from "@/lib/api/pagination";
+import { PAGE_SIZE, toPage } from "@/lib/api/pagination";
 import type { Page } from "@/lib/api/pagination";
+import type { PdfFile } from "@/components/ui/PdfPreview";
+import type { Locale } from "@/i18n/locales";
 import { transactionFromApi } from "@/lib/cashTransactions";
 import type { CashTransaction } from "@/lib/cashTransactions";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import {
   isRefinersHalfOfPay,
+  listedReturnFromApi,
   payablesFromApi,
   profitAndLossFromApi,
   projectProfitFromApi,
@@ -27,6 +37,8 @@ import type {
   ReturnValues,
   ShipmentReturn,
 } from "./accounting";
+import { categoryStatementFromApi } from "./categoryStatement";
+import type { CategoryStatement } from "./categoryStatement";
 
 function reportQuery(period: Period, project?: ProjectId) {
   return {
@@ -110,20 +122,51 @@ export async function getPendingPage(
   };
 }
 
-export async function getShipmentReturns(
+export async function getReturnsPage(
   project: ProjectId,
-  signal: AbortSignal,
-): Promise<readonly ShipmentReturn[]> {
-  const settlements = await fetchAllPages(async (page) =>
-    unwrap(
-      await apiClient.GET("/api/v1/settlements/", {
-        params: { query: { project: Number(project), page, page_size: MAX_PAGE_SIZE } },
-        signal,
-      }),
-    ),
-  );
+  page: number,
+  waitingOnly: boolean,
+  signal?: AbortSignal,
+): Promise<Page<ShipmentReturn>> {
+  const result = await apiClient.GET("/api/v1/settlement-returns/", {
+    params: {
+      query: {
+        project: Number(project),
+        page,
+        page_size: PAGE_SIZE,
+        ...(waitingOnly ? { awaiting_action: true } : {}),
+      },
+    },
+    signal,
+  });
 
-  return settlements.flatMap(shipmentReturnsFromApi);
+  return toPage(unwrap(result), page, listedReturnFromApi);
+}
+
+export async function getShipmentReturn(
+  project: ProjectId,
+  settlement: string,
+  shipment: string,
+  signal: AbortSignal,
+): Promise<ShipmentReturn | undefined> {
+  if (!isRecordId(settlement)) {
+    return undefined;
+  }
+
+  const result = await apiClient.GET("/api/v1/settlements/{id}/", {
+    params: { path: { id: Number(settlement) } },
+    signal,
+  });
+
+  if (result.response.status === 404) {
+    return undefined;
+  }
+
+  const found = unwrap(result);
+
+  return String(found.project) === project
+    ? shipmentReturnsFromApi(found).find((entry) => entry.shipment === shipment)
+    : undefined;
 }
 
 export async function approveTransaction(id: string): Promise<DeleteResult> {
@@ -185,4 +228,49 @@ export async function getPendingTransaction(
   return transaction.project === project && transaction.status === "pending"
     ? transaction
     : undefined;
+}
+
+function statementQuery(project: ProjectId, category: string, period: Period) {
+  return {
+    category,
+    project: Number(project),
+    date__gte: period.from,
+    date__lte: period.to,
+  };
+}
+
+export async function getCategoryStatement(
+  project: ProjectId,
+  category: string,
+  period: Period,
+  signal: AbortSignal,
+): Promise<CategoryStatement | undefined> {
+  const result = await apiClient.GET("/api/v1/accounting/category-statement/", {
+    params: { query: statementQuery(project, category, period) },
+    signal,
+  });
+
+  return result.response.status === 400 ? undefined : categoryStatementFromApi(unwrap(result));
+}
+
+export async function getCategoryStatementPdf(
+  project: ProjectId,
+  category: string,
+  period: Period,
+  language: Locale,
+  fallbackName: string,
+): Promise<PdfFile | undefined> {
+  const { data, response } = await apiClient.GET("/api/v1/accounting/category-statement/pdf/", {
+    params: {
+      query: { ...statementQuery(project, category, period), format: "pdf", lang: language },
+    },
+    parseAs: "blob",
+  });
+
+  return data === undefined
+    ? undefined
+    : {
+        file: data,
+        fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
+      };
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useController, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "use-intl";
+import { NewCategoryField } from "@/components/cash/NewCategoryField";
 import { useCustomerSearch } from "@/components/customers/useCustomerSearch";
 import { Combobox } from "@/components/ui/Combobox";
 import { DateField } from "@/components/ui/DateField";
@@ -17,8 +18,8 @@ import type { SupplierChoice } from "@/lib/suppliersApi";
 import { createTransactionSchema, formCategories, isTransactionField, OTHER_EXPENSE } from "./cash";
 import type { CashCategory, TransactionValues } from "./cash";
 import type { CashTransaction, TransactionType } from "@/lib/cashTransactions";
-import { createTransaction, updateTransaction } from "./cashApi";
-import { NewCategoryField } from "./NewCategoryField";
+import { asCashCategory } from "./cashCategories";
+import { createCustomCategory, createTransaction, updateTransaction } from "./cashApi";
 import { useCan } from "@/lib/accessContext";
 
 export type CashChoices = {
@@ -151,8 +152,10 @@ export function CashForm({
         {can("cash", "add") ? (
           <div className="sm:col-span-2">
             <NewCategoryField
+              id="cash-new-category-name"
               type={type}
-              onAdded={(category) => setAdded((current) => [...current, category])}
+              create={createCustomCategory}
+              onAdded={(category) => setAdded((current) => [...current, asCashCategory(category)])}
             />
           </div>
         ) : null}

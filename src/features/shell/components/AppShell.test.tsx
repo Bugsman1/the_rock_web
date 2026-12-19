@@ -1,5 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { IntlProvider } from "use-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -172,15 +174,41 @@ describe("AppShell", () => {
     expect(phoneMenuButton()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("signs out by erasing the token and returns to the login page", async () => {
+  it("signs out on the server, then erases the token and returns to the login page", async () => {
     saveSession("access-token", true);
+    const loggedOut: (string | null)[] = [];
+    const server = setupServer(
+      http.post(`${window.location.origin}/api/v1/auth/logout/`, ({ request }) => {
+        loggedOut.push(request.headers.get("Authorization"));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    server.listen({ onUnhandledRequest: "error" });
     const user = userEvent.setup();
     renderShell();
 
     await user.click(screen.getByRole("button", { name: messages.shell.logout }));
 
+    expect(await screen.findByText("login page")).toBeInTheDocument();
+    expect(loggedOut).toEqual(["Bearer access-token"]);
     expect(readSession()).toBeUndefined();
-    expect(screen.getByText("login page")).toBeInTheDocument();
+    server.close();
+  });
+
+  it("still signs out when the server cannot be reached", async () => {
+    saveSession("access-token", true);
+    const server = setupServer(
+      http.post(`${window.location.origin}/api/v1/auth/logout/`, () => HttpResponse.error()),
+    );
+    server.listen({ onUnhandledRequest: "error" });
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: messages.shell.logout }));
+
+    expect(await screen.findByText("login page")).toBeInTheDocument();
+    expect(readSession()).toBeUndefined();
+    server.close();
   });
 
   it("reloads the page data once the connection comes back", async () => {

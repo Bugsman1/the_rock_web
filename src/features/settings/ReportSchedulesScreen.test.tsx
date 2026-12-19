@@ -81,8 +81,8 @@ beforeEach(() => {
     http.get(`${API}/report-deliveries/`, () => list([apiDelivery])),
     http.get(`${API}/projects/`, () =>
       list([
-        { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00", ...stamps },
-        { id: 5, name: "Ancien", site: "sfariyat", status: "inactive", capital: "0.00", ...stamps },
+        { id: 3, name: "Zouérat 1", status: "active", capital: "0.00", ...stamps },
+        { id: 5, name: "Ancien", status: "inactive", capital: "0.00", ...stamps },
       ]),
     ),
     http.post(`${API}/report-schedules/`, async ({ request }) => {

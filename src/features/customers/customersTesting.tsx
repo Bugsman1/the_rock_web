@@ -21,8 +21,8 @@ const allRights: Access = { ...noAccess, superuser: true };
 const stamps = { created_at: "2026-09-01T08:00:00Z", updated_at: "2026-09-01T08:00:00Z" };
 
 export const apiProjects = [
-  { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00", ...stamps },
-  { id: 5, name: "Sfariyat 1", site: "sfariyat", status: "active", capital: "0.00", ...stamps },
+  { id: 3, name: "Zouérat 1", status: "active", capital: "0.00", ...stamps },
+  { id: 5, name: "Sfariyat 1", status: "active", capital: "0.00", ...stamps },
 ];
 
 export const apiCustomers = [

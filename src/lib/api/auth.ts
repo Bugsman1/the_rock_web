@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { backendFieldErrors } from "./client";
+import { apiClient, backendFieldErrors } from "./client";
 import {
   connectedFetch,
   reportBackendAnswer,
@@ -175,4 +175,8 @@ export async function setOwnPassword(
   const success = answer?.ok === true ? sessionFrom(answer.body) : undefined;
 
   return success ?? refusedOn("new_password", answer) ?? unavailableUnlessFailed(answer);
+}
+
+export async function endServerSession(): Promise<void> {
+  await apiClient.POST("/api/v1/auth/logout/");
 }

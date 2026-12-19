@@ -1,10 +1,7 @@
 import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "./api/client";
 import { fromDecimal, toMoneyDecimal } from "./format";
-
-export const siteKeys = ["zouerat", "sfariyat"] as const;
-
-export type SiteKey = (typeof siteKeys)[number];
+import { formatPhone, isValidPhone, phoneToApi } from "./phone";
 
 export const activityStatuses = ["active", "maintenance", "inactive"] as const;
 
@@ -15,9 +12,9 @@ export type ProjectId = string;
 export type Project = {
   id: ProjectId;
   name: string;
-  site: SiteKey;
   status: ActivityStatus;
   capital: number;
+  phones: readonly string[];
 };
 
 export type Grinder = {
@@ -31,10 +28,6 @@ const RECORD_ID = /^\d+$/;
 
 export function isRecordId(value: string): boolean {
   return RECORD_ID.test(value);
-}
-
-export function isSiteKey(value: string): value is SiteKey {
-  return siteKeys.some((key) => key === value);
 }
 
 export function isInService(item: { status: ActivityStatus }): boolean {
@@ -65,12 +58,40 @@ const PROJECT_NAME_MAX_LENGTH = 100;
 
 export const GRINDER_NUMBER_MAX = 9999;
 
-export function createProjectSchema(messages: { required: string; capitalInvalid: string }) {
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+
+export const PROJECT_PHONES_MAX = 3;
+
+export function projectPhoneSlots(phones: readonly string[]): string[] {
+  return Array.from({ length: PROJECT_PHONES_MAX }, (_, index) => phones[index] ?? "");
+}
+
+export function createProjectSchema(
+  messages: {
+    required: string;
+    capitalInvalid: string;
+    logoTooLarge: string;
+    phoneInvalid: string;
+  },
+  logoRequired: boolean,
+) {
   return z.object({
     name: z.string().trim().min(1, messages.required).max(PROJECT_NAME_MAX_LENGTH),
-    site: z.enum(siteKeys),
     status: z.enum(activityStatuses),
     capital: z.number({ error: messages.capitalInvalid }).min(0, messages.capitalInvalid),
+    logo: z
+      .instanceof(FileList)
+      .optional()
+      .refine((files) => !logoRequired || (files?.length ?? 0) > 0, messages.required)
+      .refine((files) => (files?.item(0)?.size ?? 0) <= LOGO_MAX_BYTES, messages.logoTooLarge),
+    phones: z
+      .array(
+        z
+          .string()
+          .trim()
+          .refine((phone) => phone === "" || isValidPhone(phone), messages.phoneInvalid),
+      )
+      .max(PROJECT_PHONES_MAX),
   });
 }
 
@@ -125,7 +146,13 @@ export function newGrinderNumbers({ from, count }: { from: number; count: number
 type ApiProject = ApiSchema<"Project">;
 type ApiGrinder = ApiSchema<"Grinder">;
 
-const projectFields: readonly (keyof ProjectValues)[] = ["name", "site", "status", "capital"];
+const projectFields: readonly (keyof ProjectValues)[] = [
+  "name",
+  "status",
+  "capital",
+  "logo",
+  "phones",
+];
 
 const grinderFields: readonly (keyof GrinderValues)[] = ["number", "status"];
 
@@ -147,22 +174,55 @@ export function projectFromApi(project: ApiProject): Project {
   return {
     id: String(project.id),
     name: project.name,
-    site: project.site,
     status: project.status ?? "active",
     capital: fromDecimal(project.capital),
+    phones: (project.phones ?? []).map(formatPhone),
   };
 }
 
-export function projectToApi({ name, site, status, capital }: ProjectValues) {
-  return { name: name.trim(), site, status, capital: toMoneyDecimal(capital) };
+export function projectToApi({ name, status, capital, phones }: ProjectValues) {
+  return {
+    name: name.trim(),
+    status,
+    capital: toMoneyDecimal(capital),
+    phones: phones
+      .map((phone) => phone.trim())
+      .filter((phone) => phone !== "")
+      .map(phoneToApi),
+  };
+}
+
+export function hasNewLogo(values: ProjectValues): boolean {
+  return (values.logo?.length ?? 0) > 0;
+}
+
+export function projectFormData(values: ProjectValues): FormData {
+  const form = new FormData();
+  const logo = values.logo?.item(0);
+  const { phones, ...fields } = projectToApi(values);
+
+  for (const [field, value] of Object.entries(fields)) {
+    form.append(field, value);
+  }
+
+  for (const phone of phones) {
+    form.append("phones", phone);
+  }
+
+  if (logo !== null && logo !== undefined) {
+    form.append("logo", logo);
+  }
+
+  return form;
 }
 
 export function projectErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof ProjectValues> {
   return {
     ...(errors.name === undefined ? {} : { name: errors.name }),
-    ...(errors.site === undefined ? {} : { site: errors.site }),
     ...(errors.status === undefined ? {} : { status: errors.status }),
     ...(errors.capital === undefined ? {} : { capital: errors.capital }),
+    ...(errors.logo === undefined ? {} : { logo: errors.logo }),
+    ...(errors.phones === undefined ? {} : { phones: errors.phones }),
   };
 }
 

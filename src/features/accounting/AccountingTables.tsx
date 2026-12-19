@@ -3,6 +3,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { TablePanel } from "@/components/ui/TablePanel";
 import { formatCount, formatMoney } from "@/lib/format";
+import { netResult } from "./accounting";
 import type {
   AccountAmount,
   AccountingSummary,
@@ -16,9 +17,10 @@ type AmountsTableProps = {
   title: string;
   rows: readonly AccountAmount[];
   total: number;
+  statementHref: (category: string) => string;
 };
 
-function AmountsTable({ title, rows, total }: AmountsTableProps) {
+function AmountsTable({ title, rows, total, statementHref }: AmountsTableProps) {
   const t = useTranslations("accounting");
   const locale = useLocale();
   const money = (amount: number) => formatMoney(amount, locale);
@@ -27,6 +29,7 @@ function AmountsTable({ title, rows, total }: AmountsTableProps) {
       key: "label",
       header: t("profitLoss.category"),
       className: "text-ink font-semibold",
+      rowLink: true,
       cell: (row) => <span dir="auto">{row.label}</span>,
     },
     {
@@ -44,6 +47,10 @@ function AmountsTable({ title, rows, total }: AmountsTableProps) {
         columns={columns}
         rows={rows}
         rowKey={(row) => row.key}
+        rowLink={(row) => ({
+          href: statementHref(row.key),
+          label: t("profitLoss.statementLabel", { category: row.label }),
+        })}
         empty={t("profitLoss.empty")}
         total={{ label: t("profitLoss.total"), column: "amount", value: money(total) }}
       />
@@ -51,7 +58,12 @@ function AmountsTable({ title, rows, total }: AmountsTableProps) {
   );
 }
 
-export function ProfitLossTables({ report }: { report: ProfitAndLoss }) {
+type ProfitLossTablesProps = {
+  report: ProfitAndLoss;
+  statementHref: (category: string) => string;
+};
+
+export function ProfitLossTables({ report, statementHref }: ProfitLossTablesProps) {
   const t = useTranslations("accounting");
 
   return (
@@ -60,11 +72,13 @@ export function ProfitLossTables({ report }: { report: ProfitAndLoss }) {
         title={t("profitLoss.incomeTitle")}
         rows={report.income}
         total={report.totalIncome}
+        statementHref={statementHref}
       />
       <AmountsTable
         title={t("profitLoss.expenseTitle")}
         rows={report.expenses}
         total={report.totalExpense}
+        statementHref={statementHref}
       />
     </div>
   );
@@ -91,12 +105,12 @@ export function SummaryTable({ summary }: { summary: AccountingSummary | undefin
     },
     {
       key: "netProfit",
-      header: t("netProfit"),
+      header: t(netResult(summary?.netProfit ?? 0).label),
       align: "end",
       className: "font-bold",
       cell: (row) => (
         <span className={row.netProfit < 0 ? "text-danger-700" : "text-ink"}>
-          {money(row.netProfit)}
+          {money(netResult(row.netProfit).amount)}
         </span>
       ),
     },

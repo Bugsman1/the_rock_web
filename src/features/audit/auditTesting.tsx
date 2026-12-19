@@ -67,7 +67,7 @@ export const apiUsers = [
   { id: 4, full_name: "Aicha", phone: "+22222411830", must_change_password: false },
 ];
 
-export const apiProjects = [{ id: 3, name: "Zouérat 1", site: "zouerat", is_active: true }];
+export const apiProjects = [{ id: 3, name: "Zouérat 1", is_active: true }];
 
 export function serveAudit() {
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));

@@ -24,9 +24,9 @@ const grinderText = messages.settings.grinders;
 const zouerat: Project = {
   id: "3",
   name: "Zouérat 1",
-  site: "zouerat",
   status: "active",
   capital: 0,
+  phones: [],
 };
 const machine7: Grinder = { id: "9", project: "3", number: 7, status: "active" };
 
@@ -71,41 +71,53 @@ function renderNewGrindersForm() {
   );
 }
 
+function phoneField(number: number) {
+  return screen.getByLabelText(projectText.fields.phone.replace("{number}", String(number)));
+}
+
+async function chooseLogo(user: ReturnType<typeof userEvent.setup>) {
+  await user.upload(
+    screen.getByLabelText(projectText.fields.logo),
+    new File(["logo"], "logo.png", { type: "image/png" }),
+  );
+}
+
 describe("ProjectForm when adding", () => {
-  it("adds the project with its name, place, status and capital", async () => {
+  it("adds the project with its name, status, capital and logo", async () => {
     const user = userEvent.setup();
     renderProjectForm();
 
     await user.type(screen.getByLabelText(projectText.fields.name), "Sfariyat 3");
     await user.selectOptions(
-      screen.getByLabelText(projectText.fields.site),
-      messages.sites.sfariyat,
-    );
-    await user.selectOptions(
       screen.getByLabelText(projectText.fields.status),
       messages.activityStatuses.maintenance,
     );
     await user.type(screen.getByLabelText(projectText.fields.capital), "2500000");
+    await chooseLogo(user);
+    await user.type(phoneField(2), "22 41 18 30");
     await user.click(screen.getByRole("button", { name: projectText.form.create }));
 
     await waitFor(() => {
-      expect(api.createProject).toHaveBeenCalledWith({
-        name: "Sfariyat 3",
-        site: "sfariyat",
-        status: "maintenance",
-        capital: 2500000,
-      });
+      expect(api.createProject).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Sfariyat 3",
+          status: "maintenance",
+          capital: 2500000,
+          phones: ["", "22 41 18 30", ""],
+        }),
+      );
     });
+    expect(api.createProject.mock.calls[0]?.[0].logo?.item(0)?.name).toBe("logo.png");
     expect(onSaved).toHaveBeenCalled();
   });
 
-  it("requires a name and a capital", async () => {
+  it("requires a name, a capital and a logo", async () => {
     const user = userEvent.setup();
     renderProjectForm();
 
     await user.click(screen.getByRole("button", { name: projectText.form.create }));
 
-    expect(await screen.findByText(messages.common.validation.required)).toBeVisible();
+    expect(await screen.findAllByText(messages.common.validation.required)).toHaveLength(2);
     expect(screen.getByText(projectText.capitalInvalid)).toBeVisible();
     expect(api.createProject).not.toHaveBeenCalled();
   });
@@ -121,6 +133,7 @@ describe("ProjectForm when adding", () => {
 
     await user.type(screen.getByLabelText(projectText.fields.name), "Sfariyat 3");
     await user.type(screen.getByLabelText(projectText.fields.capital), "0");
+    await chooseLogo(user);
     await user.click(screen.getByRole("button", { name: projectText.form.create }));
 
     expect(await screen.findByText("Trop long.")).toBeVisible();
@@ -134,19 +147,33 @@ describe("ProjectForm when adding", () => {
 
     await user.type(screen.getByLabelText(projectText.fields.name), "Sfariyat 3");
     await user.type(screen.getByLabelText(projectText.fields.capital), "0");
+    await chooseLogo(user);
     await user.click(screen.getByRole("button", { name: projectText.form.create }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(messages.common.saveFailed);
   });
 });
 
-describe("ProjectForm when editing", () => {
-  it("starts from the saved project and saves the change", async () => {
+describe("ProjectForm phones", () => {
+  it("refuses a phone that is not a local number, and sends nothing", async () => {
     const user = userEvent.setup();
     renderProjectForm(zouerat);
 
+    await user.type(phoneField(1), "12345678");
+    await user.click(screen.getByRole("button", { name: projectText.form.submit }));
+
+    expect(await screen.findByText(messages.common.validation.phoneInvalid)).toBeVisible();
+    expect(api.updateProject).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProjectForm when editing", () => {
+  it("starts from the saved project and saves the change", async () => {
+    const user = userEvent.setup();
+    renderProjectForm({ ...zouerat, phones: ["+222 22 41 18 30"] });
+
     expect(screen.getByLabelText(projectText.fields.name)).toHaveValue("Zouérat 1");
-    expect(screen.getByLabelText(projectText.fields.site)).toHaveValue("zouerat");
+    expect(phoneField(1)).toHaveValue("+222 22 41 18 30");
     expect(screen.getByLabelText(projectText.fields.capital)).toHaveValue(0);
 
     await user.clear(screen.getByLabelText(projectText.fields.capital));
@@ -158,12 +185,15 @@ describe("ProjectForm when editing", () => {
     await user.click(screen.getByRole("button", { name: projectText.form.submit }));
 
     await waitFor(() => {
-      expect(api.updateProject).toHaveBeenCalledWith("3", {
-        name: "Zouérat 1",
-        site: "zouerat",
-        status: "inactive",
-        capital: 800000,
-      });
+      expect(api.updateProject).toHaveBeenCalledWith(
+        "3",
+        expect.objectContaining({
+          name: "Zouérat 1",
+          status: "inactive",
+          capital: 800000,
+          phones: ["+222 22 41 18 30", "", ""],
+        }),
+      );
     });
     expect(api.createProject).not.toHaveBeenCalled();
   });

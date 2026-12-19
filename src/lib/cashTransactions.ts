@@ -1,8 +1,42 @@
-import type { ApiSchema } from "./api/client";
+import { z } from "zod";
+import type { ApiSchema, BackendFieldErrors, FieldErrors, SaveResult } from "./api/client";
 import { fromDecimal } from "./format";
 import type { IsoTimestamp } from "./format";
 
 export type TransactionType = ApiSchema<"TransactionTypeEnum">;
+
+export const transactionTypes = ["income", "expense"] as const satisfies readonly TransactionType[];
+
+export function isTransactionType(value: string): value is TransactionType {
+  return transactionTypes.some((type) => type === value);
+}
+
+const CATEGORY_NAME_MAX_LENGTH = 100;
+
+export function createCustomCategorySchema(messages: { required: string }) {
+  return z.object({
+    name: z.string().trim().min(1, messages.required).max(CATEGORY_NAME_MAX_LENGTH),
+    type: z.enum(transactionTypes),
+  });
+}
+
+export type CustomCategoryValues = z.infer<ReturnType<typeof createCustomCategorySchema>>;
+
+export type SavedCategory<Category> =
+  { ok: true; category: Category } | Extract<SaveResult<keyof CustomCategoryValues>, { ok: false }>;
+
+export function customCategoryToApi(values: CustomCategoryValues) {
+  return { name: values.name.trim(), transaction_type: values.type };
+}
+
+export function customCategoryErrorsFromApi(
+  errors: BackendFieldErrors,
+): FieldErrors<keyof CustomCategoryValues> {
+  return {
+    ...(errors.name === undefined ? {} : { name: errors.name }),
+    ...(errors.transaction_type === undefined ? {} : { type: errors.transaction_type }),
+  };
+}
 
 export type CashStatus = ApiSchema<"CashTransactionStatusEnum">;
 

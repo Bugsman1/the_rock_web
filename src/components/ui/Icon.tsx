@@ -33,6 +33,7 @@ import MinusIcon from "@/icons/minus.svg?react";
 import MoonIcon from "@/icons/moon.svg?react";
 import PackagesIcon from "@/icons/packages.svg?react";
 import PencilIcon from "@/icons/pencil.svg?react";
+import PickIcon from "@/icons/pick.svg?react";
 import PlayerPlayIcon from "@/icons/player-play.svg?react";
 import PlusIcon from "@/icons/plus.svg?react";
 import PrinterIcon from "@/icons/printer.svg?react";
@@ -91,6 +92,7 @@ const glyphs = {
   moon: MoonIcon,
   packages: PackagesIcon,
   pencil: PencilIcon,
+  pick: PickIcon,
   "player-play": PlayerPlayIcon,
   plus: PlusIcon,
   printer: PrinterIcon,

@@ -35,6 +35,14 @@ export type AccountingSummary = {
   unapproved: number;
 };
 
+export type NetResult = { label: "netProfit" | "netLoss"; amount: number };
+
+export function netResult(netProfit: number): NetResult {
+  return netProfit < 0
+    ? { label: "netLoss", amount: -netProfit }
+    : { label: "netProfit", amount: netProfit };
+}
+
 export type PartyAmount = { id: string; name: string; amount: number };
 
 export type Receivables = { customers: readonly PartyAmount[]; total: number };
@@ -153,12 +161,17 @@ function optionalAmount(value: string | null): number | undefined {
   return value === null ? undefined : fromDecimal(value);
 }
 
-export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): ShipmentReturn[] {
-  return settlement.returns.map((row) => ({
+type ReturnSettlement = { id: number; number: string; customerName: string; customerPhone: string };
+
+function shipmentReturnOf(
+  row: ApiSchema<"SettlementReturnRow">,
+  settlement: ReturnSettlement,
+): ShipmentReturn {
+  return {
     settlement: String(settlement.id),
     settlementNumber: settlement.number,
-    customerName: settlement.customer_name,
-    customerPhone: formatPhone(settlement.customer_phone),
+    customerName: settlement.customerName,
+    customerPhone: formatPhone(settlement.customerPhone),
     shipment: String(row.shipment),
     shipmentNumber: row.shipment_number,
     totalCost: fromDecimal(row.total_cost),
@@ -167,7 +180,27 @@ export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): Shi
     profit: optionalAmount(row.profit),
     cashStatus: row.cash_status ?? undefined,
     profitCashStatus: row.profit_cash_status ?? undefined,
-  }));
+  };
+}
+
+export function shipmentReturnsFromApi(settlement: ApiSchema<"Settlement">): ShipmentReturn[] {
+  return settlement.returns.map((row) =>
+    shipmentReturnOf(row, {
+      id: settlement.id,
+      number: settlement.number,
+      customerName: settlement.customer_name,
+      customerPhone: settlement.customer_phone,
+    }),
+  );
+}
+
+export function listedReturnFromApi(row: ApiSchema<"SettlementReturnList">): ShipmentReturn {
+  return shipmentReturnOf(row, {
+    id: row.settlement,
+    number: row.settlement_number,
+    customerName: row.customer_name,
+    customerPhone: row.customer_phone,
+  });
 }
 
 const lockedStatuses: readonly CashStatus[] = ["rejected", "cancelled"];

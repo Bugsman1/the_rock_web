@@ -31,7 +31,6 @@ const page = (results: readonly object[]) => HttpResponse.json({ count: results.
 const project = (id: number, name: string) => ({
   id,
   name,
-  site: "zouerat",
   status: "active",
   capital: "0.00",
   is_active: true,
@@ -41,7 +40,6 @@ const project = (id: number, name: string) => ({
 export const apiDailyBalance: ApiSchema<"DailyCashBalance"> = {
   project: 3,
   project_name: "Zouérat 1",
-  project_site: "zouerat",
   income: "20000.00",
   expense: "4500.00",
   balance: "15500.00",

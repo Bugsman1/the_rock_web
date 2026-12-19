@@ -108,7 +108,6 @@ describe("balanceFromApi", () => {
       balanceFromApi({
         project: 4,
         project_name: "Sfariyat 1",
-        project_site: "sfariyat",
         capital: "0.00",
         income: "0.00",
         expense: "2000.00",

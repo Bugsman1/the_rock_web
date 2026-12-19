@@ -7,7 +7,11 @@ import { Tabs } from "@/components/ui/Tabs";
 import { notFound } from "@/lib/api/client";
 import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
-import { accountingHref, accountingProjectHref } from "@/lib/routes";
+import {
+  accountingCategoryStatementHref,
+  accountingHref,
+  accountingProjectHref,
+} from "@/lib/routes";
 import {
   drawerFromParams,
   drawerParams,
@@ -22,10 +26,12 @@ import {
   getPendingTransaction,
   getProfitAndLoss,
   getReceivables,
-  getShipmentReturns,
+  getReturnsPage,
+  getShipmentReturn,
   getSummary,
 } from "./accountingApi";
 import { ApprovalPanel, RejectDrawer } from "./AccountingApproval";
+import { categoryStatementParams } from "./categoryStatement";
 import { ReturnDrawer, ReturnsPanel } from "./AccountingReturns";
 import { PeriodFilter } from "./AccountingScreens";
 import { BalancesTables, ProfitLossTables, SummaryTable } from "./AccountingTables";
@@ -43,25 +49,30 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
   const search = new URL(request.url).searchParams;
   const period = periodFromParams(search, new Date());
   const drawer = drawerFromParams(search);
-  const [summary, profitLoss, pending, returns, receivables, payables, rejecting] =
-    await Promise.all([
-      getSummary(project.id, period, signal),
-      getProfitAndLoss(project.id, period, signal),
-      getPendingPage(project.id, 1, signal),
-      getShipmentReturns(project.id, signal),
-      getReceivables(project.id, signal),
-      getPayables(project.id, signal),
-      drawer?.kind === "reject" ? getPendingTransaction(project.id, drawer.id, signal) : undefined,
-    ]);
-  const returning =
+  const [
+    summary,
+    profitLoss,
+    pending,
+    returns,
+    waitingReturns,
+    receivables,
+    payables,
+    rejecting,
+    opened,
+  ] = await Promise.all([
+    getSummary(project.id, period, signal),
+    getProfitAndLoss(project.id, period, signal),
+    getPendingPage(project.id, 1, signal),
+    getReturnsPage(project.id, 1, false, signal),
+    getReturnsPage(project.id, 1, true, signal),
+    getReceivables(project.id, signal),
+    getPayables(project.id, signal),
+    drawer?.kind === "reject" ? getPendingTransaction(project.id, drawer.id, signal) : undefined,
     drawer?.kind === "return"
-      ? returns.find(
-          (entry) =>
-            entry.settlement === drawer.settlement &&
-            entry.shipment === drawer.shipment &&
-            isReturnEditable(entry),
-        )
-      : undefined;
+      ? getShipmentReturn(project.id, drawer.settlement, drawer.shipment, signal)
+      : undefined,
+  ]);
+  const returning = opened !== undefined && isReturnEditable(opened) ? opened : undefined;
 
   return {
     project,
@@ -71,6 +82,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
     profitLoss,
     pending,
     returns,
+    waitingReturns,
     receivables,
     payables,
     rejecting,
@@ -87,6 +99,7 @@ export function AccountingProjectScreen() {
     profitLoss,
     pending,
     returns,
+    waitingReturns,
     receivables,
     payables,
     rejecting,
@@ -124,12 +137,29 @@ export function AccountingProjectScreen() {
           {
             id: "profitLoss",
             label: t("tabs.profitLoss"),
-            content: <ProfitLossTables report={profitLoss} />,
+            content: (
+              <ProfitLossTables
+                report={profitLoss}
+                statementHref={(category) =>
+                  accountingCategoryStatementHref(
+                    project.id,
+                    categoryStatementParams(category, period),
+                  )
+                }
+              />
+            ),
           },
           {
             id: "returns",
             label: t("returns"),
-            content: <ReturnsPanel returns={returns} hrefOf={hrefOf} />,
+            content: (
+              <ReturnsPanel
+                project={project.id}
+                all={returns}
+                waiting={waitingReturns}
+                hrefOf={hrefOf}
+              />
+            ),
           },
           {
             id: "balances",

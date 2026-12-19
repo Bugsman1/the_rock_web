@@ -21,17 +21,18 @@ import {
   transactionErrorsFromApi,
   transactionToApi,
 } from "./cash";
-import {
-  customCategoryErrorsFromApi,
-  customCategoryFromApi,
-  customCategoryToApi,
-} from "./cashCategories";
-import type { CustomCategory, CustomCategoryValues } from "./cashCategories";
+import { customCategoryFromApi } from "./cashCategories";
+import type { CustomCategory } from "./cashCategories";
 import { fundingErrorsFromApi, fundingToApi } from "./dailyFunding";
 import type { FundingValues } from "./dailyFunding";
 import { paymentErrorsFromApi, paymentToApi } from "./transportPayments";
 import type { PaymentValues } from "./transportPayments";
-import { transactionFromApi } from "@/lib/cashTransactions";
+import {
+  customCategoryErrorsFromApi,
+  customCategoryToApi,
+  transactionFromApi,
+} from "@/lib/cashTransactions";
+import type { CustomCategoryValues, SavedCategory } from "@/lib/cashTransactions";
 import type { CancelValues, CashCategory, ProjectBalance, TransactionValues } from "./cash";
 import type { CashTransaction, TransactionType } from "@/lib/cashTransactions";
 import type { CashFilter } from "./cashQuery";
@@ -69,6 +70,7 @@ export async function getTransactionPage(
         search: textOr(filter.search),
         transaction_type: filter.type,
         cash_box: filter.cashBox,
+        ...(filter.cashBox === undefined ? { exclude_refiners_share: true } : {}),
         ...(filter.categories.length === 0 ? {} : { category__in: [...filter.categories] }),
         customer: numberOr(filter.customer),
         supplier: numberOr(filter.supplier),
@@ -150,14 +152,10 @@ export async function cancelTransaction(
   return saveOutcome(response, error, cancelErrorsFromApi);
 }
 
-type SavedCategory =
-  | { ok: true; category: CustomCategory }
-  | Extract<SaveResult<keyof CustomCategoryValues>, { ok: false }>;
-
 export async function createCustomCategory(
   values: CustomCategoryValues,
   key: string,
-): Promise<SavedCategory> {
+): Promise<SavedCategory<CustomCategory>> {
   const { data, response, error } = await apiClient.POST("/api/v1/cash-categories/", {
     params: idempotent(key),
     body: customCategoryToApi(values),

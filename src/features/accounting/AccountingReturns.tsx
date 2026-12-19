@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
@@ -6,6 +6,8 @@ import { CashStatusBadge } from "@/components/cash/CashStatusBadge";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { DataTable } from "@/components/ui/DataTable";
+import { FilterChips } from "@/components/ui/FilterChips";
+import { TablePager, useTablePages } from "@/components/ui/Pagination";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer, DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
@@ -13,11 +15,12 @@ import { StatusBadge, TablePanel } from "@/components/ui/TablePanel";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/lib/accessContext";
+import type { Page } from "@/lib/api/pagination";
 import type { CashStatus } from "@/lib/cashTransactions";
 import { formatMoney } from "@/lib/format";
 import { createReturnSchema, isReturnEditable } from "./accounting";
 import type { AccountingDrawer, ReturnValues, ShipmentReturn } from "./accounting";
-import { saveReturn } from "./accountingApi";
+import { getReturnsPage, saveReturn } from "./accountingApi";
 
 function ReturnStatus({ status }: { status: CashStatus | undefined }) {
   const t = useTranslations("accounting.shipmentReturns");
@@ -28,13 +31,22 @@ function ReturnStatus({ status }: { status: CashStatus | undefined }) {
   );
 }
 
+type ReturnsFilter = "all" | "waiting";
+
 type ReturnsPanelProps = {
-  returns: readonly ShipmentReturn[];
+  project: string;
+  all: Page<ShipmentReturn>;
+  waiting: Page<ShipmentReturn>;
   hrefOf: (drawer: AccountingDrawer) => string;
 };
 
-export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
+export function ReturnsPanel({ project, all, waiting, hrefOf }: ReturnsPanelProps) {
   const t = useTranslations("accounting.shipmentReturns");
+  const [filter, setFilter] = useState<ReturnsFilter>("all");
+  const first = filter === "waiting" ? waiting : all;
+  const pages = useTablePages(first.items, first.total, [project, filter], (page) =>
+    getReturnsPage(project, page, filter === "waiting").then((next) => next.items),
+  );
   const locale = useLocale();
   const canEnter = useCan()("accounting", "edit");
   const money = (amount: number | undefined) =>
@@ -136,13 +148,27 @@ export function ReturnsPanel({ returns, hrefOf }: ReturnsPanelProps) {
   }
 
   return (
-    <TablePanel title={t("title")}>
+    <TablePanel
+      title={t("title")}
+      filter={
+        <FilterChips
+          label={t("filters.label")}
+          value={filter}
+          onChange={setFilter}
+          chips={[
+            { value: "all", label: t("filters.all"), count: all.total },
+            { value: "waiting", label: t("filters.waiting"), count: waiting.total },
+          ]}
+        />
+      }
+    >
       <DataTable
         columns={columns}
-        rows={returns}
+        rows={pages.rows}
         rowKey={(row) => `${row.settlement}-${row.shipment}`}
         empty={t("empty")}
       />
+      <TablePager control={pages} />
     </TablePanel>
   );
 }

@@ -13,7 +13,6 @@ import {
   isWithinHref,
   millingMachineHref,
   millingProjectHref,
-  millingSiteHref,
   newGrinderHref,
   newMillingOperationHref,
   resourceHref,
@@ -126,8 +125,7 @@ describe("shipments routes", () => {
 });
 
 describe("milling routes", () => {
-  it("builds the site filter, project and machine pages", () => {
-    expect(millingSiteHref("zouerat")).toBe("/milling?site=zouerat");
+  it("builds the project and machine pages", () => {
     expect(millingProjectHref("3")).toBe("/milling/projects/3");
     expect(millingMachineHref("3", 7)).toBe("/milling/projects/3/machines/7");
   });

@@ -47,6 +47,7 @@ function record(shipmentNumber: string, customerName: string, arrivedAt: string)
     fullyPaid: true,
     debt: 0,
     partiallySettled: false,
+    driversLeft: undefined,
   };
 }
 

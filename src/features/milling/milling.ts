@@ -6,10 +6,8 @@ import type { IsoTimestamp } from "@/lib/format";
 import { machineStatus } from "@/lib/grinding";
 import type { Machine, MachineStatus, MillingOperation, OperationShipment } from "@/lib/grinding";
 import { rowOfProject } from "@/lib/projects";
-import type { Project, ProjectId, SiteKey } from "@/lib/projects";
+import type { ProjectId } from "@/lib/projects";
 import type { ShipmentRecord, ShipmentStatusKey } from "@/lib/shipments";
-
-export type SiteFilter = SiteKey | "all";
 
 export type MachineStatusFilter = MachineStatus | "all";
 
@@ -163,13 +161,6 @@ export function combineSummaries(summaries: readonly MillingSummary[]): MillingS
     }),
     noMilling,
   );
-}
-
-export function projectsForSite(
-  projects: readonly Project[],
-  site: SiteFilter,
-): readonly Project[] {
-  return site === "all" ? projects : projects.filter((project) => project.site === site);
 }
 
 export function createEndMillingSchema(

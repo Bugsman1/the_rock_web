@@ -29,6 +29,12 @@ function cancellationFromApi(shipment: ApiSchema<"Shipment">): Cancellation | un
       };
 }
 
+type ShipmentVehicle = { id: string; name: string };
+
+function vehicleOf(id: number | null | undefined, name: string): ShipmentVehicle | undefined {
+  return id === null || id === undefined ? undefined : { id: String(id), name };
+}
+
 export type ShipmentDetail = ShipmentRecord & {
   cancellation: Cancellation | undefined;
   bagFare: number;
@@ -37,6 +43,10 @@ export type ShipmentDetail = ShipmentRecord & {
   passengerFare: number;
   unloadingFare: number | undefined;
   unloadingTotal: number;
+  vehicle: ShipmentVehicle | undefined;
+  passengersVehicle: ShipmentVehicle | undefined;
+  taxPerBag: number;
+  taxesTotal: number;
   debts: readonly ShipmentDebt[];
 };
 
@@ -44,7 +54,7 @@ export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): Shipment
   return {
     ...shipmentFromApi(shipment),
     cancellation: cancellationFromApi(shipment),
-    bagFare: fromDecimal(shipment.bag_transport_cost_per_bag),
+    bagFare: fromDecimal(shipment.bag_transport_cost_per_bag ?? "0"),
     passengersTransportMethod:
       shipment.passengers_transport_method === "" ||
       shipment.passengers_transport_method === undefined
@@ -57,6 +67,10 @@ export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): Shipment
         ? undefined
         : fromDecimal(shipment.unloading_cost_per_bag),
     unloadingTotal: fromDecimal(shipment.unloading_total),
+    vehicle: vehicleOf(shipment.vehicle, shipment.vehicle_name),
+    passengersVehicle: vehicleOf(shipment.passengers_vehicle, shipment.passengers_vehicle_name),
+    taxPerBag: fromDecimal(shipment.tax_per_bag ?? "0"),
+    taxesTotal: fromDecimal(shipment.taxes_total),
     debts: shipment.debts.map((debt) => ({
       id: String(debt.id),
       amount: fromDecimal(debt.amount),
@@ -74,11 +88,14 @@ export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues 
     phone: shipment.phone,
     arrivalDate: todayAsInputValue(arrivedAt),
     arrivalTime: nowAsTimeValue(arrivedAt),
-    bagCount: shipment.bagCount,
+    bagCount: shipment.bagCount === 0 ? Number.NaN : shipment.bagCount,
     transportMethod: shipment.transportMethod,
     passengersTransportMethod: shipment.passengersTransportMethod ?? "",
+    vehicle: shipment.vehicle?.id ?? "",
+    passengersVehicle: shipment.passengersVehicle?.id ?? "",
+    taxPerBag: shipment.vehicle === undefined ? Number.NaN : shipment.taxPerBag,
     source: shipment.source,
-    bagFare: shipment.bagFare,
+    bagFare: shipment.bagCount === 0 ? Number.NaN : shipment.bagFare,
     passengerCount: shipment.passengerCount,
     passengerFare: shipment.passengerFare,
     unloadingFare: shipment.unloadingFare ?? Number.NaN,

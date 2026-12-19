@@ -5,18 +5,22 @@ import { useTranslations } from "use-intl";
 import { ActionButton } from "@/components/ui/ActionLink";
 import { FormError } from "@/components/ui/FieldError";
 import { TextField } from "@/components/ui/TextField";
-import type { TransactionType } from "@/lib/cashTransactions";
-import type { CashCategory } from "./cash";
-import { asCashCategory, createCustomCategorySchema } from "./cashCategories";
-import type { CustomCategoryValues } from "./cashCategories";
-import { createCustomCategory } from "./cashApi";
+import { createCustomCategorySchema } from "@/lib/cashTransactions";
+import type { CustomCategoryValues, SavedCategory, TransactionType } from "@/lib/cashTransactions";
 
-type NewCategoryFieldProps = {
+type NewCategoryFieldProps<Category> = {
+  id: string;
   type: TransactionType;
-  onAdded: (category: CashCategory) => void;
+  create: (values: CustomCategoryValues, key: string) => Promise<SavedCategory<Category>>;
+  onAdded: (category: Category) => void;
 };
 
-export function NewCategoryField({ type, onAdded }: NewCategoryFieldProps) {
+export function NewCategoryField<Category>({
+  id,
+  type,
+  create,
+  onAdded,
+}: NewCategoryFieldProps<Category>) {
   const t = useTranslations("cash");
   const common = useTranslations("common");
   const [open, setOpen] = useState(false);
@@ -35,10 +39,10 @@ export function NewCategoryField({ type, onAdded }: NewCategoryFieldProps) {
   const add = handleSubmit(async (values) => {
     setFailed(false);
 
-    const result = await createCustomCategory(values, idempotencyKey);
+    const result = await create(values, idempotencyKey);
 
     if (result.ok) {
-      onAdded(asCashCategory(result.category));
+      onAdded(result.category);
       reset({ name: "", type });
       setIdempotencyKey(crypto.randomUUID());
       setOpen(false);
@@ -65,7 +69,7 @@ export function NewCategoryField({ type, onAdded }: NewCategoryFieldProps) {
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <TextField
-            id="cash-new-category-name"
+            id={id}
             label={t("categories.fields.name")}
             required
             autoComplete="off"

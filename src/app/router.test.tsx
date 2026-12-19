@@ -32,7 +32,7 @@ const server = setupServer();
 const oneProject = http.get(`${window.location.origin}/api/v1/projects/`, () =>
   HttpResponse.json({
     count: 1,
-    results: [{ id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" }],
+    results: [{ id: 3, name: "Zouérat 1", status: "active", capital: "0.00" }],
   }),
 );
 
@@ -326,7 +326,7 @@ const pages = pagesOf(routes);
 
 describe("pageSkeletonFor", () => {
   it("draws the skeleton of the page that is coming, one for every page", () => {
-    expect(pages).toHaveLength(46);
+    expect(pages).toHaveLength(51);
 
     for (const page of pages) {
       const pathname = `/ar/${page.path?.replace(/:\w+/g, "3") ?? ""}`;

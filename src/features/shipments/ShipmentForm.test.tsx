@@ -67,11 +67,6 @@ describe("ShipmentForm", () => {
     renderForm();
 
     const bagCount = screen.getByLabelText(form.bagCount);
-    await user.type(bagCount, "0");
-    await user.click(screen.getByRole("button", { name: form.submit }));
-    expect(await screen.findByText(form.errors.bagCountInvalid)).toBeVisible();
-
-    await user.clear(bagCount);
     await user.type(bagCount, "2.3");
     await user.click(screen.getByRole("button", { name: form.submit }));
     expect(await screen.findByText(form.errors.bagCountInvalid)).toBeVisible();
@@ -80,6 +75,27 @@ describe("ShipmentForm", () => {
     await user.type(bagCount, "2.5");
     await user.tab();
     expect(screen.queryByText(form.errors.bagCountInvalid)).toBeNull();
+  });
+
+  it("needs the fare per bag only once the shipment has bags", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    const fareLabel = () => screen.getByText(form.bagFare).parentElement;
+
+    expect(fareLabel()).not.toHaveTextContent("*");
+    await user.type(screen.getByLabelText(form.bagCount), "10");
+    expect(fareLabel()).toHaveTextContent("*");
+
+    await pickClient(user);
+    await user.type(screen.getByLabelText(form.source), "الشامي");
+    await user.click(screen.getByRole("button", { name: form.submit }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(form.bagFare)).toHaveAccessibleDescription(
+        messages.common.validation.required,
+      );
+    });
   });
 
   it("takes only the transport costs, never a payment to the driver", async () => {

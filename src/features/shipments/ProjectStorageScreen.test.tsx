@@ -55,7 +55,7 @@ function apiShipment(id: number, status: string, remaining = 10) {
 }
 
 function apiProject(id: number, name: string) {
-  return { id, name, site: "zouerat", status: "active", ...stamps };
+  return { id, name, status: "active", ...stamps };
 }
 
 function answerProjectList(projects: readonly object[]) {

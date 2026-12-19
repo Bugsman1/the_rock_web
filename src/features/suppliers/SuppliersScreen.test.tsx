@@ -16,7 +16,7 @@ function cardOf(heading: HTMLElement) {
   return card;
 }
 
-const zouerat = { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" };
+const zouerat = { id: 3, name: "Zouérat 1", status: "active", capital: "0.00" };
 
 describe("SuppliersScreen", () => {
   it("shows one card per project with the backend's summary of its suppliers", async () => {

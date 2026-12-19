@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { useTranslations } from "use-intl";
@@ -10,7 +10,13 @@ import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { PageLayout } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
-import { activityStatuses, createProjectSchema, isProjectField, siteKeys } from "@/lib/projects";
+import { PHONE_PLACEHOLDER, sanitizePhone } from "@/lib/phone";
+import {
+  activityStatuses,
+  createProjectSchema,
+  isProjectField,
+  projectPhoneSlots,
+} from "@/lib/projects";
 import type { Project, ProjectValues } from "@/lib/projects";
 import { createProject, requireProject, updateProject } from "@/lib/projectsApi";
 import { SETTINGS_PROJECTS_HREF, settingsProjectHref } from "@/lib/routes";
@@ -27,27 +33,31 @@ export function ProjectForm({ item: project, onSaved, onCancel }: FormProps<Proj
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
-  const sites = useTranslations("sites");
   const statuses = useTranslations("activityStatuses");
   const saveFailure = useSaveFailure();
 
   const schema = useMemo(
     () =>
-      createProjectSchema({
-        required: common("validation.required"),
-        capitalInvalid: t("capitalInvalid"),
-      }),
-    [common, t],
+      createProjectSchema(
+        {
+          required: common("validation.required"),
+          capitalInvalid: t("capitalInvalid"),
+          logoTooLarge: t("logoTooLarge"),
+          phoneInvalid: common("validation.phoneInvalid"),
+        },
+        project === undefined,
+      ),
+    [common, t, project],
   );
 
-  const { register, handleSubmit, formState, setError } = useForm<ProjectValues>({
+  const { register, control, handleSubmit, formState, setError } = useForm<ProjectValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
       name: project?.name ?? "",
-      site: project?.site ?? siteKeys[0],
       status: project?.status ?? "active",
       capital: project?.capital ?? Number.NaN,
+      phones: projectPhoneSlots(project?.phones ?? []),
     },
   });
 
@@ -90,15 +100,6 @@ export function ProjectForm({ item: project, onSaved, onCancel }: FormProps<Proj
       />
 
       <Select
-        id="project-site"
-        label={t("fields.site")}
-        required
-        options={siteKeys.map((key) => ({ value: key, label: sites(key) }))}
-        error={errors.site?.message}
-        {...register("site")}
-      />
-
-      <Select
         id="project-status"
         label={t("fields.status")}
         required
@@ -118,6 +119,41 @@ export function ProjectForm({ item: project, onSaved, onCancel }: FormProps<Proj
         error={errors.capital?.message}
         {...register("capital", { valueAsNumber: true })}
       />
+
+      <TextField
+        id="project-logo"
+        type="file"
+        accept="image/*"
+        label={t("fields.logo")}
+        required={project === undefined}
+        error={errors.logo?.message}
+        {...register("logo")}
+      />
+
+      {projectPhoneSlots([]).map((_, index) => (
+        <Controller
+          key={index}
+          control={control}
+          name={`phones.${index}`}
+          render={({ field }) => (
+            <TextField
+              id={`project-phone-${index + 1}`}
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              label={t("fields.phone", { number: index + 1 })}
+              placeholder={PHONE_PLACEHOLDER}
+              autoComplete="off"
+              error={
+                errors.phones?.[index]?.message ??
+                (index === 0 ? errors.phones?.message : undefined)
+              }
+              {...field}
+              onChange={(event) => field.onChange(sanitizePhone(event.target.value))}
+            />
+          )}
+        />
+      ))}
 
       <SaveFailureMessage failure={saveFailure.failure} />
 

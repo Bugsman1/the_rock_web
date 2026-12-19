@@ -7,20 +7,23 @@ import { isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { SHIPMENTS_HREF, shipmentsProjectHref } from "@/lib/routes";
 import { NewShipmentForm } from "./ShipmentForm";
+import { getVehicleChoices } from "./shipmentsApi";
 import { SkeletonForm, SkeletonHeader } from "@/components/ui/LoadingDots";
 
 export async function newShipmentLoader({ request }: LoaderFunctionArgs) {
   const requested = new URL(request.url).searchParams.get("project");
-  const inService = (await getProjects()).filter(isInService);
+  const [projects, vehicles] = await Promise.all([getProjects(), getVehicleChoices()]);
+  const inService = projects.filter(isInService);
 
   return {
+    vehicles,
     projects: inService,
     project: inService.find((project) => project.id === requested)?.id,
   };
 }
 
 export function NewShipmentScreen() {
-  const { projects, project } = useLoaderData<typeof newShipmentLoader>();
+  const { projects, project, vehicles } = useLoaderData<typeof newShipmentLoader>();
   const t = useTranslations("shipments.form");
   const common = useTranslations("common");
   const backHref = project === undefined ? SHIPMENTS_HREF : shipmentsProjectHref(project);
@@ -37,6 +40,7 @@ export function NewShipmentScreen() {
         defaultArrivalDate={todayAsInputValue()}
         defaultArrivalTime={nowAsTimeValue()}
         projects={projects}
+        vehicles={vehicles}
         defaultProject={project}
         backHref={backHref}
       />

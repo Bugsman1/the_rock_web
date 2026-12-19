@@ -135,9 +135,11 @@
       "settlement": "Règlement final",
       "accounting": "Comptabilité",
       "treasury": "Caisse",
+      "vehicles": "Véhicules et outils",
       "employees": "Employés et paie",
       "inventory": "Inventaire",
       "suppliers": "Fournisseurs",
+      "mines": "Mines",
       "users": "Utilisateurs et permissions",
       "auditLog": "Journal d'audit"
     },
@@ -247,10 +249,6 @@
     },
     "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres."
   },
-  "sites": {
-    "zouerat": "Zouerate",
-    "sfariyat": "Sfariyat"
-  },
   "activityStatuses": {
     "active": "Actif",
     "maintenance": "En maintenance",
@@ -289,9 +287,10 @@
       "edit": "Modifier le projet",
       "fields": {
         "name": "Nom du projet",
-        "site": "Lieu",
         "status": "Statut",
-        "capital": "Capital"
+        "capital": "Capital",
+        "logo": "Logo",
+        "phone": "Téléphone {number}"
       },
       "form": {
         "newTitle": "Nouveau projet",
@@ -309,7 +308,8 @@
         "deleting": "Suppression du projet",
         "failed": "La suppression a échoué, réessayez dans un instant"
       },
-      "capitalInvalid": "Saisissez un capital d'au moins 0"
+      "capitalInvalid": "Saisissez un capital d'au moins 0",
+      "logoTooLarge": "Le logo doit faire au plus 5 Mo"
     },
     "grinders": {
       "title": "Machines",
@@ -488,7 +488,9 @@
         "daily_cash": "Caisse quotidienne",
         "accounting": "Comptabilité",
         "dashboard": "Tableau de bord",
-        "report_schedules": "Envoi des rapports journaliers"
+        "report_schedules": "Envoi des rapports journaliers",
+        "vehicles": "Véhicules et outils",
+        "mines": "Mines"
       },
       "form": {
         "newTitle": "Nouveau rôle",
@@ -532,7 +534,8 @@
         "phoneTaken": "Ce numéro appartient au client {name}",
         "totalBelowPaid": "Le total du transport ne peut pas être inférieur au montant payé ({paid}).",
         "bagsBelowTest": "Le nombre de sacs doit dépasser les sacs de test ({testBags})",
-        "passengerFareRequired": "Saisissez le prix par passager : l'expédition a des passagers"
+        "passengerFareRequired": "Saisissez le prix par passager : l'expédition a des passagers",
+        "taxAboveFare": "La taxe par sac ne peut pas dépasser le prix du transport par sac"
       },
       "mill": "Projet",
       "notes": "Notes",
@@ -568,7 +571,13 @@
       "debt": "Dette",
       "debtNotes": "Motif de la dette",
       "passengersTransportMethod": "Véhicule des passagers",
-      "sameVehicle": "Même véhicule que les sacs"
+      "sameVehicle": "Même véhicule que les sacs",
+      "driver": "Chauffeur",
+      "passengersDriver": "Chauffeur des passagers",
+      "outsideDriver": "Chauffeur extérieur",
+      "vehicleOption": "{name} · {plate}",
+      "taxPerBag": "Taxe par sac",
+      "taxesTotal": "Taxes payées par la caisse"
     },
     "totalBags": "Total des sacs dans tous les projets",
     "clientsLabel": "Clients",
@@ -694,8 +703,6 @@
   },
   "milling": {
     "title": "Broyage",
-    "siteFilter": "Filtrer par site",
-    "allSites": "Tous",
     "kpis": {
       "machinesRunning": "Machines en marche"
     },
@@ -1299,6 +1306,121 @@
       "priceInvalid": "Saisissez un prix valide d'au moins 0"
     }
   },
+  "vehicles": {
+    "title": "Véhicules et outils",
+    "listTitle": "Liste des véhicules et outils",
+    "new": "Nouveau véhicule ou outil",
+    "empty": "Aucun véhicule ni outil pour le moment.",
+    "open": "Ouvrir {name}",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "fields": {
+      "name": "Nom",
+      "plate": "Immatriculation",
+      "openingBalance": "Solde d'ouverture",
+      "income": "Recettes",
+      "expense": "Dépenses",
+      "balance": "Solde"
+    },
+    "form": {
+      "newTitle": "Nouveau véhicule ou outil",
+      "editTitle": "Modifier le véhicule ou l'outil",
+      "create": "Ajouter",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement"
+    },
+    "remove": {
+      "title": "Supprimer le véhicule ou l'outil",
+      "question": "Supprimer {name} ? Cette action est définitive."
+    },
+    "errors": {
+      "balanceInvalid": "Saisissez un solde valide"
+    },
+    "pdfFileName": "releve-{plate}-{language}.pdf"
+  },
+  "mines": {
+    "title": "Mines",
+    "listTitle": "Liste des mines",
+    "new": "Nouvelle mine",
+    "empty": "Aucune mine pour le moment.",
+    "noResults": "Aucune mine ne correspond à cette recherche.",
+    "open": "Ouvrir {name}",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "fields": {
+      "name": "Nom",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "coordinates": "Coordonnées GPS",
+      "income": "Recettes",
+      "expense": "Dépenses",
+      "balance": "Solde"
+    },
+    "form": {
+      "newTitle": "Nouvelle mine",
+      "editTitle": "Modifier la mine",
+      "create": "Ajouter",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement"
+    },
+    "remove": {
+      "title": "Supprimer la mine",
+      "question": "Supprimer {name} ? Cette action est définitive."
+    },
+    "pdfFileName": "releve-{name}-{language}.pdf",
+    "errors": {
+      "latitudeInvalid": "Saisissez une latitude entre -90 et 90",
+      "longitudeInvalid": "Saisissez une longitude entre -180 et 180"
+    }
+  },
+  "account": {
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "save": "Enregistrer les modifications",
+    "saving": "Enregistrement",
+    "amountInvalid": "Saisissez un montant supérieur à 0",
+    "statement": {
+      "title": "Relevé de compte",
+      "period": "Période",
+      "opening": "Solde au début de la période",
+      "closing": "Solde à la fin de la période",
+      "income": "Recettes",
+      "expense": "Dépenses",
+      "empty": "Aucune recette ni dépense sur cette période.",
+      "editLabel": "Modifier l'opération du {date}",
+      "deleteLabel": "Supprimer l'opération du {date}",
+      "columns": {
+        "date": "Date",
+        "category": "Catégorie",
+        "description": "Description",
+        "income": "Recette",
+        "expense": "Dépense",
+        "balance": "Solde après",
+        "actions": "Actions"
+      },
+      "pdf": "PDF",
+      "pdfLabel": "Télécharger le relevé en PDF",
+      "pdfFailed": "Le relevé n'a pas pu être téléchargé, réessayez."
+    },
+    "transactions": {
+      "addIncome": "Enregistrer une recette",
+      "addExpense": "Enregistrer une dépense",
+      "incomeTitle": "Nouvelle recette",
+      "expenseTitle": "Nouvelle dépense",
+      "editTitle": "Modifier l'opération",
+      "create": "Enregistrer",
+      "categoryPlaceholder": "Choisir la catégorie",
+      "fields": {
+        "category": "Catégorie",
+        "amount": "Montant",
+        "date": "Date",
+        "time": "Heure",
+        "description": "Description"
+      },
+      "removeTitle": "Supprimer l'opération",
+      "removeQuestion": "Supprimer {category} de {amount} du {date} ?"
+    }
+  },
   "auditLog": {
     "title": "Journal d'audit",
     "listTitle": "Modifications enregistrées",
@@ -1540,7 +1662,16 @@
     "reportScheduleUpdated": "Envoi modifié",
     "reportScheduleDeleted": "Envoi supprimé",
     "reportScheduleSent": "Rapport envoyé",
-    "resourceDeleted": "Ressource supprimée"
+    "resourceDeleted": "Ressource supprimée",
+    "vehicleAdded": "Véhicule ou outil ajouté",
+    "vehicleUpdated": "Modifications enregistrées",
+    "vehicleDeleted": "Véhicule ou outil supprimé",
+    "accountTransactionAdded": "Opération enregistrée",
+    "accountTransactionUpdated": "Opération modifiée",
+    "accountTransactionDeleted": "Opération supprimée",
+    "mineAdded": "Mine ajoutée",
+    "mineUpdated": "Modifications enregistrées",
+    "mineDeleted": "Mine supprimée"
   },
   "cash": {
     "title": "Caisse",
@@ -1665,6 +1796,11 @@
       "payLabel": "Payer le transport de l'expédition {number}",
       "form": {
         "title": "Payer le transport de {number}",
+        "driver": "Chauffeur",
+        "drivers": {
+          "bags": "Chauffeur des sacs",
+          "passengers": "Chauffeur des passagers"
+        },
         "amount": "Montant",
         "date": "Date du paiement",
         "time": "Heure du paiement",
@@ -1806,6 +1942,7 @@
     "income": "Entrées",
     "expense": "Dépenses",
     "netProfit": "Bénéfice net",
+    "netLoss": "Perte nette",
     "unapproved": "À approuver",
     "profitLoss": {
       "incomeTitle": "Entrées par catégorie",
@@ -1813,7 +1950,8 @@
       "total": "Total",
       "category": "Catégorie",
       "amount": "Montant",
-      "empty": "Aucun mouvement approuvé sur cette période."
+      "empty": "Aucun mouvement approuvé sur cette période.",
+      "statementLabel": "Relevé de la catégorie {category}"
     },
     "summary": "Résumé",
     "summaryEmpty": "Aucun résumé pour ce projet.",
@@ -1845,6 +1983,11 @@
       "failed": "L'action n'a pas pu être faite."
     },
     "shipmentReturns": {
+      "filters": {
+        "label": "Filtrer les retours",
+        "all": "Tous",
+        "waiting": "En attente"
+      },
       "title": "Retours des expéditions réglées",
       "empty": "Aucune expédition réglée dans ce projet.",
       "settlement": "Règlement",
@@ -1888,6 +2031,27 @@
       "profitLoss": "Entrées et dépenses",
       "balances": "Créances et dettes"
     },
-    "profits": "Bénéfices"
+    "profits": "Bénéfices",
+    "categoryStatement": {
+      "title": "Mouvements",
+      "opening": "Solde au début de la période",
+      "income": "Entrées",
+      "expense": "Dépenses",
+      "closing": "Solde à la fin de la période",
+      "empty": "Aucun mouvement approuvé de cette catégorie sur cette période.",
+      "columns": {
+        "date": "Date",
+        "category": "Catégorie",
+        "party": "Tiers",
+        "description": "Description",
+        "income": "Entrée",
+        "expense": "Dépense",
+        "balance": "Solde après"
+      },
+      "pdf": "PDF",
+      "pdfLabel": "Télécharger le relevé en PDF",
+      "pdfFailed": "Le relevé n'a pas pu être téléchargé, réessayez.",
+      "pdfFileName": "releve-{category}-{language}.pdf"
+    }
   }
 }

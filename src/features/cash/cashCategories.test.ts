@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { categoryShown, transactionFromApi } from "@/lib/cashTransactions";
-import { categoryFromApi, formCategories } from "./cash";
 import {
-  asCashCategory,
+  categoryShown,
   createCustomCategorySchema,
   customCategoryErrorsFromApi,
-  customCategoryFromApi,
   customCategoryToApi,
-} from "./cashCategories";
+  transactionFromApi,
+} from "@/lib/cashTransactions";
+import { categoryFromApi, formCategories } from "./cash";
+import { asCashCategory, customCategoryFromApi } from "./cashCategories";
 import { apiCustomCategory, apiTransaction } from "./cashTesting";
 
 describe("categoryFromApi", () => {
   it("reads a category with its label, type and whether it is automatic or added by users", () => {
     expect(
       categoryFromApi({
-        id: null,
+        id: 1,
         value: "supplier_payment",
         label: "Paiement fournisseur",
         transaction_type: "expense",

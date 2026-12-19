@@ -31,12 +31,13 @@ const supervisor = access([
 const refiner = access(["refining"]);
 
 describe("accessFromApi", () => {
-  it("keeps the rights of each module the role has", () => {
+  it("keeps the rights of each module the role has, among the app's modules only", () => {
     const refiner = accessFromApi({
       id: 4,
       full_name: "Aicha",
       phone: "",
       is_superuser: false,
+      expires_at: null,
       role: {
         id: 2,
         name: "Refining operator",
@@ -52,6 +53,7 @@ describe("accessFromApi", () => {
     expect(refiner.rights.refining).toEqual({ view: true, add: true, edit: false, delete: false });
     expect(refiner.rights.inventory.view).toBe(false);
     expect(refiner.rights.shipments.view).toBe(false);
+    expect(Object.keys(refiner.rights)).toEqual([...modules]);
   });
 
   it("never gives the audit log to a role limited to its projects", () => {
@@ -61,6 +63,7 @@ describe("accessFromApi", () => {
         full_name: "Aicha",
         phone: "",
         is_superuser: false,
+        expires_at: null,
         role: {
           id: 2,
           name: "Auditor",
@@ -73,6 +76,46 @@ describe("accessFromApi", () => {
     expect(me(true).rights.audit.view).toBe(false);
   });
 
+  it("never gives the vehicles to a role limited to its projects", () => {
+    const me = (projectScoped: boolean) =>
+      accessFromApi({
+        id: 4,
+        full_name: "Aicha",
+        phone: "",
+        is_superuser: false,
+        expires_at: null,
+        role: {
+          id: 2,
+          name: "Garage",
+          is_project_scoped: projectScoped,
+          permissions: [{ module: "vehicles", can_view: true }],
+        },
+      });
+
+    expect(canOpen(me(false), "/vehicles/7")).toBe(true);
+    expect(canOpen(me(true), "/vehicles")).toBe(false);
+  });
+
+  it("never gives the mines to a role limited to its projects", () => {
+    const me = (projectScoped: boolean) =>
+      accessFromApi({
+        id: 4,
+        full_name: "Aicha",
+        phone: "",
+        is_superuser: false,
+        expires_at: null,
+        role: {
+          id: 2,
+          name: "Mines",
+          is_project_scoped: projectScoped,
+          permissions: [{ module: "mines", can_view: true }],
+        },
+      });
+
+    expect(canOpen(me(false), "/mines/3")).toBe(true);
+    expect(canOpen(me(true), "/mines")).toBe(false);
+  });
+
   it("never gives the daily reports to a role limited to its projects", () => {
     const me = (projectScoped: boolean) =>
       accessFromApi({
@@ -80,6 +123,7 @@ describe("accessFromApi", () => {
         full_name: "Aicha",
         phone: "",
         is_superuser: false,
+        expires_at: null,
         role: {
           id: 2,
           name: "Reports",
@@ -99,6 +143,7 @@ describe("accessFromApi", () => {
         full_name: "Aicha",
         phone: "",
         is_superuser: false,
+        expires_at: null,
         role: {
           id: 2,
           name: "Caissier",
@@ -122,6 +167,7 @@ describe("accessFromApi", () => {
         full_name: "",
         phone: "",
         is_superuser: true,
+        expires_at: null,
         role: { id: 1, name: "manager", is_project_scoped: false, permissions: [] },
       }).superuser,
     ).toBe(true);

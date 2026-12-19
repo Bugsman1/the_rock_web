@@ -76,6 +76,9 @@ describe("backend form", () => {
         unloading_cost_per_bag: "40",
         transport_method: "hilux",
         passengers_transport_method: "",
+        vehicle: null,
+        passengers_vehicle: null,
+        tax_per_bag: "0",
         source: "Chami",
         project: 3,
         notes: "Sacs mouillés",
@@ -104,9 +107,10 @@ describe("backend form", () => {
       passengerFareRequired: "fare required",
       totalBelowPaid: "below paid",
       bagsBelowTest: "below test",
+      taxAboveFare: "tax above fare",
     });
 
-    it("takes whole or half bags, never another fraction", () => {
+    it("takes whole or half bags, or none until they arrive, never another fraction", () => {
       const bagIssues = (bagCount: number) =>
         (schema.safeParse({ ...values, bagCount }).error?.issues ?? []).map(
           (issue) => issue.message,
@@ -115,7 +119,23 @@ describe("backend form", () => {
       expect(bagIssues(12.5)).toEqual([]);
       expect(bagIssues(0.5)).toEqual([]);
       expect(bagIssues(12.3)).toEqual(["bags"]);
-      expect(bagIssues(0)).toEqual(["bags"]);
+      expect(bagIssues(0)).toEqual([]);
+      expect(bagIssues(-1)).toEqual(["bags"]);
+    });
+
+    it("takes a shipment whose bags have not arrived, sent as zero bags at no fare", () => {
+      const noBags = { ...values, bagCount: Number.NaN, bagFare: Number.NaN };
+
+      expect(schema.safeParse(noBags).success).toBe(true);
+      expect(
+        shipmentToApi(noBags, { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" }),
+      ).toMatchObject({ bags_count: 0, bag_transport_cost_per_bag: "0" });
+      expect(
+        (schema.safeParse({ ...values, bagFare: Number.NaN }).error?.issues ?? []).map((issue) => [
+          issue.path.join("."),
+          issue.message,
+        ]),
+      ).toEqual([["bagFare", "required"]]);
     });
 
     it("takes a shipment with no passengers and sends them as zero", () => {
@@ -186,6 +206,7 @@ describe("backend form", () => {
           passengerFareRequired: "fare required",
           totalBelowPaid: "below paid",
           bagsBelowTest: "below test",
+          taxAboveFare: "tax above fare",
         },
         3000,
       );
@@ -211,6 +232,7 @@ describe("backend form", () => {
         passengerFareRequired: "fare required",
         totalBelowPaid: "below paid",
         bagsBelowTest: "below test",
+        taxAboveFare: "tax above fare",
       };
       const edited = { ...values, bagCount: 20 };
       const issues = (bagCount: number) =>

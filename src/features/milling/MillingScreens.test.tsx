@@ -65,7 +65,7 @@ const runningOperation = {
   ...stamps,
 };
 
-const zouerat = { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", ...stamps };
+const zouerat = { id: 3, name: "Zouérat 1", status: "active", ...stamps };
 
 const grindingSummary = (project: number, overrides: object = {}) => ({
   project,
@@ -86,7 +86,7 @@ function answerGrindingSummary(rows: readonly object[]) {
 const withTwoProjects = () =>
   server.use(
     http.get(`${API}/projects/`, () =>
-      page([zouerat, { id: 4, name: "Sfariyat 1", site: "sfariyat", status: "active", ...stamps }]),
+      page([zouerat, { id: 4, name: "Sfariyat 1", status: "active", ...stamps }]),
     ),
   );
 
@@ -216,10 +216,6 @@ describe("milling screens", () => {
 
     expect(await screen.findByRole("heading", { name: /Zouérat 1/ })).toBeVisible();
     expect(screen.getAllByText(text.kpis.machinesRunning).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: messages.sites.zouerat })).toHaveAttribute(
-      "href",
-      "/fr/milling?site=zouerat",
-    );
   });
 
   it("shows the backend's bags waiting, grinding and ground today, and machines running", async () => {
@@ -246,21 +242,6 @@ describe("milling screens", () => {
       `${text.flow.milledToday}1,5${text.flow.bags}`,
       `${text.kpis.machinesRunning}1sur 3`,
     ]);
-  });
-
-  it("shows only the projects of the chosen site in the figures", async () => {
-    withTwoProjects();
-    answerGrindingSummary([
-      grindingSummary(3, { bags_waiting: "11.0", machines_in_service: 2 }),
-      grindingSummary(4, { bags_waiting: "4.0", machines_in_service: 1 }),
-    ]);
-    openAt("/fr/milling?site=sfariyat");
-
-    const flow = within(await screen.findByRole("region", { name: text.flow.title }));
-
-    expect(flow.getByText("4")).toBeVisible();
-    expect(flow.getByText("sur 1")).toBeVisible();
-    expect(screen.queryByRole("heading", { name: /Zouérat 1/ })).toBeNull();
   });
 
   it("marks a backlog once 50 bags are waiting", async () => {

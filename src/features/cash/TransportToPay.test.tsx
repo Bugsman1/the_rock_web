@@ -37,8 +37,11 @@ const unpaidShipment: ApiSchema<"Shipment"> = {
   settlement_kind: null,
   debt: "0.00",
   debts: [],
-  payments: [{ id: 1, amount: "1000.00", paid_at: "2026-10-10T08:30:00Z", notes: "" }],
+  payments: [{ id: 1, amount: "1000.00", part: "all", paid_at: "2026-10-10T08:30:00Z", notes: "" }],
   transport_method: "truck",
+  vehicle_name: "",
+  passengers_vehicle_name: "",
+  taxes_total: "0.00",
   source: "Chami",
   project: 3,
   status: "pending",
@@ -57,13 +60,13 @@ const unpaidShipment: ApiSchema<"Shipment"> = {
   updated_at: "2026-10-10T08:30:00Z",
 };
 
-function serveUnpaid() {
+function serveUnpaid(shipment: ApiSchema<"Shipment"> = unpaidShipment) {
   const asked: URLSearchParams[] = [];
   let paid = false;
   server.use(
     http.get(`${API}/shipments/`, ({ request }) => {
       asked.push(new URL(request.url).searchParams);
-      return page(paid ? [] : [unpaidShipment]);
+      return page(paid ? [] : [shipment]);
     }),
     http.post(`${API}/shipment-payments/`, async ({ request }) => {
       sent.push({
@@ -128,10 +131,56 @@ describe("TransportToPay", () => {
     expect(sent).toEqual([
       expect.objectContaining({
         path: "/shipment-payments/",
-        body: expect.objectContaining({ shipment: 52, amount: "1200" }),
+        body: expect.objectContaining({ shipment: 52, amount: "1200", part: "all" }),
       }),
     ]);
     expect(await transportPanel().findByText(transport.empty)).toBeVisible();
+  });
+
+  it("pays the driver chosen when the passengers travel apart, up to what is left for that driver", async () => {
+    serveUnpaid({
+      ...unpaidShipment,
+      passengers_transport_method: "hilux",
+      payments: [
+        { id: 1, amount: "1000.00", part: "bags", paid_at: "2026-10-10T08:30:00Z", notes: "" },
+      ],
+    });
+    const user = userEvent.setup();
+    openAt("/fr/cash/projects/3?payTransport=52");
+
+    const drawer = within(
+      await screen.findByRole("dialog", { name: form.title.replace("{number}", "SHP-00052") }),
+    );
+    expect(drawer.getByText(form.leftNow).nextElementSibling).toHaveTextContent(spaced(2000));
+
+    await user.selectOptions(drawer.getByLabelText(form.driver), form.drivers.passengers);
+    expect(drawer.getByText(form.leftNow).nextElementSibling).toHaveTextContent(spaced(200));
+    await user.type(drawer.getByLabelText(form.amount), "300");
+    expect(
+      await drawer.findByText(form.errors.amountTooHigh.replace("{left}", spaced(200))),
+    ).toBeVisible();
+
+    await user.clear(drawer.getByLabelText(form.amount));
+    await user.type(drawer.getByLabelText(form.amount), "200");
+    await user.click(drawer.getByRole("button", { name: form.submit }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        expect.objectContaining({
+          body: expect.objectContaining({ amount: "200", part: "passengers" }),
+        }),
+      ]);
+    });
+  });
+
+  it("asks for no driver when the passengers came with the bags", async () => {
+    serveUnpaid();
+    openAt("/fr/cash/projects/3?payTransport=52");
+
+    const drawer = within(
+      await screen.findByRole("dialog", { name: form.title.replace("{number}", "SHP-00052") }),
+    );
+    expect(drawer.queryByLabelText(form.driver)).toBeNull();
   });
 
   it("refuses a payment above what is left as soon as it is typed", async () => {

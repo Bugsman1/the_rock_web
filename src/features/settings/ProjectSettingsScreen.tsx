@@ -165,7 +165,6 @@ export function ProjectSettingsScreen() {
   const { project, grinders, deleting } = useLoaderData<typeof projectLoader>();
   const t = useTranslations("settings");
   const common = useTranslations("common");
-  const sites = useTranslations("sites");
   const statuses = useTranslations("activityStatuses");
   const locale = useLocale();
   const can = useCan();
@@ -203,7 +202,6 @@ export function ProjectSettingsScreen() {
         <DetailList
           items={[
             { label: t("projects.fields.name"), value: project.name },
-            { label: t("projects.fields.site"), value: sites(project.site) },
             { label: t("projects.fields.status"), value: statuses(project.status) },
             {
               label: t("projects.fields.capital"),

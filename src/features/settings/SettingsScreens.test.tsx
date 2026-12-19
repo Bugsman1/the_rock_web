@@ -53,7 +53,6 @@ const stamps = {
 const zouerat = {
   id: 3,
   name: "Zouérat 1",
-  site: "zouerat",
   status: "active",
   capital: "1500000.00",
   ...stamps,

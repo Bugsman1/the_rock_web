@@ -10,6 +10,7 @@ import { AccessContext } from "@/lib/accessContext";
 import messages from "@/messages/fr.json";
 import { AccountingProjectScreen, accountingProjectLoader } from "./AccountingProjectScreen";
 import { AccountingScreen, accountingLoader } from "./AccountingScreens";
+import { CategoryStatementScreen, categoryStatementLoader } from "./CategoryStatementScreen";
 
 export const API = `${window.location.origin}/api/v1`;
 export const server = setupServer();
@@ -21,7 +22,6 @@ const stamps = { created_at: "2026-11-01T08:00:00Z", updated_at: "2026-11-01T08:
 export const project = (id: number, name: string) => ({
   id,
   name,
-  site: "zouerat",
   status: "active",
   capital: "0.00",
   is_active: true,
@@ -44,7 +44,6 @@ export const profitLoss = {
     {
       project: 3,
       project_name: "Zouérat 1",
-      project_site: "zouerat",
       income: "90000.00",
       expense: "20000.00",
       net_profit: "70000.00",
@@ -52,7 +51,6 @@ export const profitLoss = {
     {
       project: 4,
       project_name: "Sfariyat 1",
-      project_site: "sfariyat",
       income: "0.00",
       expense: "3000.00",
       net_profit: "-3000.00",
@@ -64,10 +62,10 @@ export const pendingExpense: ApiSchema<"CashTransaction"> = {
   id: 9,
   project: 3,
   project_name: "Zouérat 1",
-  project_site: "zouerat",
   transaction_type: "expense",
   transaction_type_display: "Dépense",
   category: "fuel",
+  category_id: null,
   category_display: "Carburant",
   category_name: "",
   amount: "15000.00",
@@ -134,6 +132,7 @@ export const shipmentReturn = (
 
 export const settlement = {
   id: 4,
+  project: 3,
   number: "STL-2026-00004",
   customer_name: "Ahmed",
   customer_phone: "+22222411830",
@@ -143,6 +142,15 @@ export const settlement = {
     shipmentReturn(55, "SHP-00055", "28000.00", "rejected"),
   ],
 };
+
+export const listedReturns: ApiSchema<"SettlementReturnList">[] = settlement.returns.map((row) => ({
+  ...row,
+  settlement: settlement.id,
+  settlement_number: settlement.number,
+  settlement_kind: "final",
+  customer_name: settlement.customer_name,
+  customer_phone: settlement.customer_phone,
+}));
 
 export type Sent = { method: string; path: string; body: unknown };
 
@@ -179,7 +187,6 @@ export function serveAccounting(asked: Asked, sent: Sent[] = []) {
           {
             project: 3,
             project_name: "Zouérat 1",
-            project_site: "zouerat",
             total_income: "90000.00",
             total_expense: "20000.00",
             net_profit: "70000.00",
@@ -200,10 +207,16 @@ export function serveAccounting(asked: Asked, sent: Sent[] = []) {
         return page([pendingExpense]);
       }),
       http.get(`${API}/cash-transactions/9/`, () => HttpResponse.json(pendingExpense)),
-      http.get(`${API}/settlements/`, ({ request }) => {
-        remember("settlements", request);
-        return page([settlement]);
+      http.get(`${API}/settlement-returns/`, ({ request }) => {
+        const waitingOnly = new URL(request.url).searchParams.get("awaiting_action") === "true";
+        remember(waitingOnly ? "waitingReturns" : "returns", request);
+        return page(
+          waitingOnly
+            ? listedReturns.filter((row) => row.cash_status !== "approved")
+            : listedReturns,
+        );
       }),
+      http.get(`${API}/settlements/4/`, () => HttpResponse.json(settlement)),
       http.get(`${API}/accounting/receivables/`, ({ request }) => {
         remember("receivables", request);
         return HttpResponse.json({
@@ -257,6 +270,11 @@ export function openAt(path: string) {
             path: "accounting/projects/:project",
             loader: accountingProjectLoader,
             element: <AccountingProjectScreen />,
+          },
+          {
+            path: "accounting/projects/:project/category-statement",
+            loader: categoryStatementLoader,
+            element: <CategoryStatementScreen />,
           },
         ],
       },

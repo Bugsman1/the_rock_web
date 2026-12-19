@@ -133,6 +133,8 @@ export function createRoleSchema(messages: { required: string }) {
       daily_cash: moduleRightsSchema,
       accounting: moduleRightsSchema,
       report_schedules: moduleRightsSchema,
+      vehicles: moduleRightsSchema,
+      mines: moduleRightsSchema,
     }),
   });
 }

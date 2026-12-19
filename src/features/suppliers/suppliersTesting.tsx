@@ -142,8 +142,8 @@ export function serveSuppliers(sent: Sent[]) {
       http.get(`${API}/suppliers/summary/`, () => HttpResponse.json([])),
       http.get(`${API}/projects/`, () =>
         page([
-          { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", capital: "0.00" },
-          { id: 4, name: "Sfariyat 1", site: "sfariyat", status: "active", capital: "0.00" },
+          { id: 3, name: "Zouérat 1", status: "active", capital: "0.00" },
+          { id: 4, name: "Sfariyat 1", status: "active", capital: "0.00" },
         ]),
       ),
       http.get(`${API}/resources/`, () =>

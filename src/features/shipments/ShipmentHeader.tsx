@@ -29,6 +29,7 @@ export function ShipmentDetails({
           { label: t("arrivalDate"), value: formatDateTime(shipment.arrivedAt, locale) },
           { label: t("bagCount"), value: formatCount(shipment.bagCount, locale) },
           { label: t("transportMethod"), value: transports(shipment.transportMethod) },
+          { label: t("driver"), value: shipment.vehicle?.name ?? t("outsideDriver") },
           ...(shipment.passengersTransportMethod === undefined
             ? []
             : [
@@ -36,6 +37,16 @@ export function ShipmentDetails({
                   label: t("passengersTransportMethod"),
                   value: transports(shipment.passengersTransportMethod),
                 },
+                {
+                  label: t("passengersDriver"),
+                  value: shipment.passengersVehicle?.name ?? t("outsideDriver"),
+                },
+              ]),
+          ...(shipment.vehicle === undefined
+            ? []
+            : [
+                { label: t("taxPerBag"), value: formatMoney(shipment.taxPerBag, locale) },
+                { label: t("taxesTotal"), value: formatMoney(shipment.taxesTotal, locale) },
               ]),
           { label: t("source"), value: shipment.source },
           ...(shipment.unloadingFare === undefined

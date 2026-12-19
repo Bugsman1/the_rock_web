@@ -17,6 +17,8 @@ import { amountOrZero } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import { shipmentErrorsFromApi, shipmentToApi } from "./shipments";
+import { vehicleChoiceFromApi } from "./shipmentVehicles";
+import type { VehicleChoice } from "./shipmentVehicles";
 import { shipmentDetailFromApi } from "./shipmentDetail";
 import type { ShipmentDetail } from "./shipmentDetail";
 import { debtErrorsFromApi, debtToApi } from "./shipmentPayments";
@@ -203,5 +205,11 @@ export async function getStorageSummary(project?: ProjectId): Promise<readonly P
 
   return storageFromApi(
     unwrap(await apiClient.GET("/api/v1/shipments/summary/", { params: { query } })),
+  );
+}
+
+export async function getVehicleChoices(): Promise<readonly VehicleChoice[]> {
+  return unwrap(await apiClient.GET("/api/v1/shipments/vehicle-choices/")).map(
+    vehicleChoiceFromApi,
   );
 }

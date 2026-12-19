@@ -21,7 +21,8 @@ import { findProject, isInService, rowOfProject } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { CASH_HREF, cashProjectHref } from "@/lib/routes";
 import { getSupplierChoices } from "@/lib/suppliersApi";
-import { cashBoxes, transactionTypes } from "./cash";
+import { transactionTypes } from "@/lib/cashTransactions";
+import { cashBoxes } from "./cash";
 import {
   getBalances,
   getCategories,

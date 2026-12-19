@@ -18,6 +18,49 @@ export type Writable<T> = T extends $Read<any> ? never : T extends $Write<infer 
     [K in keyof T as NonNullable<T[K]> extends $Read<any> ? K : never]?: never;
 } : T;
 export interface paths {
+    "/api/v1/accounting/category-statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description A category's account statement (relevé de compte): the approved expenses and
+         *     incomes of ?category= and of every category with the same name (e.g. Transport is
+         *     both an income and an expense), oldest first with the running balance, the opening
+         *     balance before ?date__gte=, the totals and the closing balance. From the projects'
+         *     own cash and daily cash. ?project= / ?date__lte= narrow it.
+         */
+        get: operations["accounting_category_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/category-statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The category statement as a PDF to download, with the same parameters; ?lang=fr
+         *     prints it in French.
+         */
+        get: operations["accounting_category_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounting/expenses/": {
         parameters: {
             query?: never;
@@ -27,7 +70,7 @@ export interface paths {
         };
         /**
          * @description The expenses, grouped by ?group_by= category (default), source, supplier,
-         *     employee, customer, project, site, grinder (the locations), day or month.
+         *     employee, customer, project, grinder, day or month.
          */
         get: operations["accounting_expenses_retrieve"];
         put?: never;
@@ -47,7 +90,7 @@ export interface paths {
         };
         /**
          * @description The income, grouped by ?group_by= category (default), source, customer, project,
-         *     site, grinder, day or month.
+         *     grinder, day or month.
          */
         get: operations["accounting_income_retrieve"];
         put?: never;
@@ -130,7 +173,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Per active project (by name; ?project= / ?site= narrow them): approved income,
+         * @description Per active project (by name; ?project= narrows them): approved income,
          *     expenses and net profit, and the settlements' returns, losses and profits, over the
          *     filtered period; and as of now its receivables, payables, supplier advances, capital
          *     and cash balance and how many of its transactions wait for review.
@@ -214,10 +257,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Phone and password in, {"access": ...} out: the session token, never refreshed. A user
-         *     who must change the password an admin gave them gets no session yet: a code is sent to
-         *     their WhatsApp and the answer carries `password_change_required` and the `challenge` to
-         *     confirm it with at /auth/otp/verify/ (503 when WhatsApp could not be reached).
+         * @description Phone and password in, the session out: the token, never refreshed, in an HttpOnly
+         *     cookie (and as `access` while AUTH_TOKEN_IN_BODY is on), with `expires_at`. The cookie
+         *     goes when the browser closes unless `remember_me`. A user who must change the password
+         *     an admin gave them gets no session yet: a code is sent to their WhatsApp and the answer
+         *     carries `password_change_required` and the `challenge` to confirm it with at
+         *     /auth/otp/verify/ (503 when WhatsApp could not be reached).
          */
         post: operations["auth_login_create"];
         delete?: never;
@@ -237,8 +282,9 @@ export interface paths {
         put?: never;
         /**
          * @description Blacklists the session token the request is authenticated with, so it is refused from
-         *     then on: 204, or 401 when it is missing, invalid, expired or already blacklisted. The user's
-         *     other sessions are unaffected.
+         *     then on, and removes the session cookie: 204, or 401 when the token is missing, invalid,
+         *     expired or already blacklisted (the cookie removed all the same). The user's other sessions
+         *     are unaffected.
          */
         post: operations["auth_logout_create"];
         delete?: never;
@@ -315,7 +361,8 @@ export interface paths {
         put?: never;
         /**
          * @description The password token and the user's own password in (the password rules apply, and it
-         *     must differ from the one the admin gave); the session token out, as at login.
+         *     must differ from the one the admin gave); the session out, as at login (`remember_me`
+         *     too).
          */
         post: operations["auth_set_password_create"];
         delete?: never;
@@ -645,8 +692,8 @@ export interface paths {
         /**
          * @description The categories of each transaction type, with their label in the request's
          *     language; the automatic ones are written by their source only. The built-in ones
-         *     first (id null), then those users added (/cash-categories/: their id, value = the id
-         *     as text, label = their name); a transaction's category takes the value.
+         *     first, then those users added (/cash-categories/: value = the id as text, label =
+         *     their name). Each has its id; a transaction's category takes the value or the id.
          */
         get: operations["cash_transactions_categories_list"];
         put?: never;
@@ -2045,6 +2092,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mine-categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        get: operations["mine_categories_list"];
+        put?: never;
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        post: operations["mine_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mine-categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        get: operations["mine_categories_retrieve"];
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        put: operations["mine_categories_update"];
+        post?: never;
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        delete: operations["mine_categories_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The income and expense categories of the mines, created by the users. The type is
+         *     fixed once created; deleted only while no transaction uses it.
+         */
+        patch: operations["mine_categories_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/mine-transactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        get: operations["mine_transactions_list"];
+        put?: never;
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        post: operations["mine_transactions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mine-transactions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        get: operations["mine_transactions_retrieve"];
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        put: operations["mine_transactions_update"];
+        post?: never;
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        delete: operations["mine_transactions_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The incomes and expenses of the mines, newest first. Which of the two a transaction is
+         *     comes from its category.
+         */
+        patch: operations["mine_transactions_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/mines/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        get: operations["mines_list"];
+        put?: never;
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        post: operations["mines_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mines/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        get: operations["mines_retrieve"];
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        put: operations["mines_update"];
+        post?: never;
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        delete: operations["mines_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
+         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         */
+        patch: operations["mines_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/mines/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The account statement (relevé de compte): the incomes and expenses, oldest first
+         *     with the running balance, the balance before ?date__gte=, the totals and the closing
+         *     balance.
+         */
+        get: operations["mines_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mines/{id}/statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The statement as a PDF to download, with the same parameters; ?lang=fr prints it
+         *     in French.
+         */
+        get: operations["mines_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operators/": {
         parameters: {
             query?: never;
@@ -2102,6 +2358,23 @@ export interface paths {
         head?: never;
         /** @description Makes a viewset's create honour the Idempotency-Key header. Listed first. */
         patch: operations["projects_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The project's logo (PNG), for those who see the project; 404 when it has none. */
+        get: operations["projects_logo_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/refiners/": {
@@ -2588,6 +2861,29 @@ export interface paths {
         patch: operations["roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/settlement-returns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The returns of every settlement, one row per shipment, the latest settlement first:
+         *     the row as on its settlement's `returns`, with the settlement's id, number, kind and
+         *     customer. ?project=, ?awaiting_action=true|false. Read by the accounting or the
+         *     settlements module; a return is entered at
+         *     /settlements/{id}/shipments/{shipment}/return/.
+         */
+        get: operations["settlement_returns_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settlements/": {
         parameters: {
             query?: never;
@@ -3060,6 +3356,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipments/vehicle-choices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The mill's active vehicles a shipment can name (`vehicle`, `passengers_vehicle`),
+         *     by name: id, name and plate number only. Read with the shipments' view right,
+         *     project-limited users included, unlike /vehicles/.
+         */
+        get: operations["shipments_vehicle_choices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier-deliveries/": {
         parameters: {
             query?: never;
@@ -3366,17 +3683,229 @@ export interface paths {
         patch: operations["users_partial_update"];
         trace?: never;
     };
+    "/api/v1/vehicle-categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        get: operations["vehicle_categories_list"];
+        put?: never;
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        post: operations["vehicle_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicle-categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        get: operations["vehicle_categories_retrieve"];
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        put: operations["vehicle_categories_update"];
+        post?: never;
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        delete: operations["vehicle_categories_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The income and expense categories of the vehicles and tools. The type is fixed once
+         *     created; deleted only while no transaction uses it.
+         */
+        patch: operations["vehicle_categories_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/vehicle-transactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        get: operations["vehicle_transactions_list"];
+        put?: never;
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        post: operations["vehicle_transactions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicle-transactions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        get: operations["vehicle_transactions_retrieve"];
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        put: operations["vehicle_transactions_update"];
+        post?: never;
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        delete: operations["vehicle_transactions_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The incomes and expenses of the vehicles and tools, newest first. Which of the two a
+         *     transaction is comes from its category.
+         */
+        patch: operations["vehicle_transactions_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        get: operations["vehicles_list"];
+        put?: never;
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        post: operations["vehicles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        get: operations["vehicles_retrieve"];
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        put: operations["vehicles_update"];
+        post?: never;
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        delete: operations["vehicles_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Vehicles and tools, each with its account: total_income, total_expense and balance
+         *     (opening balance + incomes − expenses). Not deleted while it has transactions.
+         */
+        patch: operations["vehicles_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The account statement (relevé de compte): the incomes and expenses, oldest first
+         *     with the running balance, the balance before ?date__gte= (the opening balance), the
+         *     totals and the closing balance.
+         */
+        get: operations["vehicles_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The statement as a PDF to download, with the same parameters; ?lang=fr prints it
+         *     in French.
+         */
+        get: operations["vehicles_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AccessResponse: {
-            access: string;
+            /** @description Also in the cookie; left out once AUTH_TOKEN_IN_BODY is off. */
+            access?: string;
+            /** Format: date-time */
+            expires_at: string;
         };
         /**
-         * @description * `create` - Create
-         *     * `update` - Update
-         *     * `delete` - احذف
+         * @description * `create` - إنشاء
+         *     * `update` - تعديل
+         *     * `delete` - حذف
          * @enum {string}
          */
         ActionEnum: "create" | "update" | "delete";
@@ -3432,28 +3961,34 @@ export interface components {
          *     status (active by default).
          */
         BulkGrinderItem: {
+            /** الرمز */
             code: string;
+            /** الحالة */
             status?: components["schemas"]["StatusEnum"];
         };
         /**
-         * @description * `project` - Project cash
-         *     * `refiners` - Gold refiners' cash
-         *     * `daily` - Daily cash
+         * @description * `project` - صندوق المشروع
+         *     * `refiners` - صندوق الصفّايين
+         *     * `daily` - صندوق المصاريف اليومية
          * @enum {string}
          */
         CashBoxEnum: "project" | "refiners" | "daily";
         /** @description A cancellation's input: why, optional. */
         CashCancel: {
-            /** @default  */
+            /**
+             * السبب
+             * @default
+             */
             reason: string;
         };
         /**
-         * @description One row of /cash-transactions/categories/: a built-in category (id null) or one users
-         *     added (its id; value is the id as text).
+         * @description One row of /cash-transactions/categories/: a built-in category or one users added,
+         *     each with its id. value is a built-in one's code, a custom one's id as text; a
+         *     transaction's category takes it, or the id.
          */
         CashCategory: {
-            /** @description A custom category's id; null when built in. */
-            id: number | null;
+            /** @description The category's id, built in or custom. */
+            id: number;
             /** @description What a transaction's category takes. */
             value: string;
             label: string;
@@ -3473,20 +4008,34 @@ export interface components {
             id: $Read<number>;
             project: number;
             project_name: $Read<string>;
-            project_site: $Read<string>;
+            /**
+             * الصندوق
+             * @default project
+             */
             cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display: $Read<string>;
+            /** نوع العملية */
             transaction_type: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display: $Read<string>;
             /** @description A built-in category's value, or a custom category's id (the values /cash-transactions/categories/ lists). */
             category: string;
+            /** @description The category's id, built in or custom. */
+            category_id: $Read<number | null>;
             category_display: $Read<string>;
             custom_category: $Read<number | null>;
+            /** اسم الفئة */
             category_name?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
-            /** Format: date-time */
+            /**
+             * تاريخ العملية
+             * Format: date-time
+             */
             transaction_date?: string;
+            /** الوصف */
             description: string;
             customer?: number | null;
             customer_name: $Read<string>;
@@ -3497,46 +4046,67 @@ export interface components {
             grinder?: number | null;
             grinder_code: $Read<string>;
             source: $Read<components["schemas"]["SourceEnum"]>;
+            /** دفعة المورد */
             supplier_payment: $Read<number | null>;
+            /** دفعة الدين */
             debt_payment: $Read<number | null>;
+            /** دفعة الشحنة */
             shipment_payment: $Read<number | null>;
+            /** استرجاع التسوية */
             settlement_return: $Read<number | null>;
+            /** الشحنة الملغاة */
             cancelled_shipment: $Read<number | null>;
+            /** دين الشحنة */
             shipment_debt: $Read<number | null>;
-            /** Settlement's extra debt */
+            /** الدين الإضافي للتسوية */
             settlement_debt: $Read<number | null>;
+            /** سحب الموظف */
             employee_withdrawal: $Read<number | null>;
+            /** عملية التصفية */
             refining_operation: $Read<number | null>;
-            /** Daily cash funding */
+            /** تمويل صندوق المصاريف اليومية */
             daily_funding: $Read<number | null>;
+            /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
             is_approved: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at: $Read<string | null>;
             approved_by_name: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * تاريخ الرفض
+             * Format: date-time
+             */
             rejected_at: $Read<string | null>;
             rejected_by_name: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at: $Read<string | null>;
             cancelled_by_name: $Read<string | null>;
-            /** Cancellation reason */
+            /** سبب الإلغاء */
             cancel_reason: $Read<string>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
-         * @description * `pending` - Pending
-         *     * `approved` - Approved
-         *     * `rejected` - Rejected
-         *     * `cancelled` - Cancelled
+         * @description * `pending` - قيد المراجعة
+         *     * `approved` - معتمدة
+         *     * `rejected` - مرفوضة
+         *     * `cancelled` - ملغاة
          * @enum {string}
          */
         CashTransactionStatusEnum: "pending" | "approved" | "rejected" | "cancelled";
@@ -3547,51 +4117,72 @@ export interface components {
             amount: string;
         };
         /**
-         * @description * `grinding_income` - Grinding
-         *     * `refining_income` - Refining
-         *     * `transport_income` - Transport
-         *     * `equipment_rental` - Equipment rental
-         *     * `other_services` - Other services
-         *     * `customer_debt_payment` - Customer debt payment
-         *     * `settlement_return` - Settlement return
-         *     * `settlement_profit` - Settlement profit
-         *     * `transport_refund` - Transport refund
-         *     * `shipment_debt_return` - Shipment debt returned
-         *     * `refiners_earnings` - Gold refiners' earnings
-         *     * `project_funding` - Funding from the project cash
-         *     * `other_income` - Other income
-         *     * `grinding_expense` - Grinding
-         *     * `refining_expense` - Refining
-         *     * `transport_expense` - Transport
-         *     * `materials` - Refining materials and mercury
-         *     * `wages` - Production wages
-         *     * `fuel` - Fuel
-         *     * `maintenance` - Maintenance
-         *     * `spare_parts` - Spare parts
-         *     * `electricity` - Electricity
-         *     * `supplier_payment` - Supplier payment
-         *     * `employee_withdrawal` - Employee withdrawal
-         *     * `refiners_pay` - Gold refiners' pay
-         *     * `shipment_debt` - Shipment debt
-         *     * `daily_cash_funding` - Daily cash funding
-         *     * `daily_expenses` - Daily expenses
-         *     * `water` - Water
-         *     * `machinery_equipment` - Machinery and equipment
-         *     * `small_vehicles` - Small vehicles
-         *     * `trucks` - Trucks
-         *     * `other_expense` - Other expenses
-         *     * `custom` - Custom category
+         * @description * `grinding_income` - الطحن
+         *     * `refining_income` - التصفية
+         *     * `transport_income` - النقل
+         *     * `equipment_rental` - تأجير المعدات
+         *     * `other_services` - خدمات أخرى
+         *     * `customer_debt_payment` - سداد دين زبون
+         *     * `settlement_return` - استرجاع التسوية
+         *     * `settlement_profit` - ربح التسوية
+         *     * `transport_refund` - استرجاع مبلغ النقل
+         *     * `shipment_debt_return` - دين شحنة مسترجع
+         *     * `refiners_earnings` - مستحقات الصفّايين
+         *     * `project_funding` - تمويل من صندوق المشروع
+         *     * `other_income` - دخل آخر
+         *     * `grinding_expense` - الطحن
+         *     * `refining_expense` - التصفية
+         *     * `transport_expense` - النقل
+         *     * `materials` - مواد التصفية والزئبق
+         *     * `wages` - أجور الإنتاج
+         *     * `fuel` - الوقود
+         *     * `maintenance` - صيانة
+         *     * `spare_parts` - قطع الغيار
+         *     * `electricity` - الكهرباء
+         *     * `supplier_payment` - دفعة مورد
+         *     * `employee_withdrawal` - سحب الموظف
+         *     * `refiners_pay` - أجور الصفّايين
+         *     * `shipment_debt` - دين شحنة
+         *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+         *     * `daily_expenses` - المصاريف اليومية
+         *     * `water` - المياه
+         *     * `machinery_equipment` - الآليات والمعدات
+         *     * `small_vehicles` - السيارات الصغيرة
+         *     * `trucks` - الشاحنات
+         *     * `other_expense` - مصاريف أخرى
+         *     * `custom` - فئة مخصصة
          * @enum {string}
          */
         CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
+        CategoryStatement: {
+            label: string;
+            /** @description Those of this name. */
+            categories: components["schemas"]["StatementCategory"][];
+            /**
+             * Format: decimal
+             * @description Income − expenses before date__gte.
+             */
+            opening_balance: string;
+            /** Format: decimal */
+            total_income: string;
+            /** Format: decimal */
+            total_expense: string;
+            /**
+             * Format: decimal
+             * @description Opening balance + income − expenses.
+             */
+            closing_balance: string;
+            /** @description Oldest first. */
+            transactions: components["schemas"]["StatementLine"][];
+        };
         /**
-         * @description * `initial` - Initial quantity
-         *     * `increase` - Increase
-         *     * `decrease` - Decrease
-         *     * `taken` - Taken by grinding
-         *     * `returned` - Returned by refining
-         *     * `delivered` - Delivered by supplier
-         *     * `delivery_corrected` - Delivery corrected
+         * @description * `initial` - الكمية الأولية
+         *     * `increase` - زيادة
+         *     * `decrease` - نقص
+         *     * `taken` - مأخوذ للطحن
+         *     * `returned` - مُعاد من التصفية
+         *     * `delivered` - توريد من المورد
+         *     * `delivery_corrected` - تصحيح توريد
          * @enum {string}
          */
         ChangeTypeEnum: "initial" | "increase" | "decrease" | "taken" | "returned" | "delivered" | "delivery_corrected";
@@ -3603,15 +4194,20 @@ export interface components {
             id: $Read<number>;
             /** الاسم */
             name: string;
+            /** نوع العملية */
             transaction_type: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display: $Read<string>;
+            /** نشط */
             is_active: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -3623,19 +4219,25 @@ export interface components {
             id: $Read<number>;
             project?: number;
             project_name: $Read<string>;
+            /** الاسم الكامل */
             full_name: string;
+            /** الهاتف */
             phone: string;
             /** Format: decimal */
             debt_total: $Read<string>;
             /** Format: decimal */
             debt_remaining: $Read<string>;
+            /** نشط */
             is_active: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description One customer's transported bags and their share of all the bags (%). */
@@ -3655,24 +4257,34 @@ export interface components {
             customer_phone: $Read<string>;
             project?: number;
             project_name: $Read<string | null>;
+            /** الوصف */
             description: string;
             /**
-             * Debt date
+             * تاريخ الدين
              * Format: date-time
              */
             incurred_at?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ الأصلي
+             * Format: decimal
+             */
             original_amount: string;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at: $Read<string | null>;
             approved_by_name: $Read<string | null>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A shipment of one of the customer's settlements with a return below its total cost. */
@@ -3723,7 +4335,6 @@ export interface components {
         DailyCashBalance: {
             project: number;
             project_name: string;
-            project_site: string;
             /**
              * Format: decimal
              * @description Approved fundings from the project's cash.
@@ -3758,23 +4369,30 @@ export interface components {
             id: $Read<number>;
             project: number;
             project_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
             /**
-             * Funding date
+             * تاريخ التمويل
              * Format: date-time
              */
             funded_at?: string;
+            /** ملاحظات */
             notes?: string;
             status: $Read<string | null>;
             status_display: $Read<string | null>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -3786,34 +4404,56 @@ export interface components {
             id: $Read<number>;
             project: number;
             project_name: $Read<string>;
+            /** نوع العملية */
             transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
             transaction_type_display: $Read<string>;
+            /** الفئة */
             category: $Read<components["schemas"]["CategoryEnum"]>;
             category_display: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
-            /** Format: date-time */
+            /**
+             * تاريخ العملية
+             * Format: date-time
+             */
             transaction_date?: string;
+            /** الوصف */
             description: string;
-            /** Daily cash funding */
+            /** تمويل صندوق المصاريف اليومية */
             daily_funding: $Read<number | null>;
+            /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * تاريخ الرفض
+             * Format: date-time
+             */
             rejected_at: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at: $Read<string | null>;
-            /** Cancellation reason */
+            /** سبب الإلغاء */
             cancel_reason: $Read<string>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A customer's debt in a project: what they owe there, paid, left, and its status. */
@@ -3870,27 +4510,34 @@ export interface components {
             customer_phone: $Read<string>;
             project?: number;
             project_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
             /**
-             * Payment date
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
-         * @description * `open` - Open
-         *     * `partially_paid` - Partially paid
-         *     * `paid` - Fully paid
+         * @description * `open` - مفتوح
+         *     * `partially_paid` - مسدد جزئيًا
+         *     * `paid` - مسدد بالكامل
          * @enum {string}
          */
         DebtStatusEnum: "open" | "partially_paid" | "paid";
@@ -3901,13 +4548,17 @@ export interface components {
          */
         Employee: {
             id: $Read<number>;
-            /** Employee number */
+            /** الرقم الوظيفي */
             matricule: $Read<string>;
+            /** الاسم الكامل */
             full_name: string;
+            /** المسمى الوظيفي */
             job_title: components["schemas"]["JobTitleEnum"];
             job_title_name: $Read<string>;
+            /** المشروع */
             project: number;
             project_name: $Read<string>;
+            /** الهاتف */
             phone: string;
             paid_per_gram: $Read<boolean>;
             /** Format: decimal */
@@ -3918,9 +4569,15 @@ export interface components {
             refining_costs: $Read<components["schemas"]["EmployeeRefiningCostSummary"][]>;
             /** Format: decimal */
             refined_gold: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ البدء
+             * Format: date-time
+             */
             start_date: string;
-            /** Format: date */
+            /**
+             * تاريخ الانتهاء
+             * Format: date
+             */
             end_date?: string | null;
             /** Format: date */
             accrued_until: $Read<string>;
@@ -3931,25 +4588,28 @@ export interface components {
             opening_balance?: string | null;
             /** Format: date */
             opening_balance_date: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ المسحوب
+             * Format: decimal
+             */
             withdrawn_amount: $Read<string>;
             /**
-             * Debts
+             * الديون
              * Format: decimal
              */
             debts_amount: $Read<string>;
             /**
-             * Debts paid by salary
+             * الديون المدفوعة من الراتب
              * Format: decimal
              */
             debts_by_salary: $Read<string>;
             /**
-             * Debt paid from the salary
+             * الدين المدفوع من الراتب
              * Format: decimal
              */
             salary_debts_amount: $Read<string>;
             /**
-             * Debt paid another way
+             * الدين المدفوع بطريقة أخرى
              * Format: decimal
              */
             other_debts_paid: $Read<string>;
@@ -3967,11 +4627,14 @@ export interface components {
             debt: $Read<string>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -3983,20 +4646,27 @@ export interface components {
             employee: number;
             matricule: $Read<string>;
             employee_name: $Read<string>;
-            /** Format: date */
+            /**
+             * تاريخ البدء
+             * Format: date
+             */
             start_date: string;
             /** Format: date */
             end_date?: string;
             /** @description The days deducted: each calendar day but the 31st. */
             days: $Read<number>;
+            /** السبب */
             reason?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -4008,20 +4678,30 @@ export interface components {
             employee: number;
             matricule: $Read<string>;
             employee_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
-            /** Format: date-time */
+            /**
+             * تاريخ الدين
+             * Format: date-time
+             */
             debt_date?: string;
+            /** الوصف */
             description: string;
             /** @default true */
             paid_by_salary: boolean;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -4035,20 +4715,30 @@ export interface components {
             employee: number;
             matricule: $Read<string>;
             employee_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
-            /** Payment method */
+            /** طريقة الدفع */
             method: $Read<components["schemas"]["MethodEnum"]>;
-            /** Format: date-time */
+            /**
+             * تاريخ الدفع
+             * Format: date-time
+             */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -4057,26 +4747,36 @@ export interface components {
          */
         EmployeeMonthlySalary: {
             id: $Read<number>;
+            /** الموظف */
             employee: $Read<number>;
             matricule: $Read<string>;
             employee_name: $Read<string>;
             /**
-             * شهر
+             * الشهر
              * Format: date
              */
             month: $Read<string>;
             /** @description The month and its year in the request's language: «أكتوبر 2026», «octobre 2026». */
             month_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: $Read<string>;
-            /** Format: date */
+            /**
+             * تاريخ الإيداع
+             * Format: date
+             */
             credited_on: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -4089,32 +4789,43 @@ export interface components {
             matricule: $Read<string>;
             employee_name: $Read<string>;
             /**
-             * Refining cost per gram
+             * تكلفة التصفية للغرام
              * Format: decimal
              */
             cost_per_gram: string;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A gold refiner's cost per gram as listed on its employee. */
         EmployeeRefiningCostSummary: {
             id: $Read<number>;
             /**
-             * Refining cost per gram
+             * تكلفة التصفية للغرام
              * Format: decimal
              */
             cost_per_gram: $Read<string>;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from: $Read<string>;
+            /** ملاحظات */
             notes: $Read<string>;
         };
         /** @description A raise (or the starting salary) of an employee: paid from its date to the next one. */
@@ -4123,27 +4834,44 @@ export interface components {
             employee: number;
             matricule: $Read<string>;
             employee_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الراتب الشهري
+             * Format: decimal
+             */
             monthly_salary: string;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A salary as listed on its employee. */
         EmployeeSalarySummary: {
             id: $Read<number>;
-            /** Format: decimal */
+            /**
+             * الراتب الشهري
+             * Format: decimal
+             */
             monthly_salary: $Read<string>;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from: $Read<string>;
+            /** ملاحظات */
             notes: $Read<string>;
         };
         EmployeeWithdrawal: {
@@ -4151,18 +4879,28 @@ export interface components {
             employee: number;
             matricule: $Read<string>;
             employee_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
-            /** Format: date-time */
+            /**
+             * تاريخ السحب
+             * Format: date-time
+             */
             withdrawal_date?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         ExpenseCategory: {
@@ -4175,7 +4913,6 @@ export interface components {
         FinancialSummary: {
             project: number;
             project_name: string;
-            project_site: string;
             /** Format: decimal */
             total_income: string;
             /** Format: decimal */
@@ -4226,16 +4963,23 @@ export interface components {
          */
         Grinder: {
             id: $Read<number>;
+            /** المشروع */
             project: number;
+            /** الرمز */
             code: string;
+            /** الحالة */
             status?: components["schemas"]["StatusEnum"];
+            /** نشط */
             is_active: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description Several grinders of one project at once: all created, or none. */
@@ -4249,7 +4993,7 @@ export interface components {
         };
         GrindingOperation: {
             id: $Read<number>;
-            /** Grinding number */
+            /** رقم الطحن */
             sequence: $Read<number>;
             shipment: $Write<number>;
             shipment_number: $Read<string>;
@@ -4257,45 +5001,62 @@ export interface components {
             grinder: $Write<number>;
             grinder_code: $Read<string>;
             project_name: $Read<string>;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
             bags_count: number;
             /**
-             * Grinding start time
+             * وقت بدء الطحن
              * Format: date-time
              */
             start_time: string;
             /**
-             * Grinding end time
+             * وقت انتهاء الطحن
              * Format: date-time
              */
             end_time?: string | null;
             operator?: $Write<number>;
             operator_name: $Read<string>;
             mercury_added?: $Write<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت إضافة الزئبق
+             * Format: date-time
+             */
             mercury_added_at: $Read<string | null>;
             mercury_added_by_name: $Read<string>;
             /**
-             * Mercury quantity (g)
+             * كمية الزئبق (غرام)
              * Format: decimal
              */
             mercury_quantity?: string;
             mercury_additions: $Read<components["schemas"]["MercuryAddition"][]>;
             total_mercury_quantity: $Read<string>;
-            /** Format: decimal */
+            /**
+             * تكلفة الطحن
+             * Format: decimal
+             */
             grinding_cost?: string;
+            /** ملاحظات */
             notes?: string;
             is_cancelled: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at: $Read<string | null>;
             cancelled_by_name: $Read<string>;
+            /** سبب الإلغاء */
             cancellation_reason: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         GroupRow: {
@@ -4314,27 +5075,27 @@ export interface components {
         };
         /**
          * @description * `ADM` - الإدارة
-         *     * `CHF` - Drivers
-         *     * `ENG` - Heavy Equipment Operators
-         *     * `MOU` - Mill Workers
-         *     * `MIN` - Miners
-         *     * `MEC` - Mechanics
-         *     * `SOU` - Welders
-         *     * `TEC` - Technicians
-         *     * `SAF` - Gold Refiners
-         *     * `MSV` - Mine Supervisor
+         *     * `CHF` - السائقون
+         *     * `ENG` - سائقو الآليات
+         *     * `MOU` - عمال المطاحن
+         *     * `MIN` - عمال المناجم
+         *     * `MEC` - الميكانيكيون
+         *     * `SOU` - اللحّامون
+         *     * `TEC` - الفنيون
+         *     * `SAF` - الصفّايون
+         *     * `MSV` - مشرف المنجم
          * @enum {string}
          */
         JobTitleEnum: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF" | "MSV";
         /**
-         * @description * `final` - Final
-         *     * `partial` - Partial
+         * @description * `final` - نهائية
+         *     * `partial` - جزئية
          * @enum {string}
          */
         KindEnum: "final" | "partial";
         /**
-         * @description * `ar` - العربيّة
-         *     * `fr` - الفرنسيّة
+         * @description * `ar` - العربية
+         *     * `fr` - الفرنسية
          * @enum {string}
          */
         LanguageEnum: "ar" | "fr";
@@ -4344,12 +5105,20 @@ export interface components {
          *     challenge to confirm it with (see apps/accounts/otp.py).
          */
         Login: {
+            /** @default false */
+            remember_me: $Write<boolean>;
             phone: $Write<string>;
             password: $Write<string>;
         };
-        /** @description `access` alone, or the other fields when the password must be changed first. */
+        /**
+         * @description The session (`access`, `expires_at`), or the other fields when the password must be
+         *     changed first.
+         */
         LoginResponse: {
+            /** @description Also in the cookie; left out once AUTH_TOKEN_IN_BODY is off. */
             access?: string;
+            /** Format: date-time */
+            expires_at?: string;
             password_change_required?: boolean;
             challenge?: string;
             /** @description Masked: +222****3680 */
@@ -4367,7 +5136,9 @@ export interface components {
         };
         Me: {
             id: $Read<number>;
+            /** الهاتف */
             phone: $Read<string>;
+            /** الاسم الكامل */
             full_name: $Read<string>;
             role: $Read<components["schemas"]["MeRole"]>;
             /**
@@ -4375,12 +5146,17 @@ export interface components {
              * @description يقضي بأن هذا المستخدم يمتلك كافة الصلاحيات دون الحاجة لمنحها له تصريحاً.
              */
             is_superuser: $Read<boolean>;
+            /**
+             * Format: date-time
+             * @description When the session this request is made with expires.
+             */
+            expires_at: $Read<string | null>;
         };
         MeRole: {
             id: $Read<number>;
             /** الاسم */
             name: $Read<string>;
-            /** Limited to one project */
+            /** مقيّد بمشروع واحد */
             is_project_scoped: $Read<boolean>;
             permissions: $Read<components["schemas"]["RoleModulePermission"][]>;
         };
@@ -4388,45 +5164,171 @@ export interface components {
             id: $Read<number>;
             grinding_operation: number;
             /**
-             * Mercury quantity (g)
+             * كمية الزئبق (غرام)
              * Format: decimal
              */
             quantity: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
         };
         /**
-         * @description * `salary` - From the salary
-         *     * `other` - Another way
+         * @description * `salary` - من الراتب
+         *     * `other` - بطريقة أخرى
          * @enum {string}
          */
         MethodEnum: "salary" | "other";
+        Mine: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            /**
+             * خط العرض
+             * Format: decimal
+             */
+            latitude: string;
+            /**
+             * خط الطول
+             * Format: decimal
+             */
+            longitude: string;
+            /** Format: decimal */
+            total_income: $Read<string>;
+            /** Format: decimal */
+            total_expense: $Read<string>;
+            /**
+             * Format: decimal
+             * @description Incomes − expenses.
+             */
+            balance: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
+        MineCategory: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            /** نوع العملية */
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
+        MineStatement: {
+            mine: number;
+            name: string;
+            /** Format: decimal */
+            latitude: string;
+            /** Format: decimal */
+            longitude: string;
+            /**
+             * Format: decimal
+             * @description Incomes − expenses before date__gte (0 without it).
+             */
+            opening_balance: string;
+            /** Format: decimal */
+            total_income: string;
+            /** Format: decimal */
+            total_expense: string;
+            /**
+             * Format: decimal
+             * @description Opening balance + income − expenses.
+             */
+            closing_balance: string;
+            /** @description Oldest first. */
+            transactions: components["schemas"]["MineStatementLine"][];
+        };
+        MineStatementLine: {
+            id: number;
+            /** Format: date-time */
+            transaction_date: string;
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            category: number;
+            category_name: string;
+            description: string;
+            /** Format: decimal */
+            amount: string;
+            /**
+             * Format: decimal
+             * @description The statement's balance after this line.
+             */
+            balance: string;
+        };
+        MineTransaction: {
+            id: $Read<number>;
+            mine: number;
+            mine_name: $Read<string>;
+            category: number;
+            category_name: $Read<string>;
+            transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /**
+             * المبلغ
+             * Format: decimal
+             */
+            amount: string;
+            /**
+             * التاريخ
+             * Format: date-time
+             */
+            transaction_date?: string;
+            /** الوصف */
+            description?: string;
+            created_by_name: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
         /**
-         * @description * `accounts` - Accounts
-         *     * `locations` - Locations
-         *     * `customers` - Customers
-         *     * `shipments` - Shipments
-         *     * `grinding` - Grinding
-         *     * `refining` - Refining
-         *     * `inventory` - Inventory
-         *     * `settlements` - Settlements
-         *     * `debts` - Customer debts
-         *     * `employees` - Employees
-         *     * `suppliers` - Suppliers
-         *     * `audit` - Audit log
-         *     * `cash` - Cash
-         *     * `daily_cash` - Daily cash
-         *     * `accounting` - Accounting
-         *     * `report_schedules` - Scheduled reports
-         *     * `dashboard` - Dashboard
+         * @description * `accounts` - الحسابات
+         *     * `locations` - المواقع
+         *     * `customers` - الزبائن
+         *     * `shipments` - الشحنات
+         *     * `grinding` - الطحن
+         *     * `refining` - التصفية
+         *     * `inventory` - المخزون
+         *     * `settlements` - التسويات
+         *     * `debts` - ديون الزبائن
+         *     * `employees` - الموظفون
+         *     * `suppliers` - الموردون
+         *     * `audit` - سجل التدقيق
+         *     * `cash` - الصندوق
+         *     * `daily_cash` - صندوق المصاريف اليومية
+         *     * `accounting` - المحاسبة
+         *     * `report_schedules` - التقارير المجدولة
+         *     * `dashboard` - لوحة التحكم
+         *     * `vehicles` - المركبات والأدوات
+         *     * `mines` - المناجم
          * @enum {string}
          */
-        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard";
+        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard" | "vehicles" | "mines";
         /** @description The matricule the employee would get if saved now. */
         NextMatricule: {
             project: number;
@@ -4736,6 +5638,51 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["MercuryAddition"][];
         };
+        PaginatedMineCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MineCategory"][];
+        };
+        PaginatedMineList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Mine"][];
+        };
+        PaginatedMineTransactionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MineTransaction"][];
+        };
         PaginatedProjectList: {
             /** @example 123 */
             count: number;
@@ -4871,6 +5818,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Settlement"][];
         };
+        PaginatedSettlementReturnListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SettlementReturnList"][];
+        };
         PaginatedShipmentDebtList: {
             /** @example 123 */
             count: number;
@@ -4976,10 +5938,62 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["User"][];
         };
+        PaginatedVehicleCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["VehicleCategory"][];
+        };
+        PaginatedVehicleList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Vehicle"][];
+        };
+        PaginatedVehicleTransactionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["VehicleTransaction"][];
+        };
         /**
-         * @description * `truck` - Truck
-         *     * `hilux` - Hilux
-         *     * `other` - Other
+         * @description * `all` - النقل كاملاً
+         *     * `bags` - الأكياس
+         *     * `passengers` - الركاب
+         * @enum {string}
+         */
+        PartEnum: "all" | "bags" | "passengers";
+        /**
+         * @description * `truck` - شاحنة
+         *     * `hilux` - هيلوكس
+         *     * `other` - أخرى
          * @enum {string}
          */
         PassengersTransportMethodEnum: "truck" | "hilux" | "other";
@@ -4993,20 +6007,34 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
-            project_site?: $Read<string>;
-            cash_box?: $Read<components["schemas"]["CashBoxEnum"]>;
+            /**
+             * الصندوق
+             * @default project
+             */
+            cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display?: $Read<string>;
+            /** نوع العملية */
             transaction_type?: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display?: $Read<string>;
             /** @description A built-in category's value, or a custom category's id (the values /cash-transactions/categories/ lists). */
             category?: string;
+            /** @description The category's id, built in or custom. */
+            category_id?: $Read<number | null>;
             category_display?: $Read<string>;
             custom_category?: $Read<number | null>;
+            /** اسم الفئة */
             category_name?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
-            /** Format: date-time */
+            /**
+             * تاريخ العملية
+             * Format: date-time
+             */
             transaction_date?: string;
+            /** الوصف */
             description?: string;
             customer?: number | null;
             customer_name?: $Read<string>;
@@ -5017,39 +6045,60 @@ export interface components {
             grinder?: number | null;
             grinder_code?: $Read<string>;
             source?: $Read<components["schemas"]["SourceEnum"]>;
+            /** دفعة المورد */
             supplier_payment?: $Read<number | null>;
+            /** دفعة الدين */
             debt_payment?: $Read<number | null>;
+            /** دفعة الشحنة */
             shipment_payment?: $Read<number | null>;
+            /** استرجاع التسوية */
             settlement_return?: $Read<number | null>;
+            /** الشحنة الملغاة */
             cancelled_shipment?: $Read<number | null>;
+            /** دين الشحنة */
             shipment_debt?: $Read<number | null>;
-            /** Settlement's extra debt */
+            /** الدين الإضافي للتسوية */
             settlement_debt?: $Read<number | null>;
+            /** سحب الموظف */
             employee_withdrawal?: $Read<number | null>;
+            /** عملية التصفية */
             refining_operation?: $Read<number | null>;
-            /** Daily cash funding */
+            /** تمويل صندوق المصاريف اليومية */
             daily_funding?: $Read<number | null>;
+            /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
             is_approved?: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at?: $Read<string | null>;
             approved_by_name?: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * تاريخ الرفض
+             * Format: date-time
+             */
             rejected_at?: $Read<string | null>;
             rejected_by_name?: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at?: $Read<string | null>;
             cancelled_by_name?: $Read<string | null>;
-            /** Cancellation reason */
+            /** سبب الإلغاء */
             cancel_reason?: $Read<string>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5060,15 +6109,20 @@ export interface components {
             id?: $Read<number>;
             /** الاسم */
             name?: string;
+            /** نوع العملية */
             transaction_type?: components["schemas"]["TransactionTypeEnum"];
             transaction_type_display?: $Read<string>;
+            /** نشط */
             is_active?: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5080,19 +6134,25 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
+            /** الاسم الكامل */
             full_name?: string;
+            /** الهاتف */
             phone?: string;
             /** Format: decimal */
             debt_total?: $Read<string>;
             /** Format: decimal */
             debt_remaining?: $Read<string>;
+            /** نشط */
             is_active?: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedCustomerDebt: {
@@ -5102,24 +6162,34 @@ export interface components {
             customer_phone?: $Read<string>;
             project?: number;
             project_name?: $Read<string | null>;
+            /** الوصف */
             description?: string;
             /**
-             * Debt date
+             * تاريخ الدين
              * Format: date-time
              */
             incurred_at?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ الأصلي
+             * Format: decimal
+             */
             original_amount?: string;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at?: $Read<string | null>;
             approved_by_name?: $Read<string | null>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5130,23 +6200,30 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
             /**
-             * Funding date
+             * تاريخ التمويل
              * Format: date-time
              */
             funded_at?: string;
+            /** ملاحظات */
             notes?: string;
             status?: $Read<string | null>;
             status_display?: $Read<string | null>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5158,34 +6235,56 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
+            /** نوع العملية */
             transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
             transaction_type_display?: $Read<string>;
+            /** الفئة */
             category?: $Read<components["schemas"]["CategoryEnum"]>;
             category_display?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
-            /** Format: date-time */
+            /**
+             * تاريخ العملية
+             * Format: date-time
+             */
             transaction_date?: string;
+            /** الوصف */
             description?: string;
-            /** Daily cash funding */
+            /** تمويل صندوق المصاريف اليومية */
             daily_funding?: $Read<number | null>;
+            /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ الاعتماد
+             * Format: date-time
+             */
             approved_at?: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * تاريخ الرفض
+             * Format: date-time
+             */
             rejected_at?: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at?: $Read<string | null>;
-            /** Cancellation reason */
+            /** سبب الإلغاء */
             cancel_reason?: $Read<string>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5199,21 +6298,28 @@ export interface components {
             customer_phone?: $Read<string>;
             project?: number;
             project_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
             /**
-             * Payment date
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5223,13 +6329,17 @@ export interface components {
          */
         PatchedEmployee: {
             id?: $Read<number>;
-            /** Employee number */
+            /** الرقم الوظيفي */
             matricule?: $Read<string>;
+            /** الاسم الكامل */
             full_name?: string;
+            /** المسمى الوظيفي */
             job_title?: components["schemas"]["JobTitleEnum"];
             job_title_name?: $Read<string>;
+            /** المشروع */
             project?: number;
             project_name?: $Read<string>;
+            /** الهاتف */
             phone?: string;
             paid_per_gram?: $Read<boolean>;
             /** Format: decimal */
@@ -5240,9 +6350,15 @@ export interface components {
             refining_costs?: $Read<components["schemas"]["EmployeeRefiningCostSummary"][]>;
             /** Format: decimal */
             refined_gold?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ البدء
+             * Format: date-time
+             */
             start_date?: string;
-            /** Format: date */
+            /**
+             * تاريخ الانتهاء
+             * Format: date
+             */
             end_date?: string | null;
             /** Format: date */
             accrued_until?: $Read<string>;
@@ -5253,25 +6369,28 @@ export interface components {
             opening_balance?: string | null;
             /** Format: date */
             opening_balance_date?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ المسحوب
+             * Format: decimal
+             */
             withdrawn_amount?: $Read<string>;
             /**
-             * Debts
+             * الديون
              * Format: decimal
              */
             debts_amount?: $Read<string>;
             /**
-             * Debts paid by salary
+             * الديون المدفوعة من الراتب
              * Format: decimal
              */
             debts_by_salary?: $Read<string>;
             /**
-             * Debt paid from the salary
+             * الدين المدفوع من الراتب
              * Format: decimal
              */
             salary_debts_amount?: $Read<string>;
             /**
-             * Debt paid another way
+             * الدين المدفوع بطريقة أخرى
              * Format: decimal
              */
             other_debts_paid?: $Read<string>;
@@ -5289,11 +6408,14 @@ export interface components {
             debt?: $Read<string>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5305,20 +6427,27 @@ export interface components {
             employee?: number;
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
-            /** Format: date */
+            /**
+             * تاريخ البدء
+             * Format: date
+             */
             start_date?: string;
             /** Format: date */
             end_date?: string;
             /** @description The days deducted: each calendar day but the 31st. */
             days?: $Read<number>;
+            /** السبب */
             reason?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5330,20 +6459,30 @@ export interface components {
             employee?: number;
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
-            /** Format: date-time */
+            /**
+             * تاريخ الدين
+             * Format: date-time
+             */
             debt_date?: string;
+            /** الوصف */
             description?: string;
             /** @default true */
             paid_by_salary: boolean;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5357,20 +6496,30 @@ export interface components {
             employee?: number;
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
-            /** Payment method */
+            /** طريقة الدفع */
             method?: $Read<components["schemas"]["MethodEnum"]>;
-            /** Format: date-time */
+            /**
+             * تاريخ الدفع
+             * Format: date-time
+             */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5383,20 +6532,27 @@ export interface components {
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
             /**
-             * Refining cost per gram
+             * تكلفة التصفية للغرام
              * Format: decimal
              */
             cost_per_gram?: string;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /** @description A raise (or the starting salary) of an employee: paid from its date to the next one. */
@@ -5405,18 +6561,28 @@ export interface components {
             employee?: number;
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الراتب الشهري
+             * Format: decimal
+             */
             monthly_salary?: string;
-            /** Format: date */
+            /**
+             * ساري من
+             * Format: date
+             */
             effective_from?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedEmployeeWithdrawal: {
@@ -5424,18 +6590,28 @@ export interface components {
             employee?: number;
             matricule?: $Read<string>;
             employee_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
-            /** Format: date-time */
+            /**
+             * تاريخ السحب
+             * Format: date-time
+             */
             withdrawal_date?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5445,21 +6621,28 @@ export interface components {
          */
         PatchedGrinder: {
             id?: $Read<number>;
+            /** المشروع */
             project?: number;
+            /** الرمز */
             code?: string;
+            /** الحالة */
             status?: components["schemas"]["StatusEnum"];
+            /** نشط */
             is_active?: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedGrindingOperation: {
             id?: $Read<number>;
-            /** Grinding number */
+            /** رقم الطحن */
             sequence?: $Read<number>;
             shipment?: $Write<number>;
             shipment_number?: $Read<string>;
@@ -5467,62 +6650,177 @@ export interface components {
             grinder?: $Write<number>;
             grinder_code?: $Read<string>;
             project_name?: $Read<string>;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
             bags_count?: number;
             /**
-             * Grinding start time
+             * وقت بدء الطحن
              * Format: date-time
              */
             start_time?: string;
             /**
-             * Grinding end time
+             * وقت انتهاء الطحن
              * Format: date-time
              */
             end_time?: string | null;
             operator?: $Write<number>;
             operator_name?: $Read<string>;
             mercury_added?: $Write<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت إضافة الزئبق
+             * Format: date-time
+             */
             mercury_added_at?: $Read<string | null>;
             mercury_added_by_name?: $Read<string>;
             /**
-             * Mercury quantity (g)
+             * كمية الزئبق (غرام)
              * Format: decimal
              */
             mercury_quantity?: string;
             mercury_additions?: $Read<components["schemas"]["MercuryAddition"][]>;
             total_mercury_quantity?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * تكلفة الطحن
+             * Format: decimal
+             */
             grinding_cost?: string;
+            /** ملاحظات */
             notes?: string;
             is_cancelled?: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at?: $Read<string | null>;
             cancelled_by_name?: $Read<string>;
+            /** سبب الإلغاء */
             cancellation_reason?: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
+        PatchedMine: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            /**
+             * خط العرض
+             * Format: decimal
+             */
+            latitude?: string;
+            /**
+             * خط الطول
+             * Format: decimal
+             */
+            longitude?: string;
+            /** Format: decimal */
+            total_income?: $Read<string>;
+            /** Format: decimal */
+            total_expense?: $Read<string>;
+            /**
+             * Format: decimal
+             * @description Incomes − expenses.
+             */
+            balance?: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
+        PatchedMineCategory: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            /** نوع العملية */
+            transaction_type?: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display?: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
+        PatchedMineTransaction: {
+            id?: $Read<number>;
+            mine?: number;
+            mine_name?: $Read<string>;
+            category?: number;
+            category_name?: $Read<string>;
+            transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /**
+             * المبلغ
+             * Format: decimal
+             */
+            amount?: string;
+            /**
+             * التاريخ
+             * Format: date-time
+             */
+            transaction_date?: string;
+            /** الوصف */
+            description?: string;
+            created_by_name?: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedProject: {
             id?: $Read<number>;
-            site?: components["schemas"]["SiteEnum"];
             /** الاسم */
             name?: string;
+            /** الحالة */
             status?: components["schemas"]["StatusEnum"];
-            /** Format: decimal */
+            /**
+             * رأس المال
+             * Format: decimal
+             */
             capital?: string;
+            /** Format: uri */
+            logo?: $Write<string>;
+            /**
+             * @description Where the logo is read; null for a project without one (its PDFs carry the
+             *     mill's). The address changes with the logo, so it may be cached.
+             */
+            logo_url?: $Read<string | null>;
+            phones?: string[];
+            /** نشط */
             is_active?: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedRefiningOperation: {
@@ -5544,71 +6842,95 @@ export interface components {
              *     cost per gram on its day; null with no refiner or until the gold is weighed.
              */
             refiner_earned?: $Read<number | null>;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
             bags_count?: $Read<number>;
-            /** Format: date-time */
+            /**
+             * تاريخ التصفية
+             * Format: date-time
+             */
             refining_date?: string;
             /**
-             * Weight before refining (g)
+             * الوزن قبل التصفية (غرام)
              * Format: decimal
              */
             weight_before?: string;
             /**
-             * Weight after refining (g)
+             * الوزن بعد التصفية (غرام)
              * Format: decimal
              */
             weight_after?: string;
             /** Format: decimal */
             weight_loss?: $Read<string>;
             /**
-             * Gold weight with mercury (g)
+             * وزن الذهب مع الزئبق (غرام)
              * Format: decimal
              */
             gold_weight_with_mercury?: string;
             /**
-             * Gold weight without mercury (g)
+             * وزن الذهب بدون زئبق (غرام)
              * Format: decimal
              */
             gold_weight_without_mercury?: string | null;
-            /** Format: decimal */
+            /**
+             * الفاقد
+             * Format: decimal
+             */
             loss?: $Read<string>;
-            /** Reason of loss */
+            /** سبب الفاقد */
             loss_reason?: string;
+            /** ملاحظات */
             notes?: string;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedReportSchedule: {
             id?: $Read<number>;
             /** الاسم */
             name?: string;
+            /** الهاتف */
             phone?: string;
-            /** Format: time */
+            /**
+             * وقت الإرسال
+             * Format: time
+             */
             send_time?: string;
-            /** Format: date */
+            /**
+             * تاريخ الإرسال
+             * Format: date
+             */
             send_date?: string | null;
-            /** @description 0 Monday … 6 Sunday; empty: every day. Not with a send date. */
+            /** @description 0 الاثنين … 6 الأحد؛ فارغ: كل يوم. لا يُستعمل مع تاريخ إرسال. */
             weekdays?: components["schemas"]["WeekdaysEnum"][];
+            /** اللغة */
             language?: components["schemas"]["LanguageEnum"];
-            /** Enabled */
+            /** مُفعَّل */
             is_enabled?: boolean;
-            /** @description The projects whose report is sent; empty: every active project. */
+            /** @description المشاريع التي يُرسل تقريرها؛ فارغ: كل المشاريع النشطة. */
             projects?: number[];
             project_names?: $Read<string[]>;
             next_send_at?: $Read<string | null>;
             /** @default  */
             created_by_name: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedResource: {
@@ -5622,23 +6944,32 @@ export interface components {
             }[]>;
             /** @default true */
             is_stockable: boolean;
-            /** Format: decimal */
+            /**
+             * الكمية الأولية
+             * Format: decimal
+             */
             initial_quantity?: string;
             initial_supplier?: $Write<number | null>;
             /** Format: decimal */
             initial_price?: $Write<string | null>;
             /** @default false */
             initial_paid_from_cash: $Write<boolean>;
-            /** Format: decimal */
+            /**
+             * الكمية الحالية
+             * Format: decimal
+             */
             current_quantity?: $Read<string>;
-            /** Used by refining */
+            /** مستخدم في التصفية */
             is_refining_material?: boolean;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5649,7 +6980,7 @@ export interface components {
             id?: $Read<number>;
             /** الاسم */
             name?: string;
-            /** Limited to one project */
+            /** مقيّد بمشروع واحد */
             is_project_scoped?: boolean;
             permissions?: components["schemas"]["RoleModulePermission"][];
             /** @default 0 */
@@ -5657,12 +6988,19 @@ export interface components {
         };
         PatchedRolePermission: {
             id?: $Read<number>;
+            /** الدور */
             role?: number;
+            /** الوحدة */
             module?: components["schemas"]["ModuleEnum"];
+            /** يمكنه العرض */
             can_view?: boolean;
+            /** يمكنه الإضافة */
             can_add?: boolean;
+            /** يمكنه التعديل */
             can_edit?: boolean;
+            /** يمكنه الحذف */
             can_delete?: boolean;
+            /** يمكنه الاعتماد */
             can_approve?: boolean;
         };
         /**
@@ -5672,37 +7010,51 @@ export interface components {
          */
         PatchedSettlement: {
             id?: $Read<number>;
+            /** الرقم */
             number?: $Read<string>;
             customer?: $Write<number>;
             customer_name?: $Read<string>;
             customer_phone?: $Read<string>;
+            /** المشروع */
             project?: $Read<number>;
             project_name?: $Read<string>;
             shipment?: number;
             shipment_number?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * تكلفة الطحن للكيس
+             * Format: decimal
+             */
             grinding_cost_per_bag?: string;
-            /** Format: decimal */
+            /**
+             * تكلفة التصفية للغرام
+             * Format: decimal
+             */
             refining_cost_per_gram?: string;
             /**
-             * Extra debt
+             * دين إضافي
              * Format: decimal
              */
             debt?: string;
-            /** Extra debt description */
+            /** وصف الدين الإضافي */
             debt_description?: string;
+            /** النوع */
             kind?: components["schemas"]["KindEnum"];
+            /** تشمل الركاب */
             includes_passengers?: boolean;
+            /** تشمل الديون */
             includes_debts?: boolean;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
             returns?: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedSettlementReturnInput: {
@@ -5711,133 +7063,223 @@ export interface components {
         };
         PatchedShipment: {
             id?: $Read<number>;
+            /** الرقم */
             number?: $Read<string>;
+            /** رقم الفاتورة */
             invoice_number?: $Read<string | null>;
             /**
-             * Invoice date
+             * تاريخ الفاتورة
              * Format: date-time
              */
             invoiced_at?: $Read<string | null>;
+            /** الزبون */
             customer?: number;
             customer_name?: $Read<string>;
             customer_phone?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ الوصول
+             * Format: date-time
+             */
             arrival_date?: string;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
             bags_count?: number;
-            /** Format: double */
+            /**
+             * عدد أكياس الاختبار
+             * Format: double
+             */
             test_bags_count?: number;
-            /** Format: decimal */
+            /**
+             * تكلفة نقل الكيس
+             * Format: decimal
+             */
             bag_transport_cost_per_bag?: string;
+            /** عدد الركاب */
             passengers_count?: number;
-            /** Format: decimal */
+            /**
+             * تكلفة نقل الراكب
+             * Format: decimal
+             */
             passenger_transport_cost_per_person?: string;
-            /** Format: decimal */
+            /**
+             * تكلفة حط الدبش للكيس
+             * Format: decimal
+             */
             unloading_cost_per_bag?: string | null;
             /** Format: decimal */
             unloading_total?: $Read<string>;
             /** Format: decimal */
             transport_total?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الدفع الحالي
+             * Format: decimal
+             */
             current_payment?: string;
             /** Format: decimal */
             amount_left_to_pay?: $Read<string>;
             is_fully_paid?: $Read<boolean>;
             payments?: $Read<components["schemas"]["ShipmentPaymentSummary"][]>;
-            /** Format: decimal */
+            /**
+             * الدين
+             * Format: decimal
+             */
             debt?: $Read<string>;
             debts?: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
+            /** وسيلة النقل */
             transport_method?: components["schemas"]["TransportMethodEnum"];
+            /** وسيلة نقل الركاب */
             passengers_transport_method?: components["schemas"]["PassengersTransportMethodEnum"] | components["schemas"]["BlankEnum"];
+            /** المركبة */
+            vehicle?: number | null;
+            vehicle_name?: $Read<string>;
+            /** مركبة الركاب */
+            passengers_vehicle?: number | null;
+            passengers_vehicle_name?: $Read<string>;
+            /**
+             * الضريبة على الكيس
+             * Format: decimal
+             */
+            tax_per_bag?: string;
+            /** Format: decimal */
+            taxes_total?: $Read<string>;
+            /** المنطقة */
             source?: string;
+            /** المشروع */
             project?: number;
+            /** الحالة */
             status?: $Read<string>;
-            /** Format: double */
+            /**
+             * الأكياس المطحونة
+             * Format: double
+             */
             ground_bags?: $Read<number>;
-            /** Format: double */
+            /**
+             * الأكياس المصفّاة
+             * Format: double
+             */
             refined_bags?: $Read<number>;
             /** Format: double */
             remaining_bags?: $Read<number>;
             is_ground?: $Read<boolean>;
             is_refined?: $Read<boolean>;
             is_cancelled?: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at?: $Read<string | null>;
             cancelled_by_name?: $Read<string>;
+            /** سبب الإلغاء */
             cancellation_reason?: $Read<string>;
             settlement_kind?: $Read<(components["schemas"]["SettlementKindEnum"] | components["schemas"]["NullEnum"]) | null>;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedShipmentDebt: {
             id?: $Read<number>;
             shipment?: number;
             shipment_number?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
             /**
-             * Debt date
+             * تاريخ الدين
              * Format: date-time
              */
             incurred_at?: string;
+            /** الوصف */
             description?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedShipmentPayment: {
             id?: $Read<number>;
             shipment?: number;
             shipment_number?: $Read<string>;
-            /** Format: decimal */
-            amount?: string;
             /**
-             * Payment date
+             * المبلغ
+             * Format: decimal
+             */
+            amount?: string;
+            /** مدفوعة عن */
+            part?: components["schemas"]["PartEnum"];
+            /**
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedSupplier: {
             id?: $Read<number>;
             /** الاسم */
             name?: string;
+            /** الهاتف */
             phone?: string;
+            /** ملاحظات */
             notes?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ المدفوع
+             * Format: decimal
+             */
             paid_amount?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * مبلغ التوريدات
+             * Format: decimal
+             */
             delivered_amount?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الرصيد
+             * Format: decimal
+             */
             balance?: $Read<string>;
             resources?: number[];
             projects?: $Read<components["schemas"]["SupplierProjectBalance"][]>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5853,31 +7295,42 @@ export interface components {
             is_stockable?: $Read<boolean>;
             project?: $Read<number>;
             project_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الكمية
+             * Format: decimal
+             */
             quantity?: string;
-            /** Format: decimal */
+            /**
+             * السعر
+             * Format: decimal
+             */
             price?: string;
             /**
-             * Delivery date
+             * تاريخ التوريد
              * Format: date-time
              */
             delivered_at?: string;
+            /** ملاحظات */
             notes?: string;
-            /** Initial quantity */
+            /** الكمية الأولية */
             is_initial?: $Read<boolean>;
+            /** رقم الفاتورة */
             invoice_number?: $Read<string | null>;
             /**
-             * Invoice date
+             * تاريخ الفاتورة
              * Format: date-time
              */
             invoiced_at?: $Read<string | null>;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         PatchedSupplierPayment: {
@@ -5886,21 +7339,28 @@ export interface components {
             supplier_name?: $Read<string>;
             project?: number;
             project_name?: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount?: string;
             /**
-             * Payment date
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at?: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at?: $Read<string>;
         };
         /**
@@ -5910,17 +7370,105 @@ export interface components {
          */
         PatchedUser: {
             id?: $Read<number>;
+            /** الهاتف */
             phone?: string;
+            /** الاسم الكامل */
             full_name?: string;
+            /** الدور */
             role?: number | null;
+            /** المشروع */
             project?: number | null;
             /**
              * نشط
              * @description يحدد ما إذا كان المستخدم سيُعامل على أنّه نشط. أزل تحديد هذا الحقل بدلاً من حذف الحسابات.
              */
             is_active?: boolean;
+            /** يجب تغيير كلمة المرور */
             must_change_password?: $Read<boolean>;
             password?: $Write<string>;
+        };
+        PatchedVehicle: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            /** رقم اللوحة */
+            plate_number?: string;
+            /**
+             * الرصيد الافتتاحي
+             * Format: decimal
+             */
+            opening_balance?: string;
+            /** Format: decimal */
+            total_income?: $Read<string>;
+            /** Format: decimal */
+            total_expense?: $Read<string>;
+            /**
+             * Format: decimal
+             * @description Opening balance + incomes − expenses.
+             */
+            balance?: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
+        PatchedVehicleCategory: {
+            id?: $Read<number>;
+            /** الاسم */
+            name?: string;
+            /** نوع العملية */
+            transaction_type?: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display?: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
+        PatchedVehicleTransaction: {
+            id?: $Read<number>;
+            vehicle?: number;
+            vehicle_name?: $Read<string>;
+            plate_number?: $Read<string>;
+            category?: number;
+            category_name?: $Read<string>;
+            transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /**
+             * المبلغ
+             * Format: decimal
+             */
+            amount?: string;
+            /**
+             * التاريخ
+             * Format: date-time
+             */
+            transaction_date?: string;
+            /** الوصف */
+            description?: string;
+            /** دفعة الشحنة */
+            shipment_payment?: $Read<number | null>;
+            created_by_name?: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
         };
         Payables: {
             /** @description Owed to them (amount > 0). */
@@ -5963,19 +7511,34 @@ export interface components {
         };
         Project: {
             id: $Read<number>;
-            site: components["schemas"]["SiteEnum"];
             /** الاسم */
             name: string;
+            /** الحالة */
             status?: components["schemas"]["StatusEnum"];
-            /** Format: decimal */
+            /**
+             * رأس المال
+             * Format: decimal
+             */
             capital: string;
+            /** Format: uri */
+            logo?: $Write<string>;
+            /**
+             * @description Where the logo is read; null for a project without one (its PDFs carry the
+             *     mill's). The address changes with the logo, so it may be cached.
+             */
+            logo_url: $Read<string | null>;
+            phones?: string[];
+            /** نشط */
             is_active: $Read<boolean>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -5995,7 +7558,6 @@ export interface components {
         ProjectCashBalance: {
             project: number;
             project_name: string;
-            project_site: string;
             /**
              * Format: decimal
              * @description The project's capital, as last set on the project.
@@ -6080,7 +7642,6 @@ export interface components {
         ProjectProfit: {
             project: number;
             project_name: string;
-            project_site: string;
             /** Format: decimal */
             income: string;
             /** Format: decimal */
@@ -6176,9 +7737,11 @@ export interface components {
         /** @description A gold refiner as the refining form offers them: names only, no pay. */
         Refiner: {
             id: $Read<number>;
-            /** Employee number */
+            /** الرقم الوظيفي */
             matricule: $Read<string>;
+            /** الاسم الكامل */
             full_name: $Read<string>;
+            /** المشروع */
             project: $Read<number>;
             project_name: $Read<string>;
         };
@@ -6201,66 +7764,90 @@ export interface components {
              *     cost per gram on its day; null with no refiner or until the gold is weighed.
              */
             refiner_earned: $Read<number | null>;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
             bags_count: $Read<number>;
-            /** Format: date-time */
+            /**
+             * تاريخ التصفية
+             * Format: date-time
+             */
             refining_date?: string;
             /**
-             * Weight before refining (g)
+             * الوزن قبل التصفية (غرام)
              * Format: decimal
              */
             weight_before?: string;
             /**
-             * Weight after refining (g)
+             * الوزن بعد التصفية (غرام)
              * Format: decimal
              */
             weight_after: string;
             /** Format: decimal */
             weight_loss: $Read<string>;
             /**
-             * Gold weight with mercury (g)
+             * وزن الذهب مع الزئبق (غرام)
              * Format: decimal
              */
             gold_weight_with_mercury?: string;
             /**
-             * Gold weight without mercury (g)
+             * وزن الذهب بدون زئبق (غرام)
              * Format: decimal
              */
             gold_weight_without_mercury?: string | null;
-            /** Format: decimal */
+            /**
+             * الفاقد
+             * Format: decimal
+             */
             loss: $Read<string>;
-            /** Reason of loss */
+            /** سبب الفاقد */
             loss_reason?: string;
+            /** ملاحظات */
             notes?: string;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         ReportDelivery: {
             id: $Read<number>;
-            /** Report schedule */
+            /** جدولة تقرير */
             schedule: $Read<number>;
             schedule_name: $Read<string>;
+            /** المشروع */
             project: $Read<number>;
             project_name: $Read<string>;
+            /** الهاتف */
             phone: $Read<string>;
-            /** Format: date-time */
+            /**
+             * موعد الإرسال
+             * Format: date-time
+             */
             due_at: $Read<string>;
-            /** Sent by hand */
+            /** أُرسل يدويًا */
             is_manual: $Read<boolean>;
+            /** الحالة */
             status: $Read<components["schemas"]["ReportDeliveryStatusEnum"]>;
+            /** المحاولات */
             attempts: $Read<number>;
+            /** الخطأ */
             error: $Read<string>;
-            /** Format: date-time */
+            /**
+             * أُرسل في
+             * Format: date-time
+             */
             sent_at: $Read<string | null>;
         };
         /**
-         * @description * `sent` - Sent
-         *     * `failed` - Failed
+         * @description * `sent` - أُرسل
+         *     * `failed` - فشل
          * @enum {string}
          */
         ReportDeliveryStatusEnum: "sent" | "failed";
@@ -6268,28 +7855,39 @@ export interface components {
             id: $Read<number>;
             /** الاسم */
             name?: string;
+            /** الهاتف */
             phone: string;
-            /** Format: time */
+            /**
+             * وقت الإرسال
+             * Format: time
+             */
             send_time: string;
-            /** Format: date */
+            /**
+             * تاريخ الإرسال
+             * Format: date
+             */
             send_date?: string | null;
-            /** @description 0 Monday … 6 Sunday; empty: every day. Not with a send date. */
+            /** @description 0 الاثنين … 6 الأحد؛ فارغ: كل يوم. لا يُستعمل مع تاريخ إرسال. */
             weekdays?: components["schemas"]["WeekdaysEnum"][];
+            /** اللغة */
             language?: components["schemas"]["LanguageEnum"];
-            /** Enabled */
+            /** مُفعَّل */
             is_enabled?: boolean;
-            /** @description The projects whose report is sent; empty: every active project. */
+            /** @description المشاريع التي يُرسل تقريرها؛ فارغ: كل المشاريع النشطة. */
             projects?: number[];
             project_names: $Read<string[]>;
             next_send_at: $Read<string | null>;
             /** @default  */
             created_by_name: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         Resource: {
@@ -6303,23 +7901,32 @@ export interface components {
             }[]>;
             /** @default true */
             is_stockable: boolean;
-            /** Format: decimal */
+            /**
+             * الكمية الأولية
+             * Format: decimal
+             */
             initial_quantity?: string;
             initial_supplier?: $Write<number | null>;
             /** Format: decimal */
             initial_price?: $Write<string | null>;
             /** @default false */
             initial_paid_from_cash: $Write<boolean>;
-            /** Format: decimal */
+            /**
+             * الكمية الحالية
+             * Format: decimal
+             */
             current_quantity: $Read<string>;
-            /** Used by refining */
+            /** مستخدم في التصفية */
             is_refining_material?: boolean;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -6347,32 +7954,50 @@ export interface components {
          */
         ResourceHistory: {
             id: $Read<number>;
+            /** المورد */
             resource: $Read<number>;
             resource_name: $Read<string>;
             project_name: $Read<string>;
+            /** نوع الحركة */
             change_type: $Read<components["schemas"]["ChangeTypeEnum"]>;
-            /** Format: decimal */
+            /**
+             * الكمية
+             * Format: decimal
+             */
             quantity: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الكمية قبل
+             * Format: decimal
+             */
             quantity_before: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الكمية بعد
+             * Format: decimal
+             */
             quantity_after: $Read<string>;
             shipment_number: $Read<string | null>;
+            /** عملية الطحن */
             grinding_operation: $Read<number | null>;
             grinding_sequence: $Read<number | null>;
             grinder_code: $Read<string | null>;
+            /** عملية التصفية */
             refining_operation: $Read<number | null>;
             loss: $Read<string | null>;
+            /** توريد المورد */
             supplier_delivery: $Read<number | null>;
             supplier_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * السعر
+             * Format: decimal
+             */
             price: $Read<string | null>;
             paid_from_cash: $Read<boolean>;
             cash_status: $Read<string | null>;
+            /** ملاحظة */
             note: $Read<string>;
             created_by_name: $Read<string>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
@@ -6385,7 +8010,7 @@ export interface components {
             id: $Read<number>;
             /** الاسم */
             name: string;
-            /** Limited to one project */
+            /** مقيّد بمشروع واحد */
             is_project_scoped?: boolean;
             permissions?: components["schemas"]["RoleModulePermission"][];
             /** @default 0 */
@@ -6393,26 +8018,41 @@ export interface components {
         };
         /** @description One module's flags inside a role; the role comes from the parent. */
         RoleModulePermission: {
+            /** الوحدة */
             module: components["schemas"]["ModuleEnum"];
+            /** يمكنه العرض */
             can_view?: boolean;
+            /** يمكنه الإضافة */
             can_add?: boolean;
+            /** يمكنه التعديل */
             can_edit?: boolean;
+            /** يمكنه الحذف */
             can_delete?: boolean;
+            /** يمكنه الاعتماد */
             can_approve?: boolean;
         };
         RolePermission: {
             id: $Read<number>;
+            /** الدور */
             role: number;
+            /** الوحدة */
             module: components["schemas"]["ModuleEnum"];
+            /** يمكنه العرض */
             can_view?: boolean;
+            /** يمكنه الإضافة */
             can_add?: boolean;
+            /** يمكنه التعديل */
             can_edit?: boolean;
+            /** يمكنه الحذف */
             can_delete?: boolean;
+            /** يمكنه الاعتماد */
             can_approve?: boolean;
         };
         SetPassword: {
             password_token: string;
             new_password: string;
+            /** @default false */
+            remember_me: boolean;
         };
         /**
          * @description A settlement settles one shipment: `shipment`, required on create, may be changed to
@@ -6421,45 +8061,127 @@ export interface components {
          */
         Settlement: {
             id: $Read<number>;
+            /** الرقم */
             number: $Read<string>;
             customer: $Write<number>;
             customer_name: $Read<string>;
             customer_phone: $Read<string>;
+            /** المشروع */
             project: $Read<number>;
             project_name: $Read<string>;
             shipment: number;
             shipment_number: $Read<string>;
-            /** Format: decimal */
+            /**
+             * تكلفة الطحن للكيس
+             * Format: decimal
+             */
             grinding_cost_per_bag?: string;
-            /** Format: decimal */
+            /**
+             * تكلفة التصفية للغرام
+             * Format: decimal
+             */
             refining_cost_per_gram?: string;
             /**
-             * Extra debt
+             * دين إضافي
              * Format: decimal
              */
             debt?: string;
-            /** Extra debt description */
+            /** وصف الدين الإضافي */
             debt_description?: string;
+            /** النوع */
             kind?: components["schemas"]["KindEnum"];
+            /** تشمل الركاب */
             includes_passengers?: boolean;
+            /** تشمل الديون */
             includes_debts?: boolean;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
             returns: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
-         * @description * `final` - Final
-         *     * `partial` - Partial
+         * @description * `final` - نهائية
+         *     * `partial` - جزئية
          * @enum {string}
          */
         SettlementKindEnum: "final" | "partial";
+        /** @description A return row listed on its own (/settlement-returns/), with its settlement. */
+        SettlementReturnList: {
+            shipment: number;
+            shipment_number: string;
+            /** Format: date-time */
+            arrival_date: string;
+            /**
+             * Format: decimal
+             * @description Bags + passengers transport + unloading.
+             */
+            transport_cost: string;
+            /**
+             * Format: decimal
+             * @description The shipment's debts (none for a cancelled one).
+             */
+            debt_cost: string;
+            /**
+             * Format: decimal
+             * @description What the mill spent on it: transport + debts (not grinding nor refining).
+             */
+            total_cost: string;
+            /**
+             * Format: decimal
+             * @description Entered by the accountant; null until then.
+             */
+            return_amount: string | null;
+            /**
+             * Format: decimal
+             * @description Total cost − return when the return is below it, else 0; null with no return. Never a debt.
+             */
+            loss: string | null;
+            /**
+             * Format: decimal
+             * @description Return − total cost when the return is above it, else 0; null with no return.
+             */
+            profit: string | null;
+            /** Format: date-time */
+            returned_at: string | null;
+            /** @description The income in the cash of what the return gives back of the shipment's cost (up to it); none for a return of 0. */
+            cash_transaction: number | null;
+            /**
+             * @description That income's review.
+             *
+             *     * `pending` - قيد المراجعة
+             *     * `approved` - معتمدة
+             *     * `rejected` - مرفوضة
+             *     * `cancelled` - ملغاة
+             */
+            cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description The profit's own income in the cash (the return beyond the cost); none without a profit. */
+            profit_cash_transaction: number | null;
+            /**
+             * @description That income's review.
+             *
+             *     * `pending` - قيد المراجعة
+             *     * `approved` - معتمدة
+             *     * `rejected` - مرفوضة
+             *     * `cancelled` - ملغاة
+             */
+            profit_cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description One of its incomes is approved or rejected: the return can no longer change. */
+            is_locked: boolean;
+            settlement: number;
+            settlement_number: string;
+            settlement_kind: components["schemas"]["SettlementKindEnum"];
+            customer_name: string;
+            customer_phone: string;
+        };
         /**
          * @description One shipment of a settlement: what it cost the mill, the return the customer gave on
          *     it and the loss or profit.
@@ -6506,10 +8228,10 @@ export interface components {
             /**
              * @description That income's review.
              *
-             *     * `pending` - Pending
-             *     * `approved` - Approved
-             *     * `rejected` - Rejected
-             *     * `cancelled` - Cancelled
+             *     * `pending` - قيد المراجعة
+             *     * `approved` - معتمدة
+             *     * `rejected` - مرفوضة
+             *     * `cancelled` - ملغاة
              */
             cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
             /** @description The profit's own income in the cash (the return beyond the cost); none without a profit. */
@@ -6517,10 +8239,10 @@ export interface components {
             /**
              * @description That income's review.
              *
-             *     * `pending` - Pending
-             *     * `approved` - Approved
-             *     * `rejected` - Rejected
-             *     * `cancelled` - Cancelled
+             *     * `pending` - قيد المراجعة
+             *     * `approved` - معتمدة
+             *     * `rejected` - مرفوضة
+             *     * `cancelled` - ملغاة
              */
             profit_cash_status: (components["schemas"]["CashTransactionStatusEnum"] | components["schemas"]["NullEnum"]) | null;
             /** @description One of its incomes is approved or rejected: the return can no longer change. */
@@ -6559,69 +8281,129 @@ export interface components {
         };
         Shipment: {
             id: $Read<number>;
+            /** الرقم */
             number: $Read<string>;
+            /** رقم الفاتورة */
             invoice_number: $Read<string | null>;
             /**
-             * Invoice date
+             * تاريخ الفاتورة
              * Format: date-time
              */
             invoiced_at: $Read<string | null>;
+            /** الزبون */
             customer: number;
             customer_name: $Read<string>;
             customer_phone: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ الوصول
+             * Format: date-time
+             */
             arrival_date: string;
-            /** Format: double */
-            bags_count: number;
-            /** Format: double */
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
+            bags_count?: number;
+            /**
+             * عدد أكياس الاختبار
+             * Format: double
+             */
             test_bags_count?: number;
-            /** Format: decimal */
-            bag_transport_cost_per_bag: string;
+            /**
+             * تكلفة نقل الكيس
+             * Format: decimal
+             */
+            bag_transport_cost_per_bag?: string;
+            /** عدد الركاب */
             passengers_count?: number;
-            /** Format: decimal */
+            /**
+             * تكلفة نقل الراكب
+             * Format: decimal
+             */
             passenger_transport_cost_per_person?: string;
-            /** Format: decimal */
+            /**
+             * تكلفة حط الدبش للكيس
+             * Format: decimal
+             */
             unloading_cost_per_bag?: string | null;
             /** Format: decimal */
             unloading_total: $Read<string>;
             /** Format: decimal */
             transport_total: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الدفع الحالي
+             * Format: decimal
+             */
             current_payment?: string;
             /** Format: decimal */
             amount_left_to_pay: $Read<string>;
             is_fully_paid: $Read<boolean>;
             payments: $Read<components["schemas"]["ShipmentPaymentSummary"][]>;
-            /** Format: decimal */
+            /**
+             * الدين
+             * Format: decimal
+             */
             debt: $Read<string>;
             debts: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
+            /** وسيلة النقل */
             transport_method: components["schemas"]["TransportMethodEnum"];
+            /** وسيلة نقل الركاب */
             passengers_transport_method?: components["schemas"]["PassengersTransportMethodEnum"] | components["schemas"]["BlankEnum"];
+            /** المركبة */
+            vehicle?: number | null;
+            vehicle_name: $Read<string>;
+            /** مركبة الركاب */
+            passengers_vehicle?: number | null;
+            passengers_vehicle_name: $Read<string>;
+            /**
+             * الضريبة على الكيس
+             * Format: decimal
+             */
+            tax_per_bag?: string;
+            /** Format: decimal */
+            taxes_total: $Read<string>;
+            /** المنطقة */
             source: string;
+            /** المشروع */
             project: number;
+            /** الحالة */
             status: $Read<string>;
-            /** Format: double */
+            /**
+             * الأكياس المطحونة
+             * Format: double
+             */
             ground_bags: $Read<number>;
-            /** Format: double */
+            /**
+             * الأكياس المصفّاة
+             * Format: double
+             */
             refined_bags: $Read<number>;
             /** Format: double */
             remaining_bags: $Read<number>;
             is_ground: $Read<boolean>;
             is_refined: $Read<boolean>;
             is_cancelled: $Read<boolean>;
-            /** Format: date-time */
+            /**
+             * وقت الإلغاء
+             * Format: date-time
+             */
             cancelled_at: $Read<string | null>;
             cancelled_by_name: $Read<string>;
+            /** سبب الإلغاء */
             cancellation_reason: $Read<string>;
             settlement_kind: $Read<(components["schemas"]["SettlementKindEnum"] | components["schemas"]["NullEnum"]) | null>;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description Input of the cancel action. */
@@ -6632,33 +8414,44 @@ export interface components {
             id: $Read<number>;
             shipment: number;
             shipment_number: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
             /**
-             * Debt date
+             * تاريخ الدين
              * Format: date-time
              */
             incurred_at?: string;
+            /** الوصف */
             description?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A debt as listed on its shipment. */
         ShipmentDebtSummary: {
             id: $Read<number>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: $Read<string>;
             /**
-             * Debt date
+             * تاريخ الدين
              * Format: date-time
              */
             incurred_at: $Read<string>;
+            /** الوصف */
             description: $Read<string>;
         };
         /** @description The gold of a shipment: the sum over the active refinings of its grinding operations. */
@@ -6674,34 +8467,57 @@ export interface components {
             id: $Read<number>;
             shipment: number;
             shipment_number: $Read<string>;
-            /** Format: decimal */
-            amount: string;
             /**
-             * Payment date
+             * المبلغ
+             * Format: decimal
+             */
+            amount: string;
+            /** مدفوعة عن */
+            part?: components["schemas"]["PartEnum"];
+            /**
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A payment as listed on its shipment. */
         ShipmentPaymentSummary: {
             id: $Read<number>;
-            /** Format: decimal */
-            amount: $Read<string>;
             /**
-             * Payment date
+             * المبلغ
+             * Format: decimal
+             */
+            amount: $Read<string>;
+            /** مدفوعة عن */
+            part: $Read<components["schemas"]["PartEnum"]>;
+            /**
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at: $Read<string>;
+            /** ملاحظات */
             notes: $Read<string>;
+        };
+        /** @description One of the mill's vehicles a shipment can name, without its account. */
+        ShipmentVehicleChoice: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            /** رقم اللوحة */
+            plate_number: string;
         };
         /** @description Shipments a settlement can take now (?settleable=true on /shipments/). */
         ShipmentsToSettle: {
@@ -6709,31 +8525,54 @@ export interface components {
             customers: number;
         };
         /**
-         * @description * `zouerat` - Zouérat
-         *     * `sfariyat` - Sfariyat
-         * @enum {string}
-         */
-        SiteEnum: "zouerat" | "sfariyat";
-        /**
-         * @description * `manual` - Manual
-         *     * `supplier_payment` - Supplier payment
-         *     * `debt_payment` - Customer debt payment
-         *     * `shipment_payment` - Shipment transport payment
-         *     * `settlement_return` - Settlement return
-         *     * `employee_withdrawal` - Employee withdrawal
-         *     * `refining` - Refiner's pay for a refining
-         *     * `resource_purchase` - Stock purchase
-         *     * `shipment_cancellation` - Cancelled shipment's transport refund
-         *     * `shipment_debt` - Shipment debt
-         *     * `settlement_debt` - Settlement's extra debt
-         *     * `daily_funding` - Daily cash funding
+         * @description * `manual` - يدوي
+         *     * `supplier_payment` - دفعة مورد
+         *     * `debt_payment` - سداد دين زبون
+         *     * `shipment_payment` - دفعة نقل شحنة
+         *     * `settlement_return` - استرجاع التسوية
+         *     * `employee_withdrawal` - سحب الموظف
+         *     * `refining` - أجر الصفّاي عن تصفية
+         *     * `resource_purchase` - شراء للمخزون
+         *     * `shipment_cancellation` - استرجاع نقل شحنة ملغاة
+         *     * `shipment_debt` - دين شحنة
+         *     * `settlement_debt` - الدين الإضافي للتسوية
+         *     * `daily_funding` - تمويل صندوق المصاريف اليومية
          * @enum {string}
          */
         SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding";
+        StatementCategory: {
+            id: number;
+            value: string;
+            label: string;
+            transaction_type: string;
+        };
+        StatementLine: {
+            id: number;
+            /** Format: date-time */
+            transaction_date: string;
+            transaction_type: string;
+            category: string;
+            category_display: string;
+            category_name: string;
+            description: string;
+            /** @description The customer, supplier or employee, if any. */
+            party_name: string;
+            project: number;
+            project_name: string;
+            cash_box: string;
+            source: string;
+            /** Format: decimal */
+            amount: string;
+            /**
+             * Format: decimal
+             * @description The statement's balance after this line.
+             */
+            balance: string;
+        };
         /**
-         * @description * `active` - Active
-         *     * `inactive` - Inactive
-         *     * `maintenance` - Maintenance
+         * @description * `active` - نشط
+         *     * `inactive` - غير نشط
+         *     * `maintenance` - صيانة
          * @enum {string}
          */
         StatusEnum: "active" | "inactive" | "maintenance";
@@ -6741,22 +8580,36 @@ export interface components {
             id: $Read<number>;
             /** الاسم */
             name: string;
+            /** الهاتف */
             phone?: string;
+            /** ملاحظات */
             notes?: string;
-            /** Format: decimal */
+            /**
+             * المبلغ المدفوع
+             * Format: decimal
+             */
             paid_amount: $Read<string>;
-            /** Format: decimal */
+            /**
+             * مبلغ التوريدات
+             * Format: decimal
+             */
             delivered_amount: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الرصيد
+             * Format: decimal
+             */
             balance: $Read<string>;
             resources?: number[];
             projects: $Read<components["schemas"]["SupplierProjectBalance"][]>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         SupplierAmount: {
@@ -6783,31 +8636,42 @@ export interface components {
             is_stockable: $Read<boolean>;
             project: $Read<number>;
             project_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * الكمية
+             * Format: decimal
+             */
             quantity: string;
-            /** Format: decimal */
+            /**
+             * السعر
+             * Format: decimal
+             */
             price?: string;
             /**
-             * Delivery date
+             * تاريخ التوريد
              * Format: date-time
              */
             delivered_at?: string;
+            /** ملاحظات */
             notes?: string;
-            /** Initial quantity */
+            /** الكمية الأولية */
             is_initial: $Read<boolean>;
+            /** رقم الفاتورة */
             invoice_number: $Read<string | null>;
             /**
-             * Invoice date
+             * تاريخ الفاتورة
              * Format: date-time
              */
             invoiced_at: $Read<string | null>;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /** @description A payment or a delivery of a supplier, with its balance after it. */
@@ -6831,8 +8695,8 @@ export interface components {
             balance: string;
         };
         /**
-         * @description * `payment` - Payment
-         *     * `delivery` - Delivery
+         * @description * `payment` - دفعة
+         *     * `delivery` - توريد
          * @enum {string}
          */
         SupplierHistoryEntryTypeEnum: "payment" | "delivery";
@@ -6842,21 +8706,28 @@ export interface components {
             supplier_name: $Read<string>;
             project: number;
             project_name: $Read<string>;
-            /** Format: decimal */
+            /**
+             * المبلغ
+             * Format: decimal
+             */
             amount: string;
             /**
-             * Payment date
+             * تاريخ الدفع
              * Format: date-time
              */
             paid_at?: string;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
             /**
-             * أنشئت في
+             * تاريخ الإنشاء
              * Format: date-time
              */
             created_at: $Read<string>;
-            /** Format: date-time */
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
             updated_at: $Read<string>;
         };
         /**
@@ -6999,15 +8870,15 @@ export interface components {
             not_weighed: number;
         };
         /**
-         * @description * `income` - Income
-         *     * `expense` - Expense
+         * @description * `income` - دخل
+         *     * `expense` - مصروف
          * @enum {string}
          */
         TransactionTypeEnum: "income" | "expense";
         /**
-         * @description * `truck` - Truck
-         *     * `hilux` - Hilux
-         *     * `other` - Other
+         * @description * `truck` - شاحنة
+         *     * `hilux` - هيلوكس
+         *     * `other` - أخرى
          * @enum {string}
          */
         TransportMethodEnum: "truck" | "hilux" | "other";
@@ -7036,17 +8907,144 @@ export interface components {
          */
         User: {
             id: $Read<number>;
+            /** الهاتف */
             phone: string;
+            /** الاسم الكامل */
             full_name?: string;
+            /** الدور */
             role?: number | null;
+            /** المشروع */
             project?: number | null;
             /**
              * نشط
              * @description يحدد ما إذا كان المستخدم سيُعامل على أنّه نشط. أزل تحديد هذا الحقل بدلاً من حذف الحسابات.
              */
             is_active?: boolean;
+            /** يجب تغيير كلمة المرور */
             must_change_password: $Read<boolean>;
             password?: $Write<string>;
+        };
+        Vehicle: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            /** رقم اللوحة */
+            plate_number: string;
+            /**
+             * الرصيد الافتتاحي
+             * Format: decimal
+             */
+            opening_balance?: string;
+            /** Format: decimal */
+            total_income: $Read<string>;
+            /** Format: decimal */
+            total_expense: $Read<string>;
+            /**
+             * Format: decimal
+             * @description Opening balance + incomes − expenses.
+             */
+            balance: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
+        VehicleCategory: {
+            id: $Read<number>;
+            /** الاسم */
+            name: string;
+            /** نوع العملية */
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            transaction_type_display: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
+        VehicleStatement: {
+            vehicle: number;
+            name: string;
+            plate_number: string;
+            /**
+             * Format: decimal
+             * @description The vehicle's opening balance, plus incomes − expenses before date__gte.
+             */
+            opening_balance: string;
+            /** Format: decimal */
+            total_income: string;
+            /** Format: decimal */
+            total_expense: string;
+            /**
+             * Format: decimal
+             * @description Opening balance + income − expenses.
+             */
+            closing_balance: string;
+            /** @description Oldest first. */
+            transactions: components["schemas"]["VehicleStatementLine"][];
+        };
+        VehicleStatementLine: {
+            id: number;
+            /** Format: date-time */
+            transaction_date: string;
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            category: number;
+            category_name: string;
+            description: string;
+            /** @description The shipment payment this income comes from (read-only there); null: written by hand. */
+            shipment_payment: number | null;
+            /** Format: decimal */
+            amount: string;
+            /**
+             * Format: decimal
+             * @description The statement's balance after this line.
+             */
+            balance: string;
+        };
+        VehicleTransaction: {
+            id: $Read<number>;
+            vehicle: number;
+            vehicle_name: $Read<string>;
+            plate_number: $Read<string>;
+            category: number;
+            category_name: $Read<string>;
+            transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /**
+             * المبلغ
+             * Format: decimal
+             */
+            amount: string;
+            /**
+             * التاريخ
+             * Format: date-time
+             */
+            transaction_date?: string;
+            /** الوصف */
+            description?: string;
+            /** دفعة الشحنة */
+            shipment_payment: $Read<number | null>;
+            created_by_name: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
         };
         /**
          * @description * `0` - الاثنين
@@ -7068,6 +9066,63 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounting_category_statement_retrieve: {
+        parameters: {
+            query: {
+                /** @description A category's value or id, as /cash-transactions/categories/ lists them. */
+                category: string;
+                /** @description From this day (included). */
+                date__gte?: string;
+                /** @description To this day (included). */
+                date__lte?: string;
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryStatement"];
+                };
+            };
+        };
+    };
+    accounting_category_statement_pdf_retrieve: {
+        parameters: {
+            query: {
+                /** @description A category's value or id, as /cash-transactions/categories/ lists them. */
+                category: string;
+                /** @description From this day (included). */
+                date__gte?: string;
+                /** @description To this day (included). */
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default; the letterhead stays Arabic). */
+                lang?: "ar" | "fr";
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     accounting_expenses_retrieve: {
         parameters: {
             query?: {
@@ -7082,18 +9137,12 @@ export interface operations {
                  *     * `employee` - employee
                  *     * `customer` - customer
                  *     * `project` - project
-                 *     * `site` - site
                  *     * `grinder` - grinder
                  *     * `day` - day
                  *     * `month` - month
                  */
-                group_by?: "category" | "source" | "supplier" | "employee" | "customer" | "project" | "site" | "grinder" | "day" | "month";
+                group_by?: "category" | "source" | "supplier" | "employee" | "customer" | "project" | "grinder" | "day" | "month";
                 project?: number;
-                /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "zouerat" | "sfariyat";
             };
             header?: never;
             path?: never;
@@ -7123,18 +9172,12 @@ export interface operations {
                  *     * `source` - source
                  *     * `customer` - customer
                  *     * `project` - project
-                 *     * `site` - site
                  *     * `grinder` - grinder
                  *     * `day` - day
                  *     * `month` - month
                  */
-                group_by?: "category" | "source" | "customer" | "project" | "site" | "grinder" | "day" | "month";
+                group_by?: "category" | "source" | "customer" | "project" | "grinder" | "day" | "month";
                 project?: number;
-                /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "zouerat" | "sfariyat";
             };
             header?: never;
             path?: never;
@@ -7181,11 +9224,6 @@ export interface operations {
                 /** @description To this day (included). */
                 date__lte?: string;
                 project?: number;
-                /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "zouerat" | "sfariyat";
             };
             header?: never;
             path?: never;
@@ -7233,11 +9271,6 @@ export interface operations {
                 /** @description To this day (included). */
                 date__lte?: string;
                 project?: number;
-                /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "zouerat" | "sfariyat";
             };
             header?: never;
             path?: never;
@@ -7259,9 +9292,9 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description * `create` - Create
-                 *     * `update` - Update
-                 *     * `delete` - احذف
+                 * @description * `create` - إنشاء
+                 *     * `update` - تعديل
+                 *     * `delete` - حذف
                  */
                 action?: "create" | "delete" | "update";
                 model?: string;
@@ -7300,7 +9333,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this audit log. */
+                /** @description A unique integer value identifying this سجل التدقيق. */
                 id: number;
             };
             cookie?: never;
@@ -7585,8 +9618,8 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -7639,7 +9672,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash category. */
+                /** @description A unique integer value identifying this فئة الصندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7661,7 +9694,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash category. */
+                /** @description A unique integer value identifying this فئة الصندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7689,7 +9722,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash category. */
+                /** @description A unique integer value identifying this فئة الصندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7710,7 +9743,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash category. */
+                /** @description A unique integer value identifying this فئة الصندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7738,88 +9771,89 @@ export interface operations {
             query?: {
                 approved?: boolean;
                 /**
-                 * @description * `project` - Project cash
-                 *     * `refiners` - Gold refiners' cash
-                 *     * `daily` - Daily cash
+                 * @description * `project` - صندوق المشروع
+                 *     * `refiners` - صندوق الصفّايين
+                 *     * `daily` - صندوق المصاريف اليومية
                  */
                 cash_box?: "daily" | "project" | "refiners";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
+                exclude_refiners_share?: boolean;
                 grinder?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
@@ -7833,38 +9867,33 @@ export interface operations {
                 search?: string;
                 shipment_debt?: number;
                 /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "sfariyat" | "zouerat";
-                /**
-                 * @description * `manual` - Manual
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `debt_payment` - Customer debt payment
-                 *     * `shipment_payment` - Shipment transport payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refining` - Refiner's pay for a refining
-                 *     * `resource_purchase` - Stock purchase
-                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `settlement_debt` - Settlement's extra debt
-                 *     * `daily_funding` - Daily cash funding
+                 * @description * `manual` - يدوي
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `debt_payment` - سداد دين زبون
+                 *     * `shipment_payment` - دفعة نقل شحنة
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refining` - أجر الصفّاي عن تصفية
+                 *     * `resource_purchase` - شراء للمخزون
+                 *     * `shipment_cancellation` - استرجاع نقل شحنة ملغاة
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `settlement_debt` - الدين الإضافي للتسوية
+                 *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  */
                 source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
-                 * @description * `pending` - Pending
-                 *     * `approved` - Approved
-                 *     * `rejected` - Rejected
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `approved` - معتمدة
+                 *     * `rejected` - مرفوضة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -7917,7 +9946,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7939,7 +9968,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7967,7 +9996,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -7988,7 +10017,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -8016,7 +10045,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -8038,7 +10067,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -8066,7 +10095,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -8088,7 +10117,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -8110,83 +10139,83 @@ export interface operations {
             query?: {
                 approved?: boolean;
                 /**
-                 * @description * `project` - Project cash
-                 *     * `refiners` - Gold refiners' cash
-                 *     * `daily` - Daily cash
+                 * @description * `project` - صندوق المشروع
+                 *     * `refiners` - صندوق الصفّايين
+                 *     * `daily` - صندوق المصاريف اليومية
                  */
                 cash_box?: "daily" | "project" | "refiners";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
@@ -8194,6 +10223,7 @@ export interface operations {
                 /** @description Income and expenses up to the end of this day (YYYY-MM-DD). */
                 date__lte?: string;
                 employee?: number;
+                exclude_refiners_share?: boolean;
                 grinder?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
@@ -8204,38 +10234,33 @@ export interface operations {
                 search?: string;
                 shipment_debt?: number;
                 /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "sfariyat" | "zouerat";
-                /**
-                 * @description * `manual` - Manual
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `debt_payment` - Customer debt payment
-                 *     * `shipment_payment` - Shipment transport payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refining` - Refiner's pay for a refining
-                 *     * `resource_purchase` - Stock purchase
-                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `settlement_debt` - Settlement's extra debt
-                 *     * `daily_funding` - Daily cash funding
+                 * @description * `manual` - يدوي
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `debt_payment` - سداد دين زبون
+                 *     * `shipment_payment` - دفعة نقل شحنة
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refining` - أجر الصفّاي عن تصفية
+                 *     * `resource_purchase` - شراء للمخزون
+                 *     * `shipment_cancellation` - استرجاع نقل شحنة ملغاة
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `settlement_debt` - الدين الإضافي للتسوية
+                 *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  */
                 source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
-                 * @description * `pending` - Pending
-                 *     * `approved` - Approved
-                 *     * `rejected` - Rejected
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `approved` - معتمدة
+                 *     * `rejected` - مرفوضة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -8260,88 +10285,89 @@ export interface operations {
             query?: {
                 approved?: boolean;
                 /**
-                 * @description * `project` - Project cash
-                 *     * `refiners` - Gold refiners' cash
-                 *     * `daily` - Daily cash
+                 * @description * `project` - صندوق المشروع
+                 *     * `refiners` - صندوق الصفّايين
+                 *     * `daily` - صندوق المصاريف اليومية
                  */
                 cash_box?: "daily" | "project" | "refiners";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
                 /**
-                 * @description * `grinding_income` - Grinding
-                 *     * `refining_income` - Refining
-                 *     * `transport_income` - Transport
-                 *     * `equipment_rental` - Equipment rental
-                 *     * `other_services` - Other services
-                 *     * `customer_debt_payment` - Customer debt payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `settlement_profit` - Settlement profit
-                 *     * `transport_refund` - Transport refund
-                 *     * `shipment_debt_return` - Shipment debt returned
-                 *     * `refiners_earnings` - Gold refiners' earnings
-                 *     * `project_funding` - Funding from the project cash
-                 *     * `other_income` - Other income
-                 *     * `grinding_expense` - Grinding
-                 *     * `refining_expense` - Refining
-                 *     * `transport_expense` - Transport
-                 *     * `materials` - Refining materials and mercury
-                 *     * `wages` - Production wages
-                 *     * `fuel` - Fuel
-                 *     * `maintenance` - Maintenance
-                 *     * `spare_parts` - Spare parts
-                 *     * `electricity` - Electricity
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refiners_pay` - Gold refiners' pay
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `daily_cash_funding` - Daily cash funding
-                 *     * `daily_expenses` - Daily expenses
-                 *     * `water` - Water
-                 *     * `machinery_equipment` - Machinery and equipment
-                 *     * `small_vehicles` - Small vehicles
-                 *     * `trucks` - Trucks
-                 *     * `other_expense` - Other expenses
-                 *     * `custom` - Custom category
+                 * @description * `grinding_income` - الطحن
+                 *     * `refining_income` - التصفية
+                 *     * `transport_income` - النقل
+                 *     * `equipment_rental` - تأجير المعدات
+                 *     * `other_services` - خدمات أخرى
+                 *     * `customer_debt_payment` - سداد دين زبون
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `settlement_profit` - ربح التسوية
+                 *     * `transport_refund` - استرجاع مبلغ النقل
+                 *     * `shipment_debt_return` - دين شحنة مسترجع
+                 *     * `refiners_earnings` - مستحقات الصفّايين
+                 *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `other_income` - دخل آخر
+                 *     * `grinding_expense` - الطحن
+                 *     * `refining_expense` - التصفية
+                 *     * `transport_expense` - النقل
+                 *     * `materials` - مواد التصفية والزئبق
+                 *     * `wages` - أجور الإنتاج
+                 *     * `fuel` - الوقود
+                 *     * `maintenance` - صيانة
+                 *     * `spare_parts` - قطع الغيار
+                 *     * `electricity` - الكهرباء
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refiners_pay` - أجور الصفّايين
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `daily_expenses` - المصاريف اليومية
+                 *     * `water` - المياه
+                 *     * `machinery_equipment` - الآليات والمعدات
+                 *     * `small_vehicles` - السيارات الصغيرة
+                 *     * `trucks` - الشاحنات
+                 *     * `other_expense` - مصاريف أخرى
+                 *     * `custom` - فئة مخصصة
                  */
                 category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
+                exclude_refiners_share?: boolean;
                 grinder?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
@@ -8351,38 +10377,33 @@ export interface operations {
                 search?: string;
                 shipment_debt?: number;
                 /**
-                 * @description * `zouerat` - Zouérat
-                 *     * `sfariyat` - Sfariyat
-                 */
-                site?: "sfariyat" | "zouerat";
-                /**
-                 * @description * `manual` - Manual
-                 *     * `supplier_payment` - Supplier payment
-                 *     * `debt_payment` - Customer debt payment
-                 *     * `shipment_payment` - Shipment transport payment
-                 *     * `settlement_return` - Settlement return
-                 *     * `employee_withdrawal` - Employee withdrawal
-                 *     * `refining` - Refiner's pay for a refining
-                 *     * `resource_purchase` - Stock purchase
-                 *     * `shipment_cancellation` - Cancelled shipment's transport refund
-                 *     * `shipment_debt` - Shipment debt
-                 *     * `settlement_debt` - Settlement's extra debt
-                 *     * `daily_funding` - Daily cash funding
+                 * @description * `manual` - يدوي
+                 *     * `supplier_payment` - دفعة مورد
+                 *     * `debt_payment` - سداد دين زبون
+                 *     * `shipment_payment` - دفعة نقل شحنة
+                 *     * `settlement_return` - استرجاع التسوية
+                 *     * `employee_withdrawal` - سحب الموظف
+                 *     * `refining` - أجر الصفّاي عن تصفية
+                 *     * `resource_purchase` - شراء للمخزون
+                 *     * `shipment_cancellation` - استرجاع نقل شحنة ملغاة
+                 *     * `shipment_debt` - دين شحنة
+                 *     * `settlement_debt` - الدين الإضافي للتسوية
+                 *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  */
                 source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
                 /**
-                 * @description * `pending` - Pending
-                 *     * `approved` - Approved
-                 *     * `rejected` - Rejected
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `approved` - معتمدة
+                 *     * `rejected` - مرفوضة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "approved" | "cancelled" | "pending" | "rejected";
                 supplier?: number;
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -8465,7 +10486,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer debt. */
+                /** @description A unique integer value identifying this دين الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8487,7 +10508,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer debt. */
+                /** @description A unique integer value identifying this دين الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8515,7 +10536,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer debt. */
+                /** @description A unique integer value identifying this دين الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8536,7 +10557,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer debt. */
+                /** @description A unique integer value identifying this دين الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8564,7 +10585,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer debt. */
+                /** @description A unique integer value identifying this دين الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8589,9 +10610,9 @@ export interface operations {
                 has_remaining?: boolean | null;
                 project?: number;
                 /**
-                 * @description * `open` - Open
-                 *     * `partially_paid` - Partially paid
-                 *     * `paid` - Fully paid
+                 * @description * `open` - مفتوح
+                 *     * `partially_paid` - مسدد جزئيًا
+                 *     * `paid` - مسدد بالكامل
                  */
                 status?: "open" | "partially_paid" | "paid";
             };
@@ -8695,7 +10716,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer. */
+                /** @description A unique integer value identifying this الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8717,7 +10738,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer. */
+                /** @description A unique integer value identifying this الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8745,7 +10766,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer. */
+                /** @description A unique integer value identifying this الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8766,7 +10787,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer. */
+                /** @description A unique integer value identifying this الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8794,7 +10815,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this customer. */
+                /** @description A unique integer value identifying this الزبون. */
                 id: number;
             };
             cookie?: never;
@@ -8843,17 +10864,17 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `pending` - Pending
-                 *     * `approved` - Approved
-                 *     * `rejected` - Rejected
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `approved` - معتمدة
+                 *     * `rejected` - مرفوضة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "approved" | "cancelled" | "pending" | "rejected";
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -8963,7 +10984,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this daily cash funding. */
+                /** @description A unique integer value identifying this تمويل صندوق المصاريف اليومية. */
                 id: number;
             };
             cookie?: never;
@@ -8985,7 +11006,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this daily cash funding. */
+                /** @description A unique integer value identifying this تمويل صندوق المصاريف اليومية. */
                 id: number;
             };
             cookie?: never;
@@ -9013,7 +11034,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this daily cash funding. */
+                /** @description A unique integer value identifying this تمويل صندوق المصاريف اليومية. */
                 id: number;
             };
             cookie?: never;
@@ -9034,7 +11055,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this daily cash funding. */
+                /** @description A unique integer value identifying this تمويل صندوق المصاريف اليومية. */
                 id: number;
             };
             cookie?: never;
@@ -9062,7 +11083,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -9084,7 +11105,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -9112,7 +11133,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -9133,7 +11154,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this cash transaction. */
+                /** @description A unique integer value identifying this عملية صندوق. */
                 id: number;
             };
             cookie?: never;
@@ -9166,17 +11187,17 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `pending` - Pending
-                 *     * `approved` - Approved
-                 *     * `rejected` - Rejected
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `approved` - معتمدة
+                 *     * `rejected` - مرفوضة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "approved" | "cancelled" | "pending" | "rejected";
                 transaction_date__date__gte?: string;
                 transaction_date__date__lte?: string;
                 /**
-                 * @description * `income` - Income
-                 *     * `expense` - Expense
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
                  */
                 transaction_type?: "expense" | "income";
             };
@@ -9332,7 +11353,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this debt payment. */
+                /** @description A unique integer value identifying this دفعة الدين. */
                 id: number;
             };
             cookie?: never;
@@ -9354,7 +11375,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this debt payment. */
+                /** @description A unique integer value identifying this دفعة الدين. */
                 id: number;
             };
             cookie?: never;
@@ -9382,7 +11403,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this debt payment. */
+                /** @description A unique integer value identifying this دفعة الدين. */
                 id: number;
             };
             cookie?: never;
@@ -9403,7 +11424,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this debt payment. */
+                /** @description A unique integer value identifying this دفعة الدين. */
                 id: number;
             };
             cookie?: never;
@@ -9495,7 +11516,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee absence. */
+                /** @description A unique integer value identifying this غياب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9517,7 +11538,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee absence. */
+                /** @description A unique integer value identifying this غياب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9545,7 +11566,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee absence. */
+                /** @description A unique integer value identifying this غياب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9566,7 +11587,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee absence. */
+                /** @description A unique integer value identifying this غياب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9595,8 +11616,8 @@ export interface operations {
                 employee?: number;
                 employee__project?: number;
                 /**
-                 * @description * `salary` - From the salary
-                 *     * `other` - Another way
+                 * @description * `salary` - من الراتب
+                 *     * `other` - بطريقة أخرى
                  */
                 method?: "other" | "salary";
                 /** @description Which field to use when ordering the results. */
@@ -9663,7 +11684,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt payment. */
+                /** @description A unique integer value identifying this دفعة دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9685,7 +11706,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt payment. */
+                /** @description A unique integer value identifying this دفعة دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9713,7 +11734,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt payment. */
+                /** @description A unique integer value identifying this دفعة دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9734,7 +11755,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt payment. */
+                /** @description A unique integer value identifying this دفعة دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9827,7 +11848,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt. */
+                /** @description A unique integer value identifying this دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9849,7 +11870,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt. */
+                /** @description A unique integer value identifying this دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9877,7 +11898,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt. */
+                /** @description A unique integer value identifying this دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9898,7 +11919,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee debt. */
+                /** @description A unique integer value identifying this دين الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -9960,7 +11981,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee monthly salary. */
+                /** @description A unique integer value identifying this الراتب الشهري للموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10040,7 +12061,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee refining cost. */
+                /** @description A unique integer value identifying this تكلفة التصفية للموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10062,7 +12083,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee refining cost. */
+                /** @description A unique integer value identifying this تكلفة التصفية للموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10090,7 +12111,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee refining cost. */
+                /** @description A unique integer value identifying this تكلفة التصفية للموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10111,7 +12132,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee refining cost. */
+                /** @description A unique integer value identifying this تكلفة التصفية للموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10197,7 +12218,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee salary. */
+                /** @description A unique integer value identifying this راتب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10219,7 +12240,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee salary. */
+                /** @description A unique integer value identifying this راتب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10247,7 +12268,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee salary. */
+                /** @description A unique integer value identifying this راتب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10268,7 +12289,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee salary. */
+                /** @description A unique integer value identifying this راتب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10360,7 +12381,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee withdrawal. */
+                /** @description A unique integer value identifying this سحب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10382,7 +12403,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee withdrawal. */
+                /** @description A unique integer value identifying this سحب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10410,7 +12431,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee withdrawal. */
+                /** @description A unique integer value identifying this سحب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10431,7 +12452,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee withdrawal. */
+                /** @description A unique integer value identifying this سحب الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10459,15 +12480,15 @@ export interface operations {
             query?: {
                 /**
                  * @description * `ADM` - الإدارة
-                 *     * `CHF` - Drivers
-                 *     * `ENG` - Heavy Equipment Operators
-                 *     * `MOU` - Mill Workers
-                 *     * `MIN` - Miners
-                 *     * `MEC` - Mechanics
-                 *     * `SOU` - Welders
-                 *     * `TEC` - Technicians
-                 *     * `SAF` - Gold Refiners
-                 *     * `MSV` - Mine Supervisor
+                 *     * `CHF` - السائقون
+                 *     * `ENG` - سائقو الآليات
+                 *     * `MOU` - عمال المطاحن
+                 *     * `MIN` - عمال المناجم
+                 *     * `MEC` - الميكانيكيون
+                 *     * `SOU` - اللحّامون
+                 *     * `TEC` - الفنيون
+                 *     * `SAF` - الصفّايون
+                 *     * `MSV` - مشرف المنجم
                  */
                 job_title?: "ADM" | "CHF" | "ENG" | "MEC" | "MIN" | "MOU" | "MSV" | "SAF" | "SOU" | "TEC";
                 /** @description Which field to use when ordering the results. */
@@ -10529,7 +12550,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee. */
+                /** @description A unique integer value identifying this الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10551,7 +12572,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee. */
+                /** @description A unique integer value identifying this الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10579,7 +12600,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee. */
+                /** @description A unique integer value identifying this الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10600,7 +12621,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee. */
+                /** @description A unique integer value identifying this الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -10628,15 +12649,15 @@ export interface operations {
             query: {
                 /**
                  * @description * `ADM` - الإدارة
-                 *     * `CHF` - Drivers
-                 *     * `ENG` - Heavy Equipment Operators
-                 *     * `MOU` - Mill Workers
-                 *     * `MIN` - Miners
-                 *     * `MEC` - Mechanics
-                 *     * `SOU` - Welders
-                 *     * `TEC` - Technicians
-                 *     * `SAF` - Gold Refiners
-                 *     * `MSV` - Mine Supervisor
+                 *     * `CHF` - السائقون
+                 *     * `ENG` - سائقو الآليات
+                 *     * `MOU` - عمال المطاحن
+                 *     * `MIN` - عمال المناجم
+                 *     * `MEC` - الميكانيكيون
+                 *     * `SOU` - اللحّامون
+                 *     * `TEC` - الفنيون
+                 *     * `SAF` - الصفّايون
+                 *     * `MSV` - مشرف المنجم
                  */
                 job_title: "ADM" | "CHF" | "ENG" | "MOU" | "MIN" | "MEC" | "SOU" | "TEC" | "SAF" | "MSV";
                 project: number;
@@ -10692,9 +12713,9 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `active` - Active
-                 *     * `inactive` - Inactive
-                 *     * `maintenance` - Maintenance
+                 * @description * `active` - نشط
+                 *     * `inactive` - غير نشط
+                 *     * `maintenance` - صيانة
                  */
                 status?: "active" | "inactive" | "maintenance";
             };
@@ -10747,7 +12768,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinder. */
+                /** @description A unique integer value identifying this الطاحونة. */
                 id: number;
             };
             cookie?: never;
@@ -10769,7 +12790,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinder. */
+                /** @description A unique integer value identifying this الطاحونة. */
                 id: number;
             };
             cookie?: never;
@@ -10797,7 +12818,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinder. */
+                /** @description A unique integer value identifying this الطاحونة. */
                 id: number;
             };
             cookie?: never;
@@ -10818,7 +12839,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinder. */
+                /** @description A unique integer value identifying this الطاحونة. */
                 id: number;
             };
             cookie?: never;
@@ -10854,9 +12875,9 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `active` - Active
-                 *     * `inactive` - Inactive
-                 *     * `maintenance` - Maintenance
+                 * @description * `active` - نشط
+                 *     * `inactive` - غير نشط
+                 *     * `maintenance` - صيانة
                  */
                 status?: "active" | "inactive" | "maintenance";
             };
@@ -10957,7 +12978,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinding operation. */
+                /** @description A unique integer value identifying this عملية الطحن. */
                 id: number;
             };
             cookie?: never;
@@ -10979,7 +13000,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinding operation. */
+                /** @description A unique integer value identifying this عملية الطحن. */
                 id: number;
             };
             cookie?: never;
@@ -11007,7 +13028,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinding operation. */
+                /** @description A unique integer value identifying this عملية الطحن. */
                 id: number;
             };
             cookie?: never;
@@ -11028,7 +13049,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinding operation. */
+                /** @description A unique integer value identifying this عملية الطحن. */
                 id: number;
             };
             cookie?: never;
@@ -11056,7 +13077,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this grinding operation. */
+                /** @description A unique integer value identifying this عملية الطحن. */
                 id: number;
             };
             cookie?: never;
@@ -11163,7 +13184,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this mercury addition. */
+                /** @description A unique integer value identifying this إضافة زئبق. */
                 id: number;
             };
             cookie?: never;
@@ -11185,7 +13206,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this mercury addition. */
+                /** @description A unique integer value identifying this إضافة زئبق. */
                 id: number;
             };
             cookie?: never;
@@ -11198,6 +13219,538 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mine_categories_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMineCategoryList"];
+                };
+            };
+        };
+    };
+    mine_categories_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["MineCategory"];
+                "multipart/form-data": components["schemas"]["MineCategory"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineCategory"];
+                };
+            };
+        };
+    };
+    mine_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineCategory"];
+                };
+            };
+        };
+    };
+    mine_categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["MineCategory"];
+                "multipart/form-data": components["schemas"]["MineCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineCategory"];
+                };
+            };
+        };
+    };
+    mine_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mine_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMineCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMineCategory"];
+                "multipart/form-data": components["schemas"]["PatchedMineCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineCategory"];
+                };
+            };
+        };
+    };
+    mine_transactions_list: {
+        parameters: {
+            query?: {
+                category?: number;
+                mine?: number;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                transaction_date__date__gte?: string;
+                transaction_date__date__lte?: string;
+                /**
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMineTransactionList"];
+                };
+            };
+        };
+    };
+    mine_transactions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["MineTransaction"];
+                "multipart/form-data": components["schemas"]["MineTransaction"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineTransaction"];
+                };
+            };
+        };
+    };
+    mine_transactions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineTransaction"];
+                };
+            };
+        };
+    };
+    mine_transactions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MineTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["MineTransaction"];
+                "multipart/form-data": components["schemas"]["MineTransaction"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineTransaction"];
+                };
+            };
+        };
+    };
+    mine_transactions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mine_transactions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية منجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMineTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMineTransaction"];
+                "multipart/form-data": components["schemas"]["PatchedMineTransaction"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineTransaction"];
+                };
+            };
+        };
+    };
+    mines_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMineList"];
+                };
+            };
+        };
+    };
+    mines_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Mine"];
+                "application/x-www-form-urlencoded": components["schemas"]["Mine"];
+                "multipart/form-data": components["schemas"]["Mine"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mine"];
+                };
+            };
+        };
+    };
+    mines_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mine"];
+                };
+            };
+        };
+    };
+    mines_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Mine"];
+                "application/x-www-form-urlencoded": components["schemas"]["Mine"];
+                "multipart/form-data": components["schemas"]["Mine"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mine"];
+                };
+            };
+        };
+    };
+    mines_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mines_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMine"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMine"];
+                "multipart/form-data": components["schemas"]["PatchedMine"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mine"];
+                };
+            };
+        };
+    };
+    mines_statement_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineStatement"];
+                };
+            };
+        };
+    };
+    mines_statement_pdf_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default). */
+                lang?: "ar" | "fr";
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المنجم. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };
@@ -11239,9 +13792,9 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `active` - Active
-                 *     * `inactive` - Inactive
-                 *     * `maintenance` - Maintenance
+                 * @description * `active` - نشط
+                 *     * `inactive` - غير نشط
+                 *     * `maintenance` - صيانة
                  */
                 status?: "active" | "inactive" | "maintenance";
             };
@@ -11294,7 +13847,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this project. */
+                /** @description A unique integer value identifying this المشروع. */
                 id: number;
             };
             cookie?: never;
@@ -11316,7 +13869,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this project. */
+                /** @description A unique integer value identifying this المشروع. */
                 id: number;
             };
             cookie?: never;
@@ -11344,7 +13897,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this project. */
+                /** @description A unique integer value identifying this المشروع. */
                 id: number;
             };
             cookie?: never;
@@ -11365,7 +13918,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this project. */
+                /** @description A unique integer value identifying this المشروع. */
                 id: number;
             };
             cookie?: never;
@@ -11385,6 +13938,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Project"];
                 };
+            };
+        };
+    };
+    projects_logo_retrieve: {
+        parameters: {
+            query?: {
+                format?: "json" | "png";
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المشروع. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description No response body */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11418,7 +14002,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this employee. */
+                /** @description A unique integer value identifying this الموظف. */
                 id: number;
             };
             cookie?: never;
@@ -11506,7 +14090,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this refining operation. */
+                /** @description A unique integer value identifying this عملية التصفية. */
                 id: number;
             };
             cookie?: never;
@@ -11528,7 +14112,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this refining operation. */
+                /** @description A unique integer value identifying this عملية التصفية. */
                 id: number;
             };
             cookie?: never;
@@ -11556,7 +14140,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this refining operation. */
+                /** @description A unique integer value identifying this عملية التصفية. */
                 id: number;
             };
             cookie?: never;
@@ -11577,7 +14161,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this refining operation. */
+                /** @description A unique integer value identifying this عملية التصفية. */
                 id: number;
             };
             cookie?: never;
@@ -11637,8 +14221,8 @@ export interface operations {
                 /** @description A search term. */
                 search?: string;
                 /**
-                 * @description * `sent` - Sent
-                 *     * `failed` - Failed
+                 * @description * `sent` - أُرسل
+                 *     * `failed` - فشل
                  */
                 status?: "failed" | "sent";
             };
@@ -11663,7 +14247,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report delivery. */
+                /** @description A unique integer value identifying this إرسال تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11685,8 +14269,8 @@ export interface operations {
             query?: {
                 is_enabled?: boolean;
                 /**
-                 * @description * `ar` - العربيّة
-                 *     * `fr` - الفرنسيّة
+                 * @description * `ar` - العربية
+                 *     * `fr` - الفرنسية
                  */
                 language?: "ar" | "fr";
                 /** @description Which field to use when ordering the results. */
@@ -11748,7 +14332,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report schedule. */
+                /** @description A unique integer value identifying this جدولة تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11770,7 +14354,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report schedule. */
+                /** @description A unique integer value identifying this جدولة تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11798,7 +14382,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report schedule. */
+                /** @description A unique integer value identifying this جدولة تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11819,7 +14403,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report schedule. */
+                /** @description A unique integer value identifying this جدولة تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11847,8 +14431,8 @@ export interface operations {
             query?: {
                 is_enabled?: boolean;
                 /**
-                 * @description * `ar` - العربيّة
-                 *     * `fr` - الفرنسيّة
+                 * @description * `ar` - العربية
+                 *     * `fr` - الفرنسية
                  */
                 language?: "ar" | "fr";
                 /** @description Which field to use when ordering the results. */
@@ -11863,7 +14447,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this report schedule. */
+                /** @description A unique integer value identifying this جدولة تقرير. */
                 id: number;
             };
             cookie?: never;
@@ -11884,13 +14468,13 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description * `initial` - Initial quantity
-                 *     * `increase` - Increase
-                 *     * `decrease` - Decrease
-                 *     * `taken` - Taken by grinding
-                 *     * `returned` - Returned by refining
-                 *     * `delivered` - Delivered by supplier
-                 *     * `delivery_corrected` - Delivery corrected
+                 * @description * `initial` - الكمية الأولية
+                 *     * `increase` - زيادة
+                 *     * `decrease` - نقص
+                 *     * `taken` - مأخوذ للطحن
+                 *     * `returned` - مُعاد من التصفية
+                 *     * `delivered` - توريد من المورد
+                 *     * `delivery_corrected` - تصحيح توريد
                  */
                 change_type?: "decrease" | "delivered" | "delivery_corrected" | "increase" | "initial" | "returned" | "taken";
                 grinding_operation?: number;
@@ -11928,7 +14512,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource history entry. */
+                /** @description A unique integer value identifying this حركة مورد. */
                 id: number;
             };
             cookie?: never;
@@ -12009,7 +14593,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12031,7 +14615,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12059,7 +14643,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12080,7 +14664,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12111,7 +14695,7 @@ export interface operations {
                 "Idempotency-Key"?: string;
             };
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12142,7 +14726,7 @@ export interface operations {
                 "Idempotency-Key"?: string;
             };
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12182,7 +14766,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12208,7 +14792,7 @@ export interface operations {
             };
             path: {
                 entry_id: string;
-                /** @description A unique integer value identifying this resource. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -12235,25 +14819,27 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description * `accounts` - Accounts
-                 *     * `locations` - Locations
-                 *     * `customers` - Customers
-                 *     * `shipments` - Shipments
-                 *     * `grinding` - Grinding
-                 *     * `refining` - Refining
-                 *     * `inventory` - Inventory
-                 *     * `settlements` - Settlements
-                 *     * `debts` - Customer debts
-                 *     * `employees` - Employees
-                 *     * `suppliers` - Suppliers
-                 *     * `audit` - Audit log
-                 *     * `cash` - Cash
-                 *     * `daily_cash` - Daily cash
-                 *     * `accounting` - Accounting
-                 *     * `report_schedules` - Scheduled reports
-                 *     * `dashboard` - Dashboard
+                 * @description * `accounts` - الحسابات
+                 *     * `locations` - المواقع
+                 *     * `customers` - الزبائن
+                 *     * `shipments` - الشحنات
+                 *     * `grinding` - الطحن
+                 *     * `refining` - التصفية
+                 *     * `inventory` - المخزون
+                 *     * `settlements` - التسويات
+                 *     * `debts` - ديون الزبائن
+                 *     * `employees` - الموظفون
+                 *     * `suppliers` - الموردون
+                 *     * `audit` - سجل التدقيق
+                 *     * `cash` - الصندوق
+                 *     * `daily_cash` - صندوق المصاريف اليومية
+                 *     * `accounting` - المحاسبة
+                 *     * `report_schedules` - التقارير المجدولة
+                 *     * `dashboard` - لوحة التحكم
+                 *     * `vehicles` - المركبات والأدوات
+                 *     * `mines` - المناجم
                  */
-                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "refining" | "report_schedules" | "settlements" | "shipments" | "suppliers";
+                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "mines" | "refining" | "report_schedules" | "settlements" | "shipments" | "suppliers" | "vehicles";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -12313,7 +14899,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role permission. */
+                /** @description A unique integer value identifying this صلاحية الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12335,7 +14921,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role permission. */
+                /** @description A unique integer value identifying this صلاحية الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12363,7 +14949,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role permission. */
+                /** @description A unique integer value identifying this صلاحية الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12448,7 +15034,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role. */
+                /** @description A unique integer value identifying this الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12470,7 +15056,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role. */
+                /** @description A unique integer value identifying this الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12498,7 +15084,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role. */
+                /** @description A unique integer value identifying this الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12519,7 +15105,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this role. */
+                /** @description A unique integer value identifying this الدور. */
                 id: number;
             };
             cookie?: never;
@@ -12542,13 +15128,39 @@ export interface operations {
             };
         };
     };
+    settlement_returns_list: {
+        parameters: {
+            query?: {
+                awaiting_action?: boolean;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSettlementReturnListList"];
+                };
+            };
+        };
+    };
     settlements_list: {
         parameters: {
             query?: {
                 customer?: number;
                 /**
-                 * @description * `final` - Final
-                 *     * `partial` - Partial
+                 * @description * `final` - نهائية
+                 *     * `partial` - جزئية
                  */
                 kind?: "final" | "partial";
                 /** @description Which field to use when ordering the results. */
@@ -12611,7 +15223,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this settlement. */
+                /** @description A unique integer value identifying this التسوية. */
                 id: number;
             };
             cookie?: never;
@@ -12633,7 +15245,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this settlement. */
+                /** @description A unique integer value identifying this التسوية. */
                 id: number;
             };
             cookie?: never;
@@ -12661,7 +15273,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this settlement. */
+                /** @description A unique integer value identifying this التسوية. */
                 id: number;
             };
             cookie?: never;
@@ -12682,7 +15294,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this settlement. */
+                /** @description A unique integer value identifying this التسوية. */
                 id: number;
             };
             cookie?: never;
@@ -12714,7 +15326,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this settlement. */
+                /** @description A unique integer value identifying this التسوية. */
                 id: number;
             };
             cookie?: never;
@@ -12865,7 +15477,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment debt. */
+                /** @description A unique integer value identifying this دين الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -12887,7 +15499,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment debt. */
+                /** @description A unique integer value identifying this دين الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -12915,7 +15527,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment debt. */
+                /** @description A unique integer value identifying this دين الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -12936,7 +15548,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment debt. */
+                /** @description A unique integer value identifying this دين الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13021,7 +15633,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment payment. */
+                /** @description A unique integer value identifying this دفعة الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13043,7 +15655,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment payment. */
+                /** @description A unique integer value identifying this دفعة الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13071,7 +15683,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment payment. */
+                /** @description A unique integer value identifying this دفعة الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13092,7 +15704,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment payment. */
+                /** @description A unique integer value identifying this دفعة الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13137,27 +15749,27 @@ export interface operations {
                 search?: string;
                 settleable?: boolean;
                 /**
-                 * @description * `pending` - Pending
-                 *     * `grinding` - In Grinding
-                 *     * `refining` - In Refining
-                 *     * `completed` - Completed
-                 *     * `cancelled` - Cancelled
+                 * @description * `pending` - قيد المراجعة
+                 *     * `grinding` - قيد الطحن
+                 *     * `refining` - قيد التصفية
+                 *     * `completed` - مكتملة
+                 *     * `cancelled` - ملغاة
                  */
                 status?: "cancelled" | "completed" | "grinding" | "pending" | "refining";
                 /**
                  * @description يمكن فصل القيم المتعددة بفواصل.
                  *
-                 *     * `pending` - Pending
-                 *     * `grinding` - In Grinding
-                 *     * `refining` - In Refining
-                 *     * `completed` - Completed
-                 *     * `cancelled` - Cancelled
+                 *     * `pending` - قيد المراجعة
+                 *     * `grinding` - قيد الطحن
+                 *     * `refining` - قيد التصفية
+                 *     * `completed` - مكتملة
+                 *     * `cancelled` - ملغاة
                  */
                 status__in?: ("cancelled" | "completed" | "grinding" | "pending" | "refining")[];
                 /**
-                 * @description * `truck` - Truck
-                 *     * `hilux` - Hilux
-                 *     * `other` - Other
+                 * @description * `truck` - شاحنة
+                 *     * `hilux` - هيلوكس
+                 *     * `other` - أخرى
                  */
                 transport_method?: "hilux" | "other" | "truck";
             };
@@ -13210,7 +15822,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13232,7 +15844,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13260,7 +15872,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13281,7 +15893,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13309,7 +15921,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13337,7 +15949,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13365,7 +15977,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this shipment. */
+                /** @description A unique integer value identifying this الشحنة. */
                 id: number;
             };
             cookie?: never;
@@ -13400,6 +16012,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectStorageSummary"][];
+                };
+            };
+        };
+    };
+    shipments_vehicle_choices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentVehicleChoice"][];
                 };
             };
         };
@@ -13470,7 +16101,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier delivery. */
+                /** @description A unique integer value identifying this توريد المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13492,7 +16123,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier delivery. */
+                /** @description A unique integer value identifying this توريد المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13520,7 +16151,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier delivery. */
+                /** @description A unique integer value identifying this توريد المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13541,7 +16172,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier delivery. */
+                /** @description A unique integer value identifying this توريد المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13573,7 +16204,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier delivery. */
+                /** @description A unique integer value identifying this توريد المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13655,7 +16286,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier payment. */
+                /** @description A unique integer value identifying this دفعة المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13677,7 +16308,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier payment. */
+                /** @description A unique integer value identifying this دفعة المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13705,7 +16336,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier payment. */
+                /** @description A unique integer value identifying this دفعة المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13726,7 +16357,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier payment. */
+                /** @description A unique integer value identifying this دفعة المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13753,9 +16384,9 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description * `advance` - Paid in advance
-                 *     * `owed` - Owed to the supplier
-                 *     * `settled` - Settled
+                 * @description * `advance` - مدفوع مقدماً
+                 *     * `owed` - مستحق للمورد
+                 *     * `settled` - مسوّى
                  */
                 balance_status?: "advance" | "owed" | "settled";
                 /** @description Which field to use when ordering the results. */
@@ -13821,7 +16452,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13843,7 +16474,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13871,7 +16502,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13892,7 +16523,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -13919,9 +16550,9 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description * `advance` - Paid in advance
-                 *     * `owed` - Owed to the supplier
-                 *     * `settled` - Settled
+                 * @description * `advance` - مدفوع مقدماً
+                 *     * `owed` - مستحق للمورد
+                 *     * `settled` - مسوّى
                  */
                 balance_status?: "advance" | "owed" | "settled";
                 /** @description Which field to use when ordering the results. */
@@ -13931,7 +16562,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description A unique integer value identifying this supplier. */
+                /** @description A unique integer value identifying this المورد. */
                 id: number;
             };
             cookie?: never;
@@ -14124,6 +16755,538 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    vehicle_categories_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
+                 */
+                transaction_type?: "expense" | "income";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedVehicleCategoryList"];
+                };
+            };
+        };
+    };
+    vehicle_categories_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["VehicleCategory"];
+                "multipart/form-data": components["schemas"]["VehicleCategory"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCategory"];
+                };
+            };
+        };
+    };
+    vehicle_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة المركبات. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCategory"];
+                };
+            };
+        };
+    };
+    vehicle_categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة المركبات. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["VehicleCategory"];
+                "multipart/form-data": components["schemas"]["VehicleCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCategory"];
+                };
+            };
+        };
+    };
+    vehicle_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة المركبات. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vehicle_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this فئة المركبات. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedVehicleCategory"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedVehicleCategory"];
+                "multipart/form-data": components["schemas"]["PatchedVehicleCategory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCategory"];
+                };
+            };
+        };
+    };
+    vehicle_transactions_list: {
+        parameters: {
+            query?: {
+                category?: number;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                transaction_date__date__gte?: string;
+                transaction_date__date__lte?: string;
+                /**
+                 * @description * `income` - دخل
+                 *     * `expense` - مصروف
+                 */
+                transaction_type?: "expense" | "income";
+                vehicle?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedVehicleTransactionList"];
+                };
+            };
+        };
+    };
+    vehicle_transactions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["VehicleTransaction"];
+                "multipart/form-data": components["schemas"]["VehicleTransaction"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleTransaction"];
+                };
+            };
+        };
+    };
+    vehicle_transactions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية مركبة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleTransaction"];
+                };
+            };
+        };
+    };
+    vehicle_transactions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية مركبة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["VehicleTransaction"];
+                "multipart/form-data": components["schemas"]["VehicleTransaction"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleTransaction"];
+                };
+            };
+        };
+    };
+    vehicle_transactions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية مركبة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vehicle_transactions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this عملية مركبة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedVehicleTransaction"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedVehicleTransaction"];
+                "multipart/form-data": components["schemas"]["PatchedVehicleTransaction"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleTransaction"];
+                };
+            };
+        };
+    };
+    vehicles_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedVehicleList"];
+                };
+            };
+        };
+    };
+    vehicles_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Vehicle"];
+                "application/x-www-form-urlencoded": components["schemas"]["Vehicle"];
+                "multipart/form-data": components["schemas"]["Vehicle"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+        };
+    };
+    vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+        };
+    };
+    vehicles_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Vehicle"];
+                "application/x-www-form-urlencoded": components["schemas"]["Vehicle"];
+                "multipart/form-data": components["schemas"]["Vehicle"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+        };
+    };
+    vehicles_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vehicles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedVehicle"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedVehicle"];
+                "multipart/form-data": components["schemas"]["PatchedVehicle"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vehicle"];
+                };
+            };
+        };
+    };
+    vehicles_statement_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleStatement"];
+                };
+            };
+        };
+    };
+    vehicles_statement_pdf_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default). */
+                lang?: "ar" | "fr";
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this مركبة أو أداة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

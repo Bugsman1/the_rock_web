@@ -113,6 +113,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     fullyPaid: false,
     debt: 0,
     partiallySettled: false,
+    driversLeft: undefined,
     ...overrides,
   };
 }
@@ -120,8 +121,8 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
 const ahmed = { id: 7, full_name: "Ahmed", phone: "+222 22 41 18 30", is_active: true, ...stamps };
 
 export const projects = [
-  { id: 3, name: "Zouérat 1", site: "zouerat", status: "active", is_active: true, ...stamps },
-  { id: 5, name: "Sfariyat 1", site: "sfariyat", status: "active", is_active: true, ...stamps },
+  { id: 3, name: "Zouérat 1", status: "active", is_active: true, ...stamps },
+  { id: 5, name: "Sfariyat 1", status: "active", is_active: true, ...stamps },
 ];
 
 export function serveSettlements() {

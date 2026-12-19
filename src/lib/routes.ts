@@ -195,10 +195,30 @@ export function accountingProjectHref(project: string, params?: URLSearchParams)
   return withParams(`${ACCOUNTING_HREF}/projects/${project}`, params);
 }
 
+export function accountingCategoryStatementHref(project: string, params: URLSearchParams): string {
+  return withParams(`${ACCOUNTING_HREF}/projects/${project}/category-statement`, params);
+}
+
 export const CASH_HREF = "/cash";
 
 export function cashProjectHref(project: string, params?: URLSearchParams): string {
   return withParams(`${CASH_HREF}/projects/${project}`, params);
+}
+
+export const VEHICLES_HREF = "/vehicles";
+
+export const NEW_VEHICLE_HREF = `${VEHICLES_HREF}?add=1`;
+
+export function vehicleHref(vehicle: string, params?: URLSearchParams): string {
+  return withParams(`${VEHICLES_HREF}/${vehicle}`, params);
+}
+
+export const MINES_HREF = "/mines";
+
+export const NEW_MINE_HREF = `${MINES_HREF}?add=1`;
+
+export function mineHref(mine: string, params?: URLSearchParams): string {
+  return withParams(`${MINES_HREF}/${mine}`, params);
 }
 
 export const DAILY_CASH_HREF = "/daily-cash";
@@ -224,10 +244,6 @@ export function startGrindingHref(
 
 export function shipmentsHistoryHref(project: string, list?: URLSearchParams): string {
   return withParams(`${SHIPMENTS_HREF}/projects/${project}/history`, list);
-}
-
-export function millingSiteHref(site: string): string {
-  return `${MILLING_HREF}?${new URLSearchParams({ site }).toString()}`;
 }
 
 export function millingProjectHref(project: string, list?: URLSearchParams): string {

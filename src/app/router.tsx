@@ -6,6 +6,9 @@ import {
   accountingProjectLoader,
   AccountingScreen,
   accountingLoader,
+  CategoryStatementScreen,
+  categoryStatementLoader,
+  CategoryStatementSkeleton,
   AccountingProjectSkeleton,
   AccountingSkeleton,
 } from "@/features/accounting";
@@ -155,6 +158,22 @@ import {
   UsersSkeleton,
   RolesSkeleton,
 } from "@/features/users";
+import {
+  VehicleScreen,
+  vehicleLoader,
+  VehicleSkeleton,
+  VehiclesScreen,
+  vehiclesLoader,
+  VehiclesSkeleton,
+} from "@/features/vehicles";
+import {
+  MineScreen,
+  mineLoader,
+  MineSkeleton,
+  MinesScreen,
+  minesLoader,
+  MinesSkeleton,
+} from "@/features/mines";
 import { defaultLocale, isLocale } from "@/i18n/locales";
 import type { Locale } from "@/i18n/locales";
 import { localizedHref, pathnameWithoutLocale, Redirect, usePathname } from "@/i18n/navigation";
@@ -416,12 +435,37 @@ const sectionRoutes: RouteObject[] = [
     element: <AccountingProjectScreen />,
     handle: <AccountingProjectSkeleton />,
   },
+  {
+    path: "accounting/projects/:project/category-statement",
+    loader: categoryStatementLoader,
+    element: <CategoryStatementScreen />,
+    handle: <CategoryStatementSkeleton />,
+  },
   { path: "cash", loader: cashLoader, element: <CashScreen />, handle: <CashSkeleton /> },
   {
     path: "cash/projects/:project",
     loader: cashProjectLoader,
     element: <CashProjectScreen />,
     handle: <CashProjectSkeleton />,
+  },
+  {
+    path: "vehicles",
+    loader: vehiclesLoader,
+    element: <VehiclesScreen />,
+    handle: <VehiclesSkeleton />,
+  },
+  {
+    path: "vehicles/:vehicle",
+    loader: vehicleLoader,
+    element: <VehicleScreen />,
+    handle: <VehicleSkeleton />,
+  },
+  { path: "mines", loader: minesLoader, element: <MinesScreen />, handle: <MinesSkeleton /> },
+  {
+    path: "mines/:mine",
+    loader: mineLoader,
+    element: <MineScreen />,
+    handle: <MineSkeleton />,
   },
   {
     path: "daily-cash",

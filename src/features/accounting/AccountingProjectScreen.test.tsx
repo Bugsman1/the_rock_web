@@ -13,8 +13,6 @@ import {
   profitLoss,
   server,
   serveAccounting,
-  settlement,
-  shipmentReturn,
   text,
 } from "./accountingTesting";
 import type { Asked, Sent } from "./accountingTesting";
@@ -136,6 +134,38 @@ describe("AccountingProjectScreen review", () => {
     expect((await panelOnceShown(text.summary)).getByText(text.summaryEmpty)).toBeVisible();
   });
 
+  it("heads a negative net as a net loss, without its minus", async () => {
+    server.use(
+      http.get(`${API}/accounting/summary/`, () =>
+        HttpResponse.json([
+          {
+            project: 3,
+            project_name: "Zouérat 1",
+            total_income: "10000.00",
+            total_expense: "13000.00",
+            net_profit: "-3000.00",
+            total_returns: "0.00",
+            total_losses: "0.00",
+            total_profits: "0.00",
+            receivables: "0.00",
+            payables: "0.00",
+            supplier_advances: "0.00",
+            capital: "0.00",
+            cash_balance: "-3000.00",
+            unapproved_transactions: 0,
+          },
+        ]),
+      ),
+    );
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    const summary = await panelOnceShown(text.summary);
+    expect(summary.queryByRole("columnheader", { name: text.netProfit })).toBeNull();
+    const headers = summary.getAllByRole("columnheader").map((cell) => cell.textContent);
+    const cells = summary.getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cells[headers.indexOf(text.netLoss)]).toBe(formatMoney(3000, "fr"));
+  });
+
   it("rejects a movement only once confirmed", async () => {
     const user = userEvent.setup();
     openAt(`/fr/accounting/projects/3?${period}&reject=9`);
@@ -149,91 +179,6 @@ describe("AccountingProjectScreen review", () => {
     await waitFor(() =>
       expect(sent).toEqual([
         { method: "POST", path: "/cash-transactions/9/reject/", body: undefined },
-      ]),
-    );
-  });
-
-  it("shows each return's client with its phone", async () => {
-    openAt(`/fr/accounting/projects/3?${period}`);
-
-    await openTab(text.returns);
-    await screen.findByRole("heading", { name: text.shipmentReturns.title });
-    const returns = panel(text.shipmentReturns.title);
-    expect(returns.getByRole("columnheader", { name: text.shipmentReturns.phone })).toBeVisible();
-    const [first] = returns.getAllByRole("row").slice(1);
-    expect(first).toHaveTextContent("Ahmed");
-    expect(first).toHaveTextContent("+222 22 41 18 30");
-  });
-
-  it("shows the profit of a return above its cost and the status of its income", async () => {
-    server.use(
-      http.get(`${API}/settlements/`, () =>
-        page([
-          {
-            ...settlement,
-            returns: [
-              {
-                ...shipmentReturn(54, "SHP-00054", "36000.00"),
-                profit_cash_transaction: 41,
-                profit_cash_status: "pending",
-              },
-            ],
-          },
-        ]),
-      ),
-    );
-    openAt(`/fr/accounting/projects/3?${period}`);
-
-    await openTab(text.returns);
-    await screen.findByRole("heading", { name: text.shipmentReturns.title });
-    const returns = panel(text.shipmentReturns.title);
-    const headers = returns.getAllByRole("columnheader").map((cell) => cell.textContent);
-    const [row] = returns.getAllByRole("row").slice(1);
-    const cells = within(row ?? document.body)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent);
-
-    expect(cells[headers.indexOf(text.shipmentReturns.loss)]).toBe(formatMoney(0, "fr"));
-    expect(cells[headers.indexOf(text.shipmentReturns.profit)]).toBe(formatMoney(6000, "fr"));
-    expect(cells[headers.indexOf(text.shipmentReturns.profitStatus)]).toBe(
-      messages.cash.statuses.pending,
-    );
-  });
-
-  it("enters a shipment's return, above its cost too, never negative, and locks a rejected one", async () => {
-    const user = userEvent.setup();
-    openAt(`/fr/accounting/projects/3?${period}`);
-
-    await openTab(text.returns);
-    await screen.findByRole("heading", { name: text.shipmentReturns.title });
-    const returns = panel(text.shipmentReturns.title);
-    expect(returns.getAllByRole("link", { name: /Saisir le retour/ })).toHaveLength(1);
-    expect(
-      returns.getByRole("link", { name: "Modifier le retour de SHP-00053" }),
-    ).toHaveTextContent("Modifier le retour");
-    expect(returns.queryByRole("link", { name: /le retour de SHP-00055/ })).toBeNull();
-
-    await user.click(returns.getByRole("link", { name: /Saisir le retour de SHP-00052/ }));
-    const dialog = within(
-      await screen.findByRole("dialog", { name: "Retour de l'expédition SHP-00052" }),
-    );
-
-    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "-1");
-    await user.click(dialog.getByRole("button", { name: text.shipmentReturns.save }));
-    expect(await dialog.findByText(text.shipmentReturns.returnInvalid)).toBeVisible();
-    expect(sent).toEqual([]);
-
-    await user.clear(dialog.getByLabelText(text.shipmentReturns.return));
-    await user.type(dialog.getByLabelText(text.shipmentReturns.return), "31000");
-    await user.click(dialog.getByRole("button", { name: text.shipmentReturns.save }));
-
-    await waitFor(() =>
-      expect(sent).toEqual([
-        {
-          method: "PATCH",
-          path: "/settlements/4/shipments/52/return/",
-          body: { return_amount: "31000" },
-        },
       ]),
     );
   });

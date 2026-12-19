@@ -1,5 +1,5 @@
 import type { ApiSchema } from "./api/client";
-import { fromDecimal } from "./format";
+import { fromDecimal, roundMoney } from "./format";
 import type { IsoTimestamp } from "./format";
 import { formatPhone } from "./phone";
 import type { ProjectId } from "./projects";
@@ -52,7 +52,47 @@ export type ShipmentRecord = {
   fullyPaid: boolean;
   debt: number;
   partiallySettled: boolean;
+  driversLeft: DriversLeft | undefined;
 };
+
+export type PaymentPart = ApiSchema<"PartEnum">;
+
+export type DriverPart = Exclude<PaymentPart, "all">;
+
+export type DriversLeft = Record<DriverPart, number>;
+
+type DriverCosts = Pick<
+  ApiSchema<"Shipment">,
+  | "passengers_transport_method"
+  | "bags_count"
+  | "bag_transport_cost_per_bag"
+  | "passengers_count"
+  | "passenger_transport_cost_per_person"
+  | "payments"
+>;
+
+function paidFor(shipment: DriverCosts, part: DriverPart): number {
+  return shipment.payments
+    .filter((payment) => payment.part === part)
+    .reduce((total, payment) => total + fromDecimal(payment.amount), 0);
+}
+
+export function driversLeftOf(shipment: DriverCosts): DriversLeft | undefined {
+  if (!shipment.passengers_transport_method) {
+    return undefined;
+  }
+
+  const bagsCost =
+    (shipment.bags_count ?? 0) * fromDecimal(shipment.bag_transport_cost_per_bag ?? "0");
+  const passengersCost =
+    (shipment.passengers_count ?? 0) *
+    fromDecimal(shipment.passenger_transport_cost_per_person ?? "0");
+
+  return {
+    bags: roundMoney(Math.max(bagsCost - paidFor(shipment, "bags"), 0)),
+    passengers: roundMoney(Math.max(passengersCost - paidFor(shipment, "passengers"), 0)),
+  };
+}
 
 export function bagsToGrind(record: ShipmentRecord): number {
   return record.bagCount - record.testBags;
@@ -70,7 +110,7 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     customerName: shipment.customer_name,
     phone: formatPhone(shipment.customer_phone),
     arrivedAt: shipment.arrival_date,
-    bagCount: shipment.bags_count,
+    bagCount: shipment.bags_count ?? 0,
     testBags: shipment.test_bags_count ?? 0,
     remainingBags: shipment.remaining_bags,
     project: String(shipment.project),
@@ -85,5 +125,6 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     fullyPaid: shipment.is_fully_paid,
     debt: fromDecimal(shipment.debt ?? "0"),
     partiallySettled: shipment.settlement_kind === "partial",
+    driversLeft: driversLeftOf(shipment),
   };
 }

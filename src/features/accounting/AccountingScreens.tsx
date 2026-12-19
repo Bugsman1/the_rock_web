@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { isInService, rowOfProject } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { accountingHref, accountingProjectHref } from "@/lib/routes";
-import { currentMonth, periodFromParams, periodParams } from "./accounting";
+import { currentMonth, netResult, periodFromParams, periodParams } from "./accounting";
 import type { Period } from "./accounting";
 import { getProjectProfits } from "./accountingApi";
 import {
@@ -96,22 +96,29 @@ export function AccountingScreen() {
         </p>
       ) : (
         <CardGrid>
-          {projects.map(({ project, profit }) => (
-            <LinkCard
-              key={project.id}
-              title={common("projectTitle", { name: project.name })}
-              href={accountingProjectHref(project.id, periodParams(period))}
-              linkLabel={common("openProject")}
-            >
-              <StatGrid
-                stats={[
-                  { label: t("netProfit"), value: money(profit?.netProfit) },
-                  { label: t("income"), value: money(profit?.income) },
-                  { label: t("expense"), value: money(profit?.expense) },
-                ]}
-              />
-            </LinkCard>
-          ))}
+          {projects.map(({ project, profit }) => {
+            const net = netResult(profit?.netProfit ?? 0);
+
+            return (
+              <LinkCard
+                key={project.id}
+                title={common("projectTitle", { name: project.name })}
+                href={accountingProjectHref(project.id, periodParams(period))}
+                linkLabel={common("openProject")}
+              >
+                <StatGrid
+                  stats={[
+                    {
+                      label: t(net.label),
+                      value: money(net.amount),
+                    },
+                    { label: t("income"), value: money(profit?.income) },
+                    { label: t("expense"), value: money(profit?.expense) },
+                  ]}
+                />
+              </LinkCard>
+            );
+          })}
         </CardGrid>
       )}
     </PageLayout>

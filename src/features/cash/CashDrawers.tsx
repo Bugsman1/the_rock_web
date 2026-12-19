@@ -14,7 +14,7 @@ import { CashForm } from "./CashForm";
 import type { CashChoices } from "./CashForm";
 import type { CashDrawer, CashQuery } from "./cashQuery";
 import { FundDailyCashForm } from "./FundDailyCashForm";
-import { PayTransportForm } from "./TransportToPay";
+import { PayTransportForm } from "./PayTransportForm";
 
 type CashDrawersProps = {
   project: Project;

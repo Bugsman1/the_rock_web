@@ -35,15 +35,20 @@ function panel(title: string) {
 }
 
 describe("CashProjectScreen", () => {
-  it("shows only this project's money and asks the backend for its movements only", async () => {
-    let asked: { balance?: string | null; list?: string | null } = {};
+  it("shows only this project's money and asks for its movements, each refiner's pay once", async () => {
+    let asked: { balance?: string | null; list?: string | null; refinersHalf?: string | null } = {};
     server.use(
       http.get(`${API}/cash-transactions/balance/`, ({ request }) => {
         asked = { ...asked, balance: new URL(request.url).searchParams.get("project") };
         return HttpResponse.json([apiBalance]);
       }),
       http.get(`${API}/cash-transactions/`, ({ request }) => {
-        asked = { ...asked, list: new URL(request.url).searchParams.get("project") };
+        const query = new URL(request.url).searchParams;
+        asked = {
+          ...asked,
+          list: query.get("project"),
+          refinersHalf: query.get("exclude_refiners_share"),
+        };
         return page([apiTransaction]);
       }),
     );
@@ -54,7 +59,7 @@ describe("CashProjectScreen", () => {
         name: common.projectTitle.replace("{name}", "Zouérat 1"),
       }),
     ).toBeVisible();
-    expect(asked).toEqual({ balance: "3", list: "3" });
+    expect(asked).toEqual({ balance: "3", list: "3", refinersHalf: "true" });
     await userEvent.setup().click(screen.getByRole("button", { name: common.showAmounts }));
     expect(screen.getByText(text.balances.balance).nextElementSibling).toHaveTextContent(
       spaced(1025000),
@@ -113,6 +118,7 @@ describe("CashProjectScreen", () => {
     expect(await screen.findByText(text.list.noResults)).toBeVisible();
     expect(asked?.get("transaction_type")).toBe("expense");
     expect(asked?.get("cash_box")).toBe("refiners");
+    expect(asked?.has("exclude_refiners_share")).toBe(false);
     expect(asked?.getAll("category__in")).toEqual(["fuel"]);
     expect(asked?.get("project")).toBe("3");
     expect(asked?.get("transaction_date__date__gte")).toBe("2026-11-01");

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { Machine, MillingOperation } from "@/lib/grinding";
-import type { Project } from "@/lib/projects";
 import type { ShipmentRecord } from "@/lib/shipments";
 import {
   combineSummaries,
@@ -15,7 +14,6 @@ import {
   withBagsFreedBy,
   millingShipments,
   millingSummaryFromApi,
-  projectsForSite,
 } from "./milling";
 import type { MillingShipment } from "./milling";
 
@@ -117,6 +115,7 @@ describe("shipments in grinding", () => {
       fullyPaid: true,
       debt: 0,
       partiallySettled: false,
+      driversLeft: undefined,
     };
 
     expect(
@@ -191,16 +190,6 @@ describe("summary", () => {
       machinesInService: 3,
     });
     expect(combineSummaries([])).toEqual(zero);
-  });
-
-  it("filters projects by site", () => {
-    const projects: Project[] = [
-      { id: "1", name: "Zouérat 1", site: "zouerat", status: "active", capital: 0 },
-      { id: "2", name: "Sfariyat 1", site: "sfariyat", status: "active", capital: 0 },
-    ];
-
-    expect(projectsForSite(projects, "sfariyat").map((project) => project.id)).toEqual(["2"]);
-    expect(projectsForSite(projects, "all")).toHaveLength(2);
   });
 });
 

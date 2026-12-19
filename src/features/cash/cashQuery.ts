@@ -2,7 +2,8 @@ import { parsePageNumber } from "@/lib/api/pagination";
 import { isIsoDate } from "@/lib/datetime";
 import type { FilterState } from "@/lib/filters";
 import { isRecordId } from "@/lib/projects";
-import { isCashBox, isFilterCategory, isTransactionType } from "./cash";
+import { isTransactionType } from "@/lib/cashTransactions";
+import { isCashBox, isFilterCategory } from "./cash";
 import type { FilterCategory } from "./cash";
 import type { CashBox, TransactionType } from "@/lib/cashTransactions";
 

@@ -16,7 +16,7 @@ import { shipmentsHistoryHref, shipmentsProjectHref } from "@/lib/routes";
 import { isInProgress } from "@/lib/shipments";
 import { TestBagsDialog } from "./TestBagsDialog";
 import { EditShipmentForm } from "./ShipmentForm";
-import { cancelShipment, getShipment } from "./shipmentsApi";
+import { cancelShipment, getShipment, getVehicleChoices } from "./shipmentsApi";
 import { DebtForm, DebtPanel } from "./DebtForm";
 import { ShipmentDetails, ShipmentHeader } from "./ShipmentHeader";
 import {
@@ -28,18 +28,22 @@ import {
 
 export async function shipmentLoader({ params, request }: LoaderFunctionArgs) {
   const fromHistory = new URL(request.url).searchParams.get("from") === "history";
-  const shipment = await getShipment(params.shipment ?? "");
-  const projects = await getProjects();
+  const [shipment, projects, vehicles] = await Promise.all([
+    getShipment(params.shipment ?? ""),
+    getProjects(),
+    getVehicleChoices(),
+  ]);
 
   return {
     shipment,
+    vehicles,
     fromHistory,
     projects: projects.filter((project) => isInService(project) || project.id === shipment.project),
   };
 }
 
 export function ShipmentScreen() {
-  const { shipment, fromHistory, projects } = useLoaderData<typeof shipmentLoader>();
+  const { shipment, fromHistory, projects, vehicles } = useLoaderData<typeof shipmentLoader>();
   const t = useTranslations("shipments.detail");
   const debtTitle = useTranslations("shipments.debtForm");
   const cancel = useTranslations("shipments.cancel");
@@ -68,10 +72,12 @@ export function ShipmentScreen() {
         />
         {canEdit && isInProgress(shipment) ? (
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" width="auto" onClick={() => setSettingTestBags(true)}>
-              <Icon name="packages" />
-              {testBags("button")}
-            </Button>
+            {shipment.bagCount > 0 ? (
+              <Button variant="secondary" width="auto" onClick={() => setSettingTestBags(true)}>
+                <Icon name="packages" />
+                {testBags("button")}
+              </Button>
+            ) : null}
             <Button variant="danger" width="auto" onClick={() => setCancelling(true)}>
               <Icon name="x" />
               {cancel("button")}
@@ -91,6 +97,7 @@ export function ShipmentScreen() {
             key={`${shipment.bagCount}-${shipment.testBags}`}
             shipment={shipment}
             projects={projects}
+            vehicles={vehicles}
             onSaved={() => replace(shipmentsProjectHref(shipment.project))}
           />
         ) : (

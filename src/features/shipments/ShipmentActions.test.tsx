@@ -139,6 +139,16 @@ describe("test bags", () => {
     ]);
   });
 
+  it("is not offered while the bags have not arrived", async () => {
+    answer([], "0.00", { bags_count: 0, bag_transport_cost_per_bag: "0.00", remaining_bags: 0 });
+    openShipment();
+
+    expect(
+      await screen.findByRole("button", { name: messages.shipments.cancel.button }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: testBags.button })).toBeNull();
+  });
+
   it("sends the test bags only, keeping the bags carried", async () => {
     answer([firstPayment]);
     let sent: unknown;

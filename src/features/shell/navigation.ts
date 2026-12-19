@@ -16,6 +16,8 @@ import {
   SHIPMENTS_HREF,
   SUPPLIERS_HREF,
   USERS_HREF,
+  VEHICLES_HREF,
+  MINES_HREF,
 } from "@/lib/routes";
 
 type NavItemKey =
@@ -28,6 +30,8 @@ type NavItemKey =
   | "settlement"
   | "accounting"
   | "treasury"
+  | "vehicles"
+  | "mines"
   | "employees"
   | "inventory"
   | "suppliers"
@@ -68,6 +72,7 @@ const navGroups: readonly NavGroup[] = [
       { key: "settlement", href: SETTLEMENTS_HREF, icon: "receipt" },
       { key: "accounting", href: ACCOUNTING_HREF, icon: "calculator" },
       { key: "treasury", href: CASH_HREF, icon: "building-bank" },
+      { key: "vehicles", href: VEHICLES_HREF, icon: "tool" },
     ],
   },
   {
@@ -76,6 +81,7 @@ const navGroups: readonly NavGroup[] = [
       { key: "employees", href: EMPLOYEES_HREF, icon: "id-badge" },
       { key: "inventory", href: INVENTORY_HREF, icon: "packages" },
       { key: "suppliers", href: SUPPLIERS_HREF, icon: "supplier" },
+      { key: "mines", href: MINES_HREF, icon: "pick" },
     ],
   },
   {

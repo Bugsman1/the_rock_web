@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
   createGrinderSchema,
@@ -14,17 +15,19 @@ import {
   newGrindersToApi,
   refusedGrinderNumbers,
   isRecordId,
-  isSiteKey,
+  LOGO_MAX_BYTES,
   projectErrorsFromApi,
+  projectFormData,
   projectFromApi,
+  projectPhoneSlots,
   projectToApi,
   rowOfProject,
 } from "./projects";
 import type { Grinder, NewGrindersValues, Project } from "./projects";
 
 const projects: readonly Project[] = [
-  { id: "1", name: "Zouérat 1", site: "zouerat", status: "active", capital: 0 },
-  { id: "2", name: "Sfariyat 1", site: "sfariyat", status: "inactive", capital: 0 },
+  { id: "1", name: "Zouérat 1", status: "active", capital: 0, phones: [] },
+  { id: "2", name: "Sfariyat 1", status: "inactive", capital: 0, phones: [] },
 ];
 
 const grinders: readonly Grinder[] = [
@@ -39,14 +42,6 @@ describe("isRecordId", () => {
     expect(isRecordId("zouerate1")).toBe(false);
     expect(isRecordId("../1")).toBe(false);
     expect(isRecordId("")).toBe(false);
-  });
-});
-
-describe("isSiteKey", () => {
-  it("knows the two sites", () => {
-    expect(isSiteKey("zouerat")).toBe(true);
-    expect(isSiteKey("sfariyat")).toBe(true);
-    expect(isSiteKey("atar")).toBe(false);
   });
 });
 
@@ -86,17 +81,42 @@ describe("grindersOfProject", () => {
   });
 });
 
-describe("createProjectSchema", () => {
-  const schema = createProjectSchema({ required: "required", capitalInvalid: "capital" });
+async function logoFiles(...files: File[]): Promise<FileList> {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.multiple = true;
+  await userEvent.upload(input, files);
 
-  it("accepts a named project on a known site with its capital", () => {
+  if (input.files === null) {
+    throw new Error("The file input holds no file list.");
+  }
+
+  return input.files;
+}
+
+describe("createProjectSchema", () => {
+  const messages = {
+    required: "required",
+    capitalInvalid: "capital",
+    logoTooLarge: "tooLarge",
+    phoneInvalid: "phone",
+  };
+  const schema = createProjectSchema(messages, false);
+  const newProjectSchema = createProjectSchema(messages, true);
+
+  it("accepts a named project with its capital", () => {
     expect(
-      schema.safeParse({ name: " Zouérat 2 ", site: "zouerat", status: "active", capital: 0 }).data,
-    ).toEqual({ name: "Zouérat 2", site: "zouerat", status: "active", capital: 0 });
+      schema.safeParse({ name: " Zouérat 2 ", status: "active", capital: 0, phones: [] }).data,
+    ).toEqual({
+      name: "Zouérat 2",
+      status: "active",
+      capital: 0,
+      phones: [],
+    });
   });
 
   it("requires a name", () => {
-    const result = schema.safeParse({ name: " ", site: "zouerat", status: "active", capital: 0 });
+    const result = schema.safeParse({ name: " ", status: "active", capital: 0, phones: [] });
 
     expect(result.error?.issues[0]?.message).toBe("required");
   });
@@ -104,10 +124,52 @@ describe("createProjectSchema", () => {
   it("requires a capital of at least 0", () => {
     for (const capital of [Number.NaN, -1]) {
       expect(
-        schema.safeParse({ name: "Zouérat 2", site: "zouerat", status: "active", capital }).error
+        schema.safeParse({ name: "Zouérat 2", status: "active", capital, phones: [] }).error
           ?.issues[0]?.message,
       ).toBe("capital");
     }
+  });
+
+  it("requires a logo for a new project only", async () => {
+    const values = {
+      name: "Zouérat 2",
+      status: "active",
+      capital: 0,
+      phones: [],
+      logo: await logoFiles(),
+    };
+
+    expect(newProjectSchema.safeParse(values).error?.issues[0]?.message).toBe("required");
+    expect(schema.safeParse(values).success).toBe(true);
+    expect(
+      newProjectSchema.safeParse({ ...values, logo: await logoFiles(new File(["x"], "logo.png")) })
+        .success,
+    ).toBe(true);
+  });
+
+  it("takes up to three phones, each empty or a valid local number", () => {
+    const phones = (list: string[]) =>
+      schema.safeParse({ name: "Zouérat 2", status: "active", capital: 0, phones: list }).error
+        ?.issues[0]?.message;
+
+    expect(phones(["", "", ""])).toBeUndefined();
+    expect(phones(["22 41 18 30", "+222 46109325", ""])).toBeUndefined();
+    expect(phones(["12345678", "", ""])).toBe("phone");
+    expect(phones(["22411830", "22411831", "22411832", "22411833"])).toBeDefined();
+  });
+
+  it("refuses a logo above 5 MB", async () => {
+    const large = new File([new Uint8Array(LOGO_MAX_BYTES + 1)], "logo.png");
+
+    expect(
+      schema.safeParse({
+        name: "Zouérat 2",
+        status: "active",
+        capital: 0,
+        phones: [],
+        logo: await logoFiles(large),
+      }).error?.issues[0]?.message,
+    ).toBe("tooLarge");
   });
 });
 
@@ -190,46 +252,113 @@ describe("projectFromApi", () => {
       projectFromApi({
         id: 3,
         name: "Zouérat 1",
-        site: "zouerat",
         status: "maintenance",
         capital: "1500000.00",
+        logo_url: null,
+        phones: ["+22222411830"],
         ...stamps,
       }),
     ).toEqual({
       id: "3",
       name: "Zouérat 1",
-      site: "zouerat",
       status: "maintenance",
       capital: 1500000,
+      phones: ["+222 22 41 18 30"],
     });
   });
 
   it("counts a project without status as active", () => {
     expect(
-      projectFromApi({ id: 3, name: "Zouérat 1", site: "zouerat", capital: "0.00", ...stamps })
+      projectFromApi({ id: 3, name: "Zouérat 1", capital: "0.00", logo_url: null, ...stamps })
         .status,
     ).toBe("active");
   });
 });
 
 describe("projectToApi", () => {
-  it("sends the trimmed name, the site, the status and the capital as typed", () => {
+  it("sends the trimmed name, the status and the capital as typed", () => {
     expect(
-      projectToApi({ name: " Sfariyat 3 ", site: "sfariyat", status: "active", capital: 250000 }),
+      projectToApi({ name: " Sfariyat 3 ", status: "active", capital: 250000, phones: [] }),
     ).toEqual({
       name: "Sfariyat 3",
-      site: "sfariyat",
       status: "active",
       capital: "250000",
+      phones: [],
     });
+  });
+
+  it("sends the phones typed, in the backend's form, leaving the empty ones out", () => {
+    expect(
+      projectToApi({
+        name: "Sfariyat 3",
+        status: "active",
+        capital: 0,
+        phones: ["22 41 18 30", " ", "+222 46 10 93 25"],
+      }).phones,
+    ).toEqual(["+22222411830", "+22246109325"]);
+  });
+});
+
+describe("projectPhoneSlots", () => {
+  it("gives three phone fields, filled with the project's phones", () => {
+    expect(projectPhoneSlots([])).toEqual(["", "", ""]);
+    expect(projectPhoneSlots(["+222 22 41 18 30"])).toEqual(["+222 22 41 18 30", "", ""]);
+  });
+});
+
+describe("projectFormData", () => {
+  it("sends the fields as a form, with the chosen logo", async () => {
+    const logo = new File(["x"], "logo.png");
+    const form = projectFormData({
+      name: " Sfariyat 3 ",
+      status: "active",
+      capital: 250000,
+      phones: [],
+      logo: await logoFiles(logo),
+    });
+
+    expect(form.get("name")).toBe("Sfariyat 3");
+    expect(form.get("status")).toBe("active");
+    expect(form.get("capital")).toBe("250000");
+    expect(form.get("logo")).toBeInstanceOf(File);
+    expect(form.getAll("phones")).toEqual([]);
+  });
+
+  it("sends each phone once in the form", async () => {
+    const form = projectFormData({
+      name: "Sfariyat 3",
+      status: "active",
+      capital: 0,
+      phones: ["22411830", "46109325", ""],
+      logo: await logoFiles(),
+    });
+
+    expect(form.getAll("phones")).toEqual(["+22222411830", "+22246109325"]);
+  });
+
+  it("sends no logo when none is chosen", async () => {
+    expect(
+      projectFormData({
+        name: "Sfariyat 3",
+        status: "active",
+        capital: 0,
+        phones: [],
+        logo: await logoFiles(),
+      }).has("logo"),
+    ).toBe(false);
   });
 });
 
 describe("projectErrorsFromApi", () => {
   it("puts the backend errors on our fields", () => {
-    expect(projectErrorsFromApi({ name: "Trop long.", other: "x" })).toEqual({
-      name: "Trop long.",
-    });
+    expect(
+      projectErrorsFromApi({
+        name: "Trop long.",
+        logo: "Trop lourd.",
+        phones: "Numéro invalide.",
+        other: "x",
+      }),
+    ).toEqual({ name: "Trop long.", logo: "Trop lourd.", phones: "Numéro invalide." });
   });
 });
 
@@ -273,7 +402,7 @@ describe("grinderErrorsFromApi", () => {
 
 describe("isProjectField and isGrinderField", () => {
   it("knows the form fields only", () => {
-    expect(isProjectField("site")).toBe(true);
+    expect(isProjectField("logo")).toBe(true);
     expect(isProjectField("code")).toBe(false);
     expect(isGrinderField("number")).toBe(true);
     expect(isGrinderField("name")).toBe(false);

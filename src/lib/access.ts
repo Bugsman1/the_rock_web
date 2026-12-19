@@ -20,6 +20,8 @@ import {
   SHIPMENTS_HREF,
   SUPPLIERS_HREF,
   USERS_HREF,
+  VEHICLES_HREF,
+  MINES_HREF,
 } from "./routes";
 
 export const modules = [
@@ -40,6 +42,8 @@ export const modules = [
   "daily_cash",
   "accounting",
   "report_schedules",
+  "vehicles",
+  "mines",
 ] as const;
 
 export type Module = (typeof modules)[number];
@@ -77,6 +81,8 @@ export function emptyRights(): Rights {
     daily_cash: noRights,
     accounting: noRights,
     report_schedules: noRights,
+    vehicles: noRights,
+    mines: noRights,
   };
 }
 
@@ -112,7 +118,14 @@ export function accessFromApi(me: ApiSchema<"Me">): Access {
     userId: String(me.id),
     superuser,
     rights: projectScoped
-      ? { ...granted, audit: noRights, accounting: noRights, report_schedules: noRights }
+      ? {
+          ...granted,
+          audit: noRights,
+          accounting: noRights,
+          report_schedules: noRights,
+          vehicles: noRights,
+          mines: noRights,
+        }
       : granted,
   };
 }
@@ -138,6 +151,8 @@ const sectionModules: readonly (readonly [string, Module])[] = [
   [CASH_HREF, "cash"],
   [DAILY_CASH_HREF, "daily_cash"],
   [ACCOUNTING_HREF, "accounting"],
+  [VEHICLES_HREF, "vehicles"],
+  [MINES_HREF, "mines"],
 ];
 
 const openToEveryone: readonly string[] = [SETTINGS_PROFILE_HREF, SETTINGS_LANGUAGE_HREF];

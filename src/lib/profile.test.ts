@@ -7,6 +7,7 @@ const me: Parameters<typeof profileFromApi>[0] = {
   phone: "+222 22 41 18 30",
   is_superuser: false,
   role: { id: 2, name: "supervisor", is_project_scoped: true, permissions: [] },
+  expires_at: null,
 };
 
 describe("displayName", () => {

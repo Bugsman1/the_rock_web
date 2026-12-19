@@ -35,7 +35,6 @@ function apiProject(id: number) {
   return {
     id,
     name: `Projet ${id}`,
-    site: "zouerat",
     status: "active",
     is_active: true,
     created_at: "2026-10-01T08:00:00Z",

@@ -135,9 +135,11 @@
       "settlement": "التسوية النهائية",
       "accounting": "المحاسبة",
       "treasury": "الصندوق",
+      "vehicles": "المركبات والمعدات",
       "employees": "الموظفون والرواتب",
       "inventory": "المخزون",
       "suppliers": "إدارة الموردين",
+      "mines": "المجاهر",
       "users": "المستخدمون والصلاحيات",
       "auditLog": "سجل التغييرات"
     },
@@ -247,10 +249,6 @@
     },
     "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات."
   },
-  "sites": {
-    "zouerat": "ازويرات",
-    "sfariyat": "الصفريات"
-  },
   "activityStatuses": {
     "active": "نشط",
     "maintenance": "في الصيانة",
@@ -289,9 +287,10 @@
       "edit": "تعديل المشروع",
       "fields": {
         "name": "اسم المشروع",
-        "site": "المكان",
         "status": "الحالة",
-        "capital": " الرصيد الافتتاحي"
+        "capital": " الرصيد الافتتاحي",
+        "logo": "الشعار",
+        "phone": "الهاتف {number}"
       },
       "form": {
         "newTitle": "مشروع جديد",
@@ -309,7 +308,8 @@
         "deleting": "جارٍ حذف المشروع",
         "failed": "تعذر حذف المشروع، حاول مرة أخرى بعد قليل"
       },
-      "capitalInvalid": "أدخل رأس مال لا يقل عن 0"
+      "capitalInvalid": "أدخل رأس مال لا يقل عن 0",
+      "logoTooLarge": "يجب ألا يتجاوز حجم الشعار 5 ميغابايت"
     },
     "grinders": {
       "title": "الآلات",
@@ -488,7 +488,9 @@
         "daily_cash": "الصندوق اليومي",
         "accounting": "المحاسبة",
         "dashboard": "لوحة التحكم",
-        "report_schedules": "إرسال التقارير اليومية"
+        "report_schedules": "إرسال التقارير اليومية",
+        "vehicles": "المركبات والمعدات",
+        "mines": "المجاهر"
       },
       "form": {
         "newTitle": "دور جديد",
@@ -532,7 +534,8 @@
         "phoneTaken": "هذا الرقم مسجل للعميل {name}",
         "totalBelowPaid": "لا يمكن أن يقل إجمالي النقل عن المبلغ المدفوع ({paid}).",
         "bagsBelowTest": "يجب أن يكون عدد الأكياس أكثر من أكياس التجربة ({testBags})",
-        "passengerFareRequired": "أدخل سعر نقل الراكب، فالشحنة فيها ركاب"
+        "passengerFareRequired": "أدخل سعر نقل الراكب، فالشحنة فيها ركاب",
+        "taxAboveFare": "لا يمكن أن تتجاوز الضريبة على الكيس سعر نقل الكيس"
       },
       "mill": "المشروع",
       "notes": "ملاحظات",
@@ -568,7 +571,13 @@
       "debt": "الدين",
       "debtNotes": "سبب الدين",
       "passengersTransportMethod": "وسيلة نقل الركاب",
-      "sameVehicle": "نفس وسيلة نقل الأكياس"
+      "sameVehicle": "نفس وسيلة نقل الأكياس",
+      "driver": "السائق",
+      "passengersDriver": "سائق الركاب",
+      "outsideDriver": "سائق من الخارج",
+      "vehicleOption": "{name} · {plate}",
+      "taxPerBag": "الضريبة على الكيس",
+      "taxesTotal": "الضرائب المدفوعة من الصندوق"
     },
     "totalBags": "إجمالي الأكياس في جميع المشاريع",
     "clientsLabel": "العملاء",
@@ -694,8 +703,6 @@
   },
   "milling": {
     "title": "الطحن",
-    "siteFilter": "التصفية حسب الموقع",
-    "allSites": "الكل",
     "kpis": {
       "machinesRunning": "الآلات العاملة"
     },
@@ -1299,6 +1306,121 @@
       "priceInvalid": "أدخل سعرًا صحيحًا لا يقل عن 0"
     }
   },
+  "vehicles": {
+    "title": "المركبات والمعدات",
+    "listTitle": "قائمة المركبات والمعدات",
+    "new": "مركبة أو معدّة جديدة",
+    "empty": "لا توجد مركبات أو معدات بعد.",
+    "open": "فتح {name}",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "fields": {
+      "name": "الاسم",
+      "plate": "رقم اللوحة",
+      "openingBalance": "الرصيد الافتتاحي",
+      "income": "الدخل",
+      "expense": "المصاريف",
+      "balance": "الرصيد"
+    },
+    "form": {
+      "newTitle": "مركبة أو معدّة جديدة",
+      "editTitle": "تعديل المركبة أو المعدّة",
+      "create": "إضافة",
+      "save": "حفظ التعديلات",
+      "saving": "جارٍ الحفظ"
+    },
+    "remove": {
+      "title": "حذف المركبة أو المعدّة",
+      "question": "حذف {name}؟ لا يمكن التراجع عن ذلك."
+    },
+    "errors": {
+      "balanceInvalid": "أدخل رصيدًا صحيحًا"
+    },
+    "pdfFileName": "كشف-حساب-{plate}-{language}.pdf"
+  },
+  "mines": {
+    "title": "المجاهر",
+    "listTitle": "قائمة المجاهر",
+    "new": "مجهر جديد",
+    "empty": "لا توجد مجاهر بعد.",
+    "noResults": "لا يوجد مجهر يطابق هذا البحث.",
+    "open": "فتح {name}",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "fields": {
+      "name": "الاسم",
+      "latitude": "خط العرض",
+      "longitude": "خط الطول",
+      "coordinates": "إحداثيات GPS",
+      "income": "الدخل",
+      "expense": "المصاريف",
+      "balance": "الرصيد"
+    },
+    "form": {
+      "newTitle": "مجهر جديد",
+      "editTitle": "تعديل المجهر",
+      "create": "إضافة",
+      "save": "حفظ التعديلات",
+      "saving": "جارٍ الحفظ"
+    },
+    "remove": {
+      "title": "حذف المجهر",
+      "question": "حذف {name}؟ لا يمكن التراجع عن ذلك."
+    },
+    "pdfFileName": "كشف-حساب-{name}-{language}.pdf",
+    "errors": {
+      "latitudeInvalid": "أدخل خط عرض بين -90 و90",
+      "longitudeInvalid": "أدخل خط طول بين -180 و180"
+    }
+  },
+  "account": {
+    "edit": "تعديل",
+    "delete": "حذف",
+    "save": "حفظ التعديلات",
+    "saving": "جارٍ الحفظ",
+    "amountInvalid": "أدخل مبلغًا أكبر من 0",
+    "statement": {
+      "title": "كشف الحساب",
+      "period": "الفترة",
+      "opening": "الرصيد في بداية الفترة",
+      "closing": "الرصيد في نهاية الفترة",
+      "income": "الدخل",
+      "expense": "المصاريف",
+      "empty": "لا يوجد دخل أو مصروف في هذه الفترة.",
+      "editLabel": "تعديل عملية {date}",
+      "deleteLabel": "حذف عملية {date}",
+      "columns": {
+        "date": "التاريخ",
+        "category": "الفئة",
+        "description": "الوصف",
+        "income": "الدخل",
+        "expense": "المصروف",
+        "balance": "الرصيد بعدها",
+        "actions": "إجراءات"
+      },
+      "pdf": "PDF",
+      "pdfLabel": "تنزيل كشف الحساب PDF",
+      "pdfFailed": "تعذّر تنزيل كشف الحساب، حاول مجددًا."
+    },
+    "transactions": {
+      "addIncome": "تسجيل دخل",
+      "addExpense": "تسجيل مصروف",
+      "incomeTitle": "دخل جديد",
+      "expenseTitle": "مصروف جديد",
+      "editTitle": "تعديل العملية",
+      "create": "تسجيل",
+      "categoryPlaceholder": "اختر الفئة",
+      "fields": {
+        "category": "الفئة",
+        "amount": "المبلغ",
+        "date": "التاريخ",
+        "time": "الوقت",
+        "description": "الوصف"
+      },
+      "removeTitle": "حذف العملية",
+      "removeQuestion": "حذف {category} بمبلغ {amount} بتاريخ {date}؟"
+    }
+  },
   "auditLog": {
     "title": "سجل التغييرات",
     "listTitle": "التغييرات المسجّلة",
@@ -1540,7 +1662,16 @@
     "reportScheduleUpdated": "تم تعديل الجدول",
     "reportScheduleDeleted": "تم حذف الجدول",
     "reportScheduleSent": "تم إرسال التقرير",
-    "resourceDeleted": "تم حذف المورد"
+    "resourceDeleted": "تم حذف المورد",
+    "vehicleAdded": "تمت إضافة المركبة أو المعدّة",
+    "vehicleUpdated": "تم حفظ التعديلات",
+    "vehicleDeleted": "تم حذف المركبة أو المعدّة",
+    "accountTransactionAdded": "تم تسجيل العملية",
+    "accountTransactionUpdated": "تم تعديل العملية",
+    "accountTransactionDeleted": "تم حذف العملية",
+    "mineAdded": "تمت إضافة المجهر",
+    "mineUpdated": "تم حفظ التعديلات",
+    "mineDeleted": "تم حذف المجهر"
   },
   "cash": {
     "title": "الصندوق",
@@ -1665,6 +1796,11 @@
       "payLabel": "دفع نقل الشحنة {number}",
       "form": {
         "title": "دفع نقل الشحنة {number}",
+        "driver": "السائق",
+        "drivers": {
+          "bags": "سائق الأكياس",
+          "passengers": "سائق الركاب"
+        },
         "amount": "المبلغ",
         "date": "تاريخ الدفع",
         "time": "وقت الدفع",
@@ -1806,6 +1942,7 @@
     "income": "الدخل",
     "expense": "المصروفات",
     "netProfit": "صافي الربح",
+    "netLoss": "صافي الخسارة",
     "unapproved": "بانتظار الاعتماد",
     "profitLoss": {
       "incomeTitle": "الدخل حسب الفئة",
@@ -1813,7 +1950,8 @@
       "total": "المجموع",
       "category": "الفئة",
       "amount": "المبلغ",
-      "empty": "لا توجد حركات معتمدة في هذه الفترة."
+      "empty": "لا توجد حركات معتمدة في هذه الفترة.",
+      "statementLabel": "كشف فئة {category}"
     },
     "summary": "الملخص",
     "summaryEmpty": "لا ملخص لهذا المشروع.",
@@ -1845,6 +1983,11 @@
       "failed": "تعذّر تنفيذ الإجراء."
     },
     "shipmentReturns": {
+      "filters": {
+        "label": "تصفية الاسترجاعات",
+        "all": "الكل",
+        "waiting": "بانتظار الإجراء"
+      },
       "title": "عوائد الشحنات المسوّاة",
       "empty": "لا توجد شحنات مسوّاة في هذا المشروع.",
       "settlement": "التسوية",
@@ -1888,6 +2031,27 @@
       "profitLoss": "الدخل والمصروفات",
       "balances": "المستحقات والديون"
     },
-    "profits": "الأرباح"
+    "profits": "الأرباح",
+    "categoryStatement": {
+      "title": "الحركات",
+      "opening": "الرصيد في بداية الفترة",
+      "income": "المداخيل",
+      "expense": "المصاريف",
+      "closing": "الرصيد في نهاية الفترة",
+      "empty": "لا توجد حركات معتمدة لهذه الفئة في هذه الفترة.",
+      "columns": {
+        "date": "التاريخ",
+        "category": "الفئة",
+        "party": "الطرف",
+        "description": "الوصف",
+        "income": "مدخول",
+        "expense": "مصروف",
+        "balance": "الرصيد بعد"
+      },
+      "pdf": "PDF",
+      "pdfLabel": "تحميل الكشف بصيغة PDF",
+      "pdfFailed": "تعذر تحميل الكشف، حاول مرة أخرى.",
+      "pdfFileName": "kashf-{category}-{language}.pdf"
+    }
   }
 }

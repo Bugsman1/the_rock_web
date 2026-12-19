@@ -46,7 +46,6 @@ describe("getProjects", () => {
             {
               id: 3,
               name: "Zouérat 1",
-              site: "zouerat",
               status: "active",
               capital: "1000.00",
               ...stamps,
@@ -57,7 +56,7 @@ describe("getProjects", () => {
     );
 
     expect(await getProjects()).toEqual([
-      { id: "3", name: "Zouérat 1", site: "zouerat", status: "active", capital: 1000 },
+      { id: "3", name: "Zouérat 1", status: "active", capital: 1000, phones: [] },
     ]);
     expect(requested?.searchParams.get("ordering")).toBe("name");
   });
@@ -96,28 +95,49 @@ describe("getGrinders", () => {
 });
 
 describe("createProject and updateProject", () => {
-  it("sends the project", async () => {
-    let body: unknown;
+  it("sends the project as a form", async () => {
+    let body: Record<string, FormDataEntryValue> = {};
     server.use(
       http.post(`${API}/projects/`, async ({ request }) => {
-        body = await request.json();
+        body = Object.fromEntries(await request.formData());
         return HttpResponse.json({}, { status: 201 });
       }),
     );
 
     expect(
-      await createProject({ name: "Zouérat 2", site: "zouerat", status: "active", capital: 0 }),
-    ).toEqual({ ok: true });
-    expect(body).toEqual({ name: "Zouérat 2", site: "zouerat", status: "active", capital: "0" });
+      await createProject({ name: "Zouérat 2", status: "active", capital: 0, phones: [] }),
+    ).toEqual({
+      ok: true,
+    });
+    expect(body).toEqual({ name: "Zouérat 2", status: "active", capital: "0" });
+  });
+
+  it("sends an edit without a new logo as JSON, so its phones can all be cleared", async () => {
+    let body: unknown;
+    server.use(
+      http.patch(`${API}/projects/3/`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+
+    await updateProject("3", {
+      name: "Zouérat 1",
+      status: "active",
+      capital: 0,
+      phones: ["", "", ""],
+    });
+
+    expect(body).toEqual({ name: "Zouérat 1", status: "active", capital: "0", phones: [] });
   });
 
   it("refuses a malformed id without calling the backend", async () => {
     expect(
       await updateProject("../1", {
         name: "Zouérat 2",
-        site: "zouerat",
         status: "active",
         capital: 0,
+        phones: [],
       }),
     ).toEqual({ ok: false, fieldErrors: {}, failed: true });
   });
