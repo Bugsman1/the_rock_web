@@ -55,6 +55,21 @@ describe("SettlementScreen", () => {
     ]);
   });
 
+  it("shows the taxes of the mill's own vehicle when the settlement charges some", async () => {
+    server.use(
+      http.get(`${API}/settlements/4/`, () =>
+        HttpResponse.json({
+          ...apiSettlement,
+          totals: { ...apiSettlement.totals, taxes: "320.00" },
+        }),
+      ),
+    );
+    openAt("/fr/settlements/4");
+
+    const row = (await screen.findByText(text.totals.taxes)).closest("tr");
+    expect(row && cellsOf(row)).toEqual([text.totals.taxes, money(320)]);
+  });
+
   it("changes the amounts entered for the settlement", async () => {
     let sent: unknown;
     server.use(

@@ -18,7 +18,11 @@ type PaymentTarget = Pick<ShipmentRecord, "amountLeft" | "driversLeft">;
 const paymentParts = ["all", "bags", "passengers"] as const satisfies readonly PaymentPart[];
 
 export function firstPartToPay(shipment: PaymentTarget): PaymentPart {
-  return shipment.driversLeft === undefined ? "all" : "bags";
+  if (shipment.driversLeft === undefined) {
+    return "all";
+  }
+
+  return shipment.driversLeft.bags > 0 ? "bags" : "passengers";
 }
 
 export function amountLeftFor(shipment: PaymentTarget, part: PaymentPart): number {

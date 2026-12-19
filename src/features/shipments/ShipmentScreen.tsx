@@ -14,7 +14,8 @@ import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { shipmentsHistoryHref, shipmentsProjectHref } from "@/lib/routes";
 import { isInProgress } from "@/lib/shipments";
-import { TestBagsDialog } from "./TestBagsDialog";
+import { BagCountDialog } from "./BagCountDialog";
+import type { BagCountKind } from "./shipmentBagCounts";
 import { EditShipmentForm } from "./ShipmentForm";
 import { cancelShipment, getShipment, getVehicleChoices } from "./shipmentsApi";
 import { DebtForm, DebtPanel } from "./DebtForm";
@@ -48,6 +49,7 @@ export function ShipmentScreen() {
   const debtTitle = useTranslations("shipments.debtForm");
   const cancel = useTranslations("shipments.cancel");
   const testBags = useTranslations("shipments.testBags");
+  const takenBackBags = useTranslations("shipments.takenBackBags");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
@@ -56,7 +58,10 @@ export function ShipmentScreen() {
   const replace = useReplace();
   const [addingDebt, setAddingDebt] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [settingTestBags, setSettingTestBags] = useState(false);
+  const [bagCount, setBagCount] = useState<{ kind: BagCountKind; open: boolean }>({
+    kind: "testBags",
+    open: false,
+  });
   const projectName = findProject(projects, shipment.project)?.name ?? "—";
 
   return (
@@ -73,9 +78,23 @@ export function ShipmentScreen() {
         {canEdit && isInProgress(shipment) ? (
           <div className="flex flex-wrap items-center gap-3">
             {shipment.bagCount > 0 ? (
-              <Button variant="secondary" width="auto" onClick={() => setSettingTestBags(true)}>
+              <Button
+                variant="secondary"
+                width="auto"
+                onClick={() => setBagCount({ kind: "testBags", open: true })}
+              >
                 <Icon name="packages" />
                 {testBags("button")}
+              </Button>
+            ) : null}
+            {shipment.remainingBags > 0 || shipment.takenBackBags > 0 ? (
+              <Button
+                variant="secondary"
+                width="auto"
+                onClick={() => setBagCount({ kind: "takenBackBags", open: true })}
+              >
+                <Icon name="shopping-bag" />
+                {takenBackBags("button")}
               </Button>
             ) : null}
             <Button variant="danger" width="auto" onClick={() => setCancelling(true)}>
@@ -94,7 +113,7 @@ export function ShipmentScreen() {
         <h2 className="text-ink text-[18px] font-bold">{t("detailsTitle")}</h2>
         {canEdit ? (
           <EditShipmentForm
-            key={`${shipment.bagCount}-${shipment.testBags}`}
+            key={`${shipment.bagCount}-${shipment.testBags}-${shipment.takenBackBags}`}
             shipment={shipment}
             projects={projects}
             vehicles={vehicles}
@@ -105,12 +124,14 @@ export function ShipmentScreen() {
         )}
       </div>
 
-      <TestBagsDialog
+      <BagCountDialog
+        key={bagCount.kind}
         shipment={shipment}
-        open={settingTestBags}
-        onClose={() => setSettingTestBags(false)}
+        kind={bagCount.kind}
+        open={bagCount.open}
+        onClose={() => setBagCount({ ...bagCount, open: false })}
         onSaved={() => {
-          setSettingTestBags(false);
+          setBagCount({ ...bagCount, open: false });
           void revalidator.revalidate();
         }}
       />

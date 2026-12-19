@@ -13,6 +13,7 @@ export type SettlementTotals = {
   bagsTransport: number;
   passengersTransport: number;
   unloading: number;
+  taxes: number;
   gold: number;
   shipmentsDebt: number;
   grindingCost: number;
@@ -74,6 +75,7 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
       bagsTransport: fromDecimal(totals.bags_transport),
       passengersTransport: fromDecimal(totals.passengers_transport),
       unloading: fromDecimal(totals.unloading),
+      taxes: fromDecimal(totals.taxes),
       gold: fromDecimal(totals.gold),
       shipmentsDebt: fromDecimal(totals.debt),
       grindingCost: fromDecimal(totals.grinding_cost),

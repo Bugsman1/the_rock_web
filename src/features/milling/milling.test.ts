@@ -102,6 +102,7 @@ describe("shipments in grinding", () => {
       arrivedAt: "2026-10-08T01:00:00.000Z",
       bagCount: 16,
       testBags: 0,
+      takenBackBags: 0,
       remainingBags: 10,
       project: "3",
       status: "grinding",

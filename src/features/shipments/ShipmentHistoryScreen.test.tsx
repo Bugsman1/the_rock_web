@@ -34,6 +34,7 @@ function record(shipmentNumber: string, customerName: string, arrivedAt: string)
     arrivedAt,
     bagCount: 10,
     testBags: 0,
+    takenBackBags: 0,
     remainingBags: 0,
     project: "3",
     status: "completed",

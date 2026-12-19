@@ -103,5 +103,6 @@ export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues 
     debtNotes: "",
     mill: shipment.project,
     notes: shipment.notes,
+    paidFromDailyCash: false,
   };
 }

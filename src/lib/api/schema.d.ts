@@ -2212,14 +2212,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         get: operations["mines_list"];
         put?: never;
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         post: operations["mines_create"];
         delete?: never;
@@ -2236,26 +2238,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         get: operations["mines_retrieve"];
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         put: operations["mines_update"];
         post?: never;
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         delete: operations["mines_destroy"];
         options?: never;
         head?: never;
         /**
-         * @description Mines with their GPS coordinates, each with its account: total_income, total_expense
-         *     and balance (incomes − expenses). Not deleted while it has transactions.
+         * @description Mines with their GPS coordinates, each with its account: opening_balance,
+         *     total_income, total_expense and balance (opening balance + incomes − expenses). Not
+         *     deleted while it has transactions.
          */
         patch: operations["mines_partial_update"];
         trace?: never;
@@ -4066,6 +4072,8 @@ export interface components {
             refining_operation: $Read<number | null>;
             /** تمويل صندوق المصاريف اليومية */
             daily_funding: $Read<number | null>;
+            /** الشحنة الخاضعة للضريبة */
+            taxed_shipment: $Read<number | null>;
             /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
@@ -5197,13 +5205,18 @@ export interface components {
              * Format: decimal
              */
             longitude: string;
+            /**
+             * الرصيد الافتتاحي
+             * Format: decimal
+             */
+            opening_balance?: string;
             /** Format: decimal */
             total_income: $Read<string>;
             /** Format: decimal */
             total_expense: $Read<string>;
             /**
              * Format: decimal
-             * @description Incomes − expenses.
+             * @description Opening balance + incomes − expenses.
              */
             balance: $Read<string>;
             /**
@@ -5244,7 +5257,7 @@ export interface components {
             longitude: string;
             /**
              * Format: decimal
-             * @description Incomes − expenses before date__gte (0 without it).
+             * @description The mine's opening balance, plus incomes − expenses before date__gte.
              */
             opening_balance: string;
             /** Format: decimal */
@@ -6065,6 +6078,8 @@ export interface components {
             refining_operation?: $Read<number | null>;
             /** تمويل صندوق المصاريف اليومية */
             daily_funding?: $Read<number | null>;
+            /** الشحنة الخاضعة للضريبة */
+            taxed_shipment?: $Read<number | null>;
             /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
@@ -6722,13 +6737,18 @@ export interface components {
              * Format: decimal
              */
             longitude?: string;
+            /**
+             * الرصيد الافتتاحي
+             * Format: decimal
+             */
+            opening_balance?: string;
             /** Format: decimal */
             total_income?: $Read<string>;
             /** Format: decimal */
             total_expense?: $Read<string>;
             /**
              * Format: decimal
-             * @description Incomes − expenses.
+             * @description Opening balance + incomes − expenses.
              */
             balance?: $Read<string>;
             /**
@@ -7091,6 +7111,11 @@ export interface components {
              * Format: double
              */
             test_bags_count?: number;
+            /**
+             * الأكياس المسترجعة
+             * Format: double
+             */
+            taken_back_bags_count?: number;
             /**
              * تكلفة نقل الكيس
              * Format: decimal
@@ -7458,6 +7483,8 @@ export interface components {
             description?: string;
             /** دفعة الشحنة */
             shipment_payment?: $Read<number | null>;
+            /** الشحنة */
+            shipment?: $Read<number | null>;
             created_by_name?: $Read<string | null>;
             /**
              * تاريخ الإنشاء
@@ -8122,7 +8149,7 @@ export interface components {
             arrival_date: string;
             /**
              * Format: decimal
-             * @description Bags + passengers transport + unloading.
+             * @description Bags + passengers transport + unloading + taxes.
              */
             transport_cost: string;
             /**
@@ -8193,7 +8220,7 @@ export interface components {
             arrival_date: string;
             /**
              * Format: decimal
-             * @description Bags + passengers transport + unloading.
+             * @description Bags + passengers transport + unloading + taxes.
              */
             transport_cost: string;
             /**
@@ -8257,6 +8284,8 @@ export interface components {
             /** Format: decimal */
             unloading: string;
             /** Format: decimal */
+            taxes: string;
+            /** Format: decimal */
             gold: string;
             /** Format: decimal */
             bags: string;
@@ -8309,6 +8338,11 @@ export interface components {
              * Format: double
              */
             test_bags_count?: number;
+            /**
+             * الأكياس المسترجعة
+             * Format: double
+             */
+            taken_back_bags_count?: number;
             /**
              * تكلفة نقل الكيس
              * Format: decimal
@@ -8537,9 +8571,10 @@ export interface components {
          *     * `shipment_debt` - دين شحنة
          *     * `settlement_debt` - الدين الإضافي للتسوية
          *     * `daily_funding` - تمويل صندوق المصاريف اليومية
+         *     * `shipment_taxes` - ضرائب الشحنة
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes";
         StatementCategory: {
             id: number;
             value: string;
@@ -9002,8 +9037,10 @@ export interface components {
             category: number;
             category_name: string;
             description: string;
-            /** @description The shipment payment this income comes from (read-only there); null: written by hand. */
+            /** @description The shipment payment this income came from, as payments were split before; null otherwise. */
             shipment_payment: number | null;
+            /** @description The shipment whose transport this income is (read-only there); null: written by hand. */
+            shipment: number | null;
             /** Format: decimal */
             amount: string;
             /**
@@ -9034,6 +9071,8 @@ export interface components {
             description?: string;
             /** دفعة الشحنة */
             shipment_payment: $Read<number | null>;
+            /** الشحنة */
+            shipment: $Read<number | null>;
             created_by_name: $Read<string | null>;
             /**
              * تاريخ الإنشاء
@@ -9879,8 +9918,9 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `shipment_taxes` - ضرائب الشحنة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -10246,8 +10286,9 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `shipment_taxes` - ضرائب الشحنة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -10389,8 +10430,9 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
+                 *     * `shipment_taxes` - ضرائب الشحنة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة

@@ -6,6 +6,8 @@ import {
   passengersCost,
   shipmentErrorsFromApi,
   shipmentToApi,
+  firstPaymentToApi,
+  driversTransportTotal,
   transportTotal,
   createNewShipmentSchema,
 } from "./shipments";
@@ -61,6 +63,52 @@ describe("transport cost", () => {
 
 describe("backend form", () => {
   const values = filledShipmentValues;
+
+  describe("firstPaymentToApi", () => {
+    it("pays the whole transport only when it is paid by the daily cash", () => {
+      expect(firstPaymentToApi(values)).toEqual({});
+      expect(firstPaymentToApi({ ...values, paidFromDailyCash: true })).toEqual({
+        current_payment: "3301",
+      });
+      expect(
+        firstPaymentToApi({
+          ...values,
+          paidFromDailyCash: true,
+          bagFare: 0,
+          passengerCount: Number.NaN,
+        }),
+      ).toEqual({});
+    });
+
+    it("pays only the drivers outside the mill", () => {
+      expect(
+        firstPaymentToApi({
+          ...values,
+          paidFromDailyCash: true,
+          vehicle: "4",
+          passengersTransportMethod: "other",
+        }),
+      ).toEqual({ current_payment: "101" });
+      expect(firstPaymentToApi({ ...values, paidFromDailyCash: true, vehicle: "4" })).toEqual({});
+    });
+  });
+
+  describe("driversTransportTotal", () => {
+    it("leaves out what the mill's own vehicles carry", () => {
+      expect(driversTransportTotal(values)).toBe(3301);
+      expect(driversTransportTotal({ ...values, vehicle: "4" })).toBe(0);
+      expect(
+        driversTransportTotal({ ...values, vehicle: "4", passengersTransportMethod: "other" }),
+      ).toBe(101);
+      expect(
+        driversTransportTotal({
+          ...values,
+          passengersTransportMethod: "other",
+          passengersVehicle: "5",
+        }),
+      ).toBe(3200);
+    });
+  });
 
   describe("shipmentToApi", () => {
     it("sends the fares as typed, the ids as numbers and trimmed texts, and no status or payment", () => {

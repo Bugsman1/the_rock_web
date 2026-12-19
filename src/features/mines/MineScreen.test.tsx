@@ -115,7 +115,12 @@ describe("MineScreen changes", () => {
           method: "PATCH",
           path: "/mines/3/",
           query: "",
-          body: { name: "Mine de Tasiast", latitude: "20.567500", longitude: "-15.600000" },
+          body: {
+            name: "Mine de Tasiast",
+            latitude: "20.567500",
+            longitude: "-15.600000",
+            opening_balance: "0",
+          },
           key: null,
         },
       ]),

@@ -1,7 +1,9 @@
-import { useWatch } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import type { UseFormReturn } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { FormSection } from "@/components/ui/Cards";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { FieldError } from "@/components/ui/FieldError";
 import { ReadOnlyDateAndTime, ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { Select } from "@/components/ui/Select";
 import { TextArea, TextField } from "@/components/ui/TextField";
@@ -10,6 +12,7 @@ import { formatMoney } from "@/lib/format";
 import type { Project } from "@/lib/projects";
 import {
   bagsCost,
+  driversTransportTotal,
   hasBags,
   hasPassengers,
   passengersCost,
@@ -85,27 +88,51 @@ export function ShipmentArrivalFields({
 type TransportCostFieldsProps = {
   form: ShipmentForm;
   showDebt: boolean;
+  showDailyCashPayment: boolean;
 };
 
-export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps) {
+export function TransportCostFields({
+  form,
+  showDebt,
+  showDailyCashPayment,
+}: TransportCostFieldsProps) {
   const t = useTranslations("shipments.form");
   const locale = useLocale();
   const { control, register, formState } = form;
   const { errors } = formState;
-  const [bagCount, bagFare, passengerCount, passengerFare, unloadingFare, vehicle, taxPerBag] =
-    useWatch({
-      control,
-      name: [
-        "bagCount",
-        "bagFare",
-        "passengerCount",
-        "passengerFare",
-        "unloadingFare",
-        "vehicle",
-        "taxPerBag",
-      ],
-    });
-  const total = transportTotal({ bagCount, bagFare, passengerCount, passengerFare });
+  const [
+    bagCount,
+    bagFare,
+    passengerCount,
+    passengerFare,
+    unloadingFare,
+    vehicle,
+    taxPerBag,
+    passengersVehicle,
+    passengersTransportMethod,
+  ] = useWatch({
+    control,
+    name: [
+      "bagCount",
+      "bagFare",
+      "passengerCount",
+      "passengerFare",
+      "unloadingFare",
+      "vehicle",
+      "taxPerBag",
+      "passengersVehicle",
+      "passengersTransportMethod",
+    ],
+  });
+  const costs = { bagCount, bagFare, passengerCount, passengerFare };
+  const total = transportTotal(costs);
+  const taxes = bagsCost(bagCount, taxPerBag);
+  const driversTotal = driversTransportTotal({
+    ...costs,
+    vehicle,
+    passengersVehicle,
+    passengersTransportMethod,
+  });
 
   function money(amount: number) {
     return formatMoney(amount, locale);
@@ -157,6 +184,25 @@ export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps
 
       <ReadOnlyField label={t("transportTotal")} value={money(total)} emphasis />
 
+      {showDailyCashPayment && driversTotal > 0 ? (
+        <Controller
+          control={control}
+          name="paidFromDailyCash"
+          render={({ field, fieldState }) => (
+            <div className="flex flex-col gap-1">
+              <Checkbox
+                id="paidFromDailyCash"
+                label={t("paidFromDailyCash")}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+              />
+              <FieldError id="paidFromDailyCash-error" message={fieldState.error?.message} />
+            </div>
+          )}
+        />
+      ) : null}
+
       {vehicle === "" ? null : (
         <>
           <TextField
@@ -170,7 +216,9 @@ export function TransportCostFields({ form, showDebt }: TransportCostFieldsProps
             {...register("taxPerBag", { valueAsNumber: true })}
           />
 
-          <ReadOnlyField label={t("taxesTotal")} value={money(bagsCost(bagCount, taxPerBag))} />
+          <ReadOnlyField label={t("taxesTotal")} value={money(taxes)} />
+
+          <ReadOnlyField label={t("customerTotal")} value={money(total + taxes)} emphasis />
         </>
       )}
 

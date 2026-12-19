@@ -90,7 +90,7 @@ describe("NewSettlementScreen", () => {
     expect(screen.getByRole("option", { name: /SHP-00005/ })).toBeInTheDocument();
   });
 
-  it("settles a shipment still in progress partially, without its grinding", async () => {
+  it("settles a shipment still in progress partially, with the grinding of its bags", async () => {
     const asked = answerShipments([apiShipment(5, "grinding")]);
     let sent: unknown;
     server.use(
@@ -109,8 +109,8 @@ describe("NewSettlementScreen", () => {
     expect(screen.getByRole("option", { name: /SHP-00005/ })).toBeInTheDocument();
     expect(asked.at(-1)?.get("partially_settleable")).toBe("true");
     expect(asked.at(-1)?.has("settleable")).toBe(false);
-    expect(screen.queryByLabelText(text.fields.grindingCostPerBag)).not.toBeInTheDocument();
 
+    await user.type(screen.getByLabelText(text.fields.grindingCostPerBag), "250");
     await user.click(screen.getByLabelText(text.fields.includesPassengers));
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
@@ -119,7 +119,7 @@ describe("NewSettlementScreen", () => {
       customer: 7,
       kind: "partial",
       shipment: 5,
-      grinding_cost_per_bag: "0",
+      grinding_cost_per_bag: "250",
       includes_passengers: false,
       includes_debts: true,
     });

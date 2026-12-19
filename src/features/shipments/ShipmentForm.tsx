@@ -7,6 +7,7 @@ import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { useToast } from "@/components/ui/Toast";
 import { useCustomerChoices } from "@/components/customers/useCustomerSearch";
 import { useReplace } from "@/i18n/navigation";
+import { useCan } from "@/lib/accessContext";
 import { formatCount, formatMoney } from "@/lib/format";
 import type { Project } from "@/lib/projects";
 import { createNewShipmentSchema, isShipmentField, transportMethodKeys } from "./shipments";
@@ -74,6 +75,7 @@ export function NewShipmentForm({
         debtNotes: "",
         mill: defaultProject ?? projects[0]?.id ?? "",
         notes: "",
+        paidFromDailyCash: false,
       }}
       projects={projects}
       vehicles={vehicles}
@@ -117,6 +119,9 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
   const toast = useToast();
   const paid = mode.kind === "edit" ? mode.paid : 0;
   const testBags = mode.kind === "edit" ? mode.testBags : 0;
+  const can = useCan();
+  const paysFromDailyCash =
+    mode.kind === "create" && can("daily_cash", "add") && !can("cash", "add");
 
   const schema = useMemo(
     () =>
@@ -202,7 +207,11 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
       >
         <ShipmentClientFields form={form} choices={choices} newCustomer={newCustomer} />
         <ShipmentArrivalFields form={form} vehicles={vehicles} driversLocked={paid > 0} />
-        <TransportCostFields form={form} showDebt={mode.kind === "create"} />
+        <TransportCostFields
+          form={form}
+          showDebt={mode.kind === "create"}
+          showDailyCashPayment={paysFromDailyCash}
+        />
         <DestinationFields form={form} projects={projects} />
 
         <SaveFailureMessage failure={saveFailure.failure} />

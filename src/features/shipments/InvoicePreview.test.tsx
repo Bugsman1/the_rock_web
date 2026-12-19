@@ -89,6 +89,7 @@ describe("SavedShipment", () => {
           debtNotes: "",
           mill: "3",
           notes: "سبعة أكياس مبللة",
+          paidFromDailyCash: false,
         },
         expect.any(Function),
       );

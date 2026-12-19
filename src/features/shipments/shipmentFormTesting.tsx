@@ -167,6 +167,7 @@ export const filledShipmentValues: NewShipmentValues = {
   debtNotes: " Avance sur le prochain voyage ",
   mill: "3",
   notes: " Sacs mouillés ",
+  paidFromDailyCash: false,
 };
 
 export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentRecord {
@@ -179,6 +180,7 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     arrivedAt: "2026-10-01T08:00:00Z",
     bagCount: 10,
     testBags: 0,
+    takenBackBags: 0,
     remainingBags: 10,
     project: "2",
     status: "pending",
@@ -207,6 +209,15 @@ export const viewer: Access = {
   rights: {
     ...noAccess.rights,
     shipments: { view: true, add: false, edit: false, delete: false },
+  },
+};
+
+export const receptionist: Access = {
+  ...noAccess,
+  rights: {
+    ...noAccess.rights,
+    shipments: { view: true, add: true, edit: false, delete: false },
+    daily_cash: { view: true, add: true, edit: false, delete: false },
   },
 };
 

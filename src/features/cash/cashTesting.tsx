@@ -73,6 +73,7 @@ export const apiTransaction: ApiSchema<"CashTransaction"> = {
   cancelled_shipment: null,
   shipment_debt: null,
   daily_funding: null,
+  taxed_shipment: null,
   created_by_name: "Aicha",
   ...stamps,
 };

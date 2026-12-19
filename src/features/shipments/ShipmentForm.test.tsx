@@ -6,6 +6,7 @@ import messages from "@/messages/ar.json";
 import {
   form,
   pickClient,
+  receptionist,
   renderForm,
   typeNoTransportCost,
   customerPageFor,
@@ -246,5 +247,43 @@ describe("ShipmentForm", () => {
     await user.tab();
 
     expect(await screen.findByText(form.errors.amountInvalid)).toBeVisible();
+  });
+
+  it("lets a receptionist pay the whole transport from the daily cash", async () => {
+    const user = userEvent.setup();
+    renderForm(undefined, receptionist);
+
+    await pickClient(user);
+    await user.type(screen.getByLabelText(form.bagCount), "12");
+    await user.type(screen.getByLabelText(form.source), "الشامي");
+    await user.type(screen.getByLabelText(form.bagFare), "100");
+    await user.click(screen.getByLabelText(form.paidFromDailyCash));
+    await user.click(screen.getByRole("button", { name: form.submit }));
+
+    await waitFor(() =>
+      expect(createShipmentMock).toHaveBeenCalledWith(
+        expect.objectContaining({ bagCount: 12, bagFare: 100, paidFromDailyCash: true }),
+        expect.any(Function),
+      ),
+    );
+  });
+
+  it("offers no daily cash payment when the mill's own vehicles carry everything", async () => {
+    const user = userEvent.setup();
+    renderForm(undefined, receptionist);
+
+    await user.type(screen.getByLabelText(form.bagCount), "12");
+    await user.type(screen.getByLabelText(form.bagFare), "100");
+    expect(screen.getByLabelText(form.paidFromDailyCash)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(form.driver), "Camion Volvo · 1234 AB 00");
+
+    expect(screen.queryByLabelText(form.paidFromDailyCash)).toBeNull();
+  });
+
+  it("offers the daily cash payment to no one who pays from the Caisse", () => {
+    renderForm();
+
+    expect(screen.queryByLabelText(form.paidFromDailyCash)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ export type ShipmentRecord = {
   arrivedAt: IsoTimestamp;
   bagCount: number;
   testBags: number;
+  takenBackBags: number;
   remainingBags: number;
   project: ProjectId;
   status: ShipmentStatusKey;
@@ -64,6 +65,8 @@ export type DriversLeft = Record<DriverPart, number>;
 type DriverCosts = Pick<
   ApiSchema<"Shipment">,
   | "passengers_transport_method"
+  | "vehicle"
+  | "passengers_vehicle"
   | "bags_count"
   | "bag_transport_cost_per_bag"
   | "passengers_count"
@@ -82,11 +85,13 @@ export function driversLeftOf(shipment: DriverCosts): DriversLeft | undefined {
     return undefined;
   }
 
-  const bagsCost =
-    (shipment.bags_count ?? 0) * fromDecimal(shipment.bag_transport_cost_per_bag ?? "0");
-  const passengersCost =
-    (shipment.passengers_count ?? 0) *
-    fromDecimal(shipment.passenger_transport_cost_per_person ?? "0");
+  const bagsCost = shipment.vehicle
+    ? 0
+    : (shipment.bags_count ?? 0) * fromDecimal(shipment.bag_transport_cost_per_bag ?? "0");
+  const passengersCost = shipment.passengers_vehicle
+    ? 0
+    : (shipment.passengers_count ?? 0) *
+      fromDecimal(shipment.passenger_transport_cost_per_person ?? "0");
 
   return {
     bags: roundMoney(Math.max(bagsCost - paidFor(shipment, "bags"), 0)),
@@ -95,7 +100,7 @@ export function driversLeftOf(shipment: DriverCosts): DriversLeft | undefined {
 }
 
 export function bagsToGrind(record: ShipmentRecord): number {
-  return record.bagCount - record.testBags;
+  return record.bagCount - record.testBags - record.takenBackBags;
 }
 
 export function isInProgress(record: ShipmentRecord): boolean {
@@ -112,6 +117,7 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     arrivedAt: shipment.arrival_date,
     bagCount: shipment.bags_count ?? 0,
     testBags: shipment.test_bags_count ?? 0,
+    takenBackBags: shipment.taken_back_bags_count ?? 0,
     remainingBags: shipment.remaining_bags,
     project: String(shipment.project),
     status: statusOf(shipment.status),

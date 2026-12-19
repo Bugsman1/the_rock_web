@@ -55,6 +55,15 @@ describe("vehicleStatementFromApi", () => {
 
     expect(income?.editable).toBe(false);
   });
+
+  it("never lets the transport income of a shipment change", () => {
+    const [income] = vehicleStatementFromApi({
+      ...apiStatement,
+      transactions: apiStatement.transactions.map((line) => ({ ...line, shipment: 7 })),
+    }).lines;
+
+    expect(income?.editable).toBe(false);
+  });
 });
 
 describe("createVehicleSchema", () => {
@@ -66,11 +75,11 @@ describe("createVehicleSchema", () => {
     ).toEqual({ name: "Hilux", plate: "1234 AB 00", openingBalance: -500 });
   });
 
-  it("requires a name, a plate and a number", () => {
+  it("requires a name and a plate, not an opening balance", () => {
     const issues = schema.safeParse({ name: " ", plate: "", openingBalance: Number.NaN }).error
       ?.issues;
 
-    expect(issues?.map((issue) => issue.message)).toEqual(["required", "required", "amount"]);
+    expect(issues?.map((issue) => issue.message)).toEqual(["required", "required"]);
   });
 });
 
@@ -80,6 +89,11 @@ describe("vehicleToApi and vehicleErrorsFromApi", () => {
       name: "Hilux",
       plate_number: "1234",
       opening_balance: "-500",
+    });
+    expect(vehicleToApi({ name: "Hilux", plate: "1234", openingBalance: Number.NaN })).toEqual({
+      name: "Hilux",
+      plate_number: "1234",
+      opening_balance: "0",
     });
   });
 

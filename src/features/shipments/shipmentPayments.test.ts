@@ -68,6 +68,19 @@ describe("shipment details and debts", () => {
     expect(shipmentFromApi({ ...apiShipment, test_bags_count: undefined }).testBags).toBe(0);
   });
 
+  it("does not grind the bags the customer took back, still counted among the bags carried", () => {
+    const record = shipmentFromApi({
+      ...apiShipment,
+      bags_count: 10,
+      test_bags_count: 1,
+      taken_back_bags_count: 2.5,
+    });
+
+    expect([record.bagCount, record.takenBackBags, bagsToGrind(record)]).toEqual([10, 2.5, 6.5]);
+    expect(record.transportTotal).toBe(10 * 300 + 200);
+    expect(shipmentFromApi(apiShipment).takenBackBags).toBe(0);
+  });
+
   it("shows a shipment as refining once all its bags are ground, until the backend completes it", () => {
     expect(stageOf("pending", false)).toBe("pending");
     expect(stageOf("grinding", false)).toBe("grinding");

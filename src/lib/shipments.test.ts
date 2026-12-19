@@ -34,6 +34,14 @@ describe("driversLeftOf", () => {
     expect(driversLeftOf({ ...shipment, passengers_transport_method: undefined })).toBeUndefined();
   });
 
+  it("leaves nothing to pay a driver for what the mill's own vehicles carry", () => {
+    expect(driversLeftOf({ ...shipment, vehicle: 4 })).toEqual({ bags: 0, passengers: 400 });
+    expect(driversLeftOf({ ...shipment, passengers_vehicle: 5 })).toEqual({
+      bags: 3000,
+      passengers: 0,
+    });
+  });
+
   it("counts no bags' transport while the bags have not arrived", () => {
     expect(
       driversLeftOf({ ...shipment, bags_count: undefined, bag_transport_cost_per_bag: undefined }),

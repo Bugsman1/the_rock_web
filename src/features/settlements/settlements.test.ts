@@ -46,6 +46,7 @@ describe("settlementFromApi", () => {
       bagsTransport: 21000,
       passengersTransport: 3000,
       unloading: 400,
+      taxes: 0,
       gold: 12.25,
       shipmentsDebt: 250,
       grindingCost: 5000,

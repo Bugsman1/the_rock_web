@@ -45,6 +45,7 @@ describe("shipment drivers", () => {
 
     expect(readOnlyValue(form.taxesTotal)).toBe(formatMoney(500, "fr"));
     expect(readOnlyValue(form.transportTotal)).toBe(formatMoney(3200, "fr"));
+    expect(readOnlyValue(form.customerTotal)).toBe(formatMoney(3700, "fr"));
   });
 
   it("refuses a tax per bag above the fare per bag", async () => {

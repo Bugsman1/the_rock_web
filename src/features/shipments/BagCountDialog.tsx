@@ -10,63 +10,68 @@ import { useToast } from "@/components/ui/Toast";
 import { formatCount } from "@/lib/format";
 import { BAG_STEP } from "@/lib/grinding";
 import type { ShipmentRecord } from "@/lib/shipments";
-import { setTestBags } from "./shipmentsApi";
-import { bagsLeftAfterTest, createTestBagsSchema } from "./shipmentTestBags";
-import type { TestBagsValues } from "./shipmentTestBags";
+import { setBagCount } from "./shipmentsApi";
+import {
+  bagsLeftAfter,
+  createBagCountSchema,
+  mostBagsOf,
+  tooManyCountOf,
+} from "./shipmentBagCounts";
+import type { BagCountKind, BagCountValues } from "./shipmentBagCounts";
 
-type TestBagsDialogProps = {
+type BagCountDialogProps = {
   shipment: ShipmentRecord;
+  kind: BagCountKind;
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
 
-function TestBagsForm({ shipment, onClose, onSaved }: Omit<TestBagsDialogProps, "open">) {
-  const t = useTranslations("shipments.testBags");
+function BagCountForm({ shipment, kind, onClose, onSaved }: Omit<BagCountDialogProps, "open">) {
+  const t = useTranslations(`shipments.${kind}`);
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
   const locale = useLocale();
   const saveFailure = useSaveFailure();
-  const total = shipment.bagCount;
 
   const schema = useMemo(
     () =>
-      createTestBagsSchema(
+      createBagCountSchema(
         {
           invalid: t("invalid"),
-          tooMany: t("tooMany", { total: formatCount(total, locale) }),
+          tooMany: t("tooMany", { total: formatCount(tooManyCountOf(shipment, kind), locale) }),
         },
-        total,
+        mostBagsOf(shipment, kind),
       ),
-    [t, total, locale],
+    [t, shipment, kind, locale],
   );
 
-  const { control, register, handleSubmit, formState, setError } = useForm<TestBagsValues>({
+  const { control, register, handleSubmit, formState, setError } = useForm<BagCountValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
-    defaultValues: { testBags: shipment.testBags > 0 ? shipment.testBags : Number.NaN },
+    defaultValues: { bags: shipment[kind] > 0 ? shipment[kind] : Number.NaN },
   });
-  const testBags = useWatch({ control, name: "testBags" });
-  const leftAfter = bagsLeftAfterTest(total, testBags);
+  const bags = useWatch({ control, name: "bags" });
+  const leftAfter = bagsLeftAfter(shipment, kind, bags);
 
-  async function onSubmit(values: TestBagsValues) {
+  async function onSubmit(values: BagCountValues) {
     if (saveFailure.unknown) {
       return;
     }
 
     saveFailure.clear();
 
-    const result = await setTestBags(shipment.id, values);
+    const result = await setBagCount(shipment.id, kind, values);
 
     if (result.ok) {
-      toast(toasts("testBagsSaved"));
+      toast(toasts(`${kind}Saved`));
       onSaved();
       return;
     }
 
-    if (result.fieldErrors.testBags !== undefined) {
-      setError("testBags", { message: result.fieldErrors.testBags });
+    if (result.fieldErrors.bags !== undefined) {
+      setError("bags", { message: result.fieldErrors.bags });
     }
 
     saveFailure.report(result);
@@ -75,15 +80,15 @@ function TestBagsForm({ shipment, onClose, onSaved }: Omit<TestBagsDialogProps, 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <TextField
-        id="test-bags"
+        id={`bag-count-${kind}`}
         type="number"
         min={0}
         step={BAG_STEP}
         inputMode="decimal"
         label={t("field")}
         required
-        error={formState.errors.testBags?.message}
-        {...register("testBags", { valueAsNumber: true })}
+        error={formState.errors.bags?.message}
+        {...register("bags", { valueAsNumber: true })}
       />
 
       <ReadOnlyField
@@ -109,8 +114,8 @@ function TestBagsForm({ shipment, onClose, onSaved }: Omit<TestBagsDialogProps, 
   );
 }
 
-export function TestBagsDialog({ open, ...formProps }: TestBagsDialogProps) {
-  const t = useTranslations("shipments.testBags");
+export function BagCountDialog({ open, ...formProps }: BagCountDialogProps) {
+  const t = useTranslations(`shipments.${formProps.kind}`);
 
   return (
     <Dialog
@@ -118,7 +123,7 @@ export function TestBagsDialog({ open, ...formProps }: TestBagsDialogProps) {
       title={t("title", { number: formProps.shipment.shipmentNumber })}
       onClose={formProps.onClose}
     >
-      <TestBagsForm {...formProps} />
+      <BagCountForm {...formProps} />
     </Dialog>
   );
 }

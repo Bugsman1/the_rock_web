@@ -141,7 +141,7 @@ export function SettlementForm({
       )}
 
       <FormSection title={t("form.amountsTitle")}>
-        {kind === "partial" ? null : amountField("grindingCostPerBag")}
+        {amountField("grindingCostPerBag")}
         {amountField("refiningCostPerGram")}
         {amountField("debt")}
         <TextField

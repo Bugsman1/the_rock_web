@@ -29,6 +29,7 @@ export function MineForm({ mine, onSaved, onCancel }: MineFormProps) {
         required: common("validation.required"),
         latitudeInvalid: t("errors.latitudeInvalid"),
         longitudeInvalid: t("errors.longitudeInvalid"),
+        amountInvalid: t("errors.balanceInvalid"),
       }),
     [common, t],
   );
@@ -40,6 +41,7 @@ export function MineForm({ mine, onSaved, onCancel }: MineFormProps) {
       name: mine?.name ?? "",
       latitude: mine?.latitude ?? Number.NaN,
       longitude: mine?.longitude ?? Number.NaN,
+      openingBalance: mine?.openingBalance ?? 0,
     },
   });
   const { errors } = formState;
@@ -107,6 +109,17 @@ export function MineForm({ mine, onSaved, onCancel }: MineFormProps) {
           {...register("longitude", { valueAsNumber: true })}
         />
       </div>
+
+      <TextField
+        id="mine-opening-balance"
+        type="number"
+        step="any"
+        inputMode="decimal"
+        label={t("fields.openingBalance")}
+        required
+        error={errors.openingBalance?.message}
+        {...register("openingBalance", { valueAsNumber: true })}
+      />
 
       <SaveFailureMessage failure={saveFailure.failure} />
 

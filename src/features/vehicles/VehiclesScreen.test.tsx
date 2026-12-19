@@ -49,6 +49,25 @@ describe("VehiclesScreen", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("adds a vehicle with no opening balance as 0", async () => {
+    const user = userEvent.setup();
+    openAt("/fr/vehicles?add=1");
+
+    const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
+    await user.type(dialog.getByLabelText(text.fields.name), "Hilux");
+    await user.type(dialog.getByLabelText(text.fields.plate), "1234 AB 00");
+    await user.clear(dialog.getByLabelText(text.fields.openingBalance));
+    await user.click(dialog.getByRole("button", { name: text.form.create }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        expect.objectContaining({
+          body: { name: "Hilux", plate_number: "1234 AB 00", opening_balance: "0" },
+        }),
+      ]),
+    );
+  });
+
   it("requires a name and a plate", async () => {
     const user = userEvent.setup();
     openAt("/fr/vehicles?add=1");

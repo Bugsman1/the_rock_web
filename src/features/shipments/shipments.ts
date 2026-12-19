@@ -117,6 +117,7 @@ export function createNewShipmentSchema(
       debtNotes: z.string().max(NOTES_MAX_LENGTH),
       mill: z.string().min(1, messages.required),
       notes: z.string().max(NOTES_MAX_LENGTH),
+      paidFromDailyCash: z.boolean(),
     })
     .refine((values) => !hasBags(values.bagCount) || !Number.isNaN(values.bagFare), {
       path: ["bagFare"],
@@ -169,6 +170,7 @@ const shipmentFields: readonly ShipmentField[] = [
   "debtNotes",
   "mill",
   "notes",
+  "paidFromDailyCash",
 ];
 
 const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
@@ -187,6 +189,7 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   unloading_cost_per_bag: "unloadingFare",
   project: "mill",
   notes: "notes",
+  current_payment: "paidFromDailyCash",
 };
 
 export function isShipmentField(value: string): value is ShipmentField {
@@ -222,6 +225,25 @@ export function shipmentToApi(
     project: Number(values.mill),
     notes: values.notes.trim(),
   };
+}
+
+type DriversTransportInput = TransportCostInput &
+  Pick<NewShipmentValues, "vehicle" | "passengersVehicle" | "passengersTransportMethod">;
+
+export function driversTransportTotal(values: DriversTransportInput): number {
+  const passengersCarrier =
+    values.passengersTransportMethod === "" ? values.vehicle : values.passengersVehicle;
+
+  return (
+    (values.vehicle === "" ? bagsCost(values.bagCount, values.bagFare) : 0) +
+    (passengersCarrier === "" ? passengersCost(values.passengerCount, values.passengerFare) : 0)
+  );
+}
+
+export function firstPaymentToApi(values: NewShipmentValues) {
+  const total = driversTransportTotal(values);
+
+  return values.paidFromDailyCash && total > 0 ? { current_payment: toMoneyDecimal(total) } : {};
 }
 
 export function shipmentErrorsFromApi(errors: BackendFieldErrors): FieldErrors<ShipmentField> {

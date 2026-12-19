@@ -87,21 +87,22 @@ describe("SettlementForm", () => {
     expect(screen.getByRole("status", { name: text.form.saving })).toBeInTheDocument();
   });
 
-  it("asks no grinding price on a partial settlement and lets the user leave out passengers or debts", async () => {
+  it("asks the grinding price of the bags a partial settlement settles and lets the user leave out passengers or debts", async () => {
     const user = renderForm({ ...empty, shipmentId: "2" }, "partial");
 
-    expect(screen.queryByLabelText(text.fields.grindingCostPerBag)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(text.fields.grindingCostPerBag)).toBeVisible();
     expect(screen.getByLabelText(text.fields.includesPassengers)).toBeChecked();
     expect(screen.getByLabelText(text.fields.includesDebts)).toBeChecked();
 
     await user.click(screen.getByLabelText(text.fields.includesDebts));
+    await user.type(screen.getByLabelText(text.fields.grindingCostPerBag), "250");
     await user.type(screen.getByLabelText(text.fields.refiningCostPerGram), "1500");
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith({
         shipmentId: "2",
-        grindingCostPerBag: Number.NaN,
+        grindingCostPerBag: 250,
         refiningCostPerGram: 1500,
         debt: Number.NaN,
         debtDescription: "",

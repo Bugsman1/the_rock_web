@@ -51,6 +51,7 @@ function SettlementTotals({ settlement }: { settlement: Settlement }) {
     { label: t("totals.bagsTransport"), value: totals.bagsTransport },
     { label: t("totals.passengersTransport"), value: totals.passengersTransport },
     { label: t("totals.unloading"), value: totals.unloading },
+    ...(totals.taxes > 0 ? [{ label: t("totals.taxes"), value: totals.taxes }] : []),
     { label: t("totals.shipmentsDebt"), value: totals.shipmentsDebt },
     {
       label: t("totals.grindingCost"),

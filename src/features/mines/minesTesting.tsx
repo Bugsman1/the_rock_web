@@ -34,6 +34,7 @@ export const apiMine: ApiSchema<"Mine"> = {
   name: "Mine de Tasiast",
   latitude: "20.567500",
   longitude: "-15.540000",
+  opening_balance: "0.00",
   total_income: "20000.00",
   total_expense: "12000.00",
   balance: "8000.00",

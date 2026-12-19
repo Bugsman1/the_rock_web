@@ -33,14 +33,17 @@ export function vehicleFromApi(vehicle: ApiSchema<"Vehicle">): Vehicle {
 export function vehicleStatementFromApi(
   statement: ApiSchema<"VehicleStatement">,
 ): AccountStatement {
-  return accountStatementFromApi(statement, (line) => line.shipment_payment === null);
+  return accountStatementFromApi(
+    statement,
+    (line) => line.shipment_payment === null && line.shipment === null,
+  );
 }
 
 export function createVehicleSchema(messages: { required: string; amountInvalid: string }) {
   return z.object({
     name: z.string().trim().min(1, messages.required).max(NAME_MAX_LENGTH),
     plate: z.string().trim().min(1, messages.required).max(PLATE_MAX_LENGTH),
-    openingBalance: z.number({ error: messages.amountInvalid }),
+    openingBalance: z.union([z.nan(), z.number()], { error: messages.amountInvalid }),
   });
 }
 
@@ -56,7 +59,7 @@ export function vehicleToApi({ name, plate, openingBalance }: VehicleValues) {
   return {
     name: name.trim(),
     plate_number: plate.trim(),
-    opening_balance: toMoneyDecimal(openingBalance),
+    opening_balance: toMoneyDecimal(Number.isNaN(openingBalance) ? 0 : openingBalance),
   };
 }
 

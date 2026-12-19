@@ -59,6 +59,9 @@ describe("transport payments", () => {
     );
 
     expect(firstPartToPay(apart)).toBe("bags");
+    expect(firstPartToPay({ ...apart, driversLeft: { bags: 0, passengers: 200 } })).toBe(
+      "passengers",
+    );
     expect(amountLeftFor(apart, "bags")).toBe(2000);
     expect(amountLeftFor(apart, "passengers")).toBe(200);
     expect(apartSchema.safeParse({ ...payment, part: "bags", amount: 2000 }).success).toBe(true);

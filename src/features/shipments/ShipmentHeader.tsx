@@ -118,6 +118,11 @@ export function ShipmentHeader({
           {formatCount(bagsToGrind(shipment), locale)}
         </HeaderFact>
         <HeaderFact label={t("testBags")}>{formatCount(shipment.testBags, locale)}</HeaderFact>
+        {shipment.takenBackBags > 0 ? (
+          <HeaderFact label={t("takenBackBags")}>
+            {formatCount(shipment.takenBackBags, locale)}
+          </HeaderFact>
+        ) : null}
         <HeaderFact label={t("totalBags")}>{formatCount(shipment.bagCount, locale)}</HeaderFact>
         {shipment.cancellation === undefined ? null : (
           <>
