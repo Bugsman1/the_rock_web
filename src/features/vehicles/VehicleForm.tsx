@@ -95,7 +95,6 @@ export function VehicleForm({ vehicle, onSaved, onCancel }: VehicleFormProps) {
         id="vehicle-opening-balance"
         type="number"
         step="any"
-        inputMode="decimal"
         label={t("fields.openingBalance")}
         error={errors.openingBalance?.message}
         {...register("openingBalance", { valueAsNumber: true })}

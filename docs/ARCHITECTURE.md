@@ -1035,7 +1035,7 @@ own account, apart from the projects' cash and the accounting reports; a role li
 projects never gets it. The list shows every vehicle (`/vehicles/`): name, plate, income, expenses
 and balance (red below 0), the backend's; a row opens the vehicle. "New vehicle or tool" (add
 right, `?add=1`) asks a name (≤ 100), a plate (≤ 30, unique: the backend's message shows on it) and
-an opening balance (optional, empty sends 0; any number, below 0 a deficit). A vehicle's page shows the statement of the
+an opening balance (optional, empty sends 0; any number, below 0 a deficit; no decimal keypad hint, so a phone keyboard offers the minus sign). A vehicle's page shows the statement of the
 period chosen in the filter (`?from=&to=`, none = all; `/vehicles/{id}/statement/?date__gte=&date__lte=`):
 the balance at the start of the period, its income and expenses, the balance at its end, then each
 movement oldest first with its category, description, income or expense and the balance after it.
@@ -1059,7 +1059,8 @@ list shows every mine (`/mines/`): name, GPS coordinates (latitude, longitude, a
 right), income, expenses and balance (red below 0); the search filters it by name; a row opens the
 mine. "New mine" (add right, `?add=1`) asks a name (≤ 150, unique: the backend's message shows on it), a
 latitude (−90 to 90), a longitude (−180 to 180), sent with 6 decimals, and an opening balance (0 by
-default, below 0 for a deficit; since the backend change of 2026-12-19): the balance and the statement
+default, below 0 for a deficit, no decimal keypad hint so a phone keyboard offers the minus sign;
+since the backend change of 2026-12-19): the balance and the statement
 start from it. A mine's page works like a
 vehicle's: its coordinates under the name, the period's balances, the statement
 (`/mines/{id}/statement/`), its PDF, "Record an income" / "Record an expense" (categories from

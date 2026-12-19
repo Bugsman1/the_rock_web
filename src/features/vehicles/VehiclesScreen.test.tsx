@@ -31,8 +31,10 @@ describe("VehiclesScreen", () => {
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
     await user.type(dialog.getByLabelText(text.fields.name), "Groupe électrogène");
     await user.type(dialog.getByLabelText(text.fields.plate), "GE-01");
-    await user.clear(dialog.getByLabelText(text.fields.openingBalance));
-    await user.type(dialog.getByLabelText(text.fields.openingBalance), "-2500");
+    const openingBalance = dialog.getByLabelText(text.fields.openingBalance);
+    expect(openingBalance).not.toHaveAttribute("inputmode", "decimal");
+    await user.clear(openingBalance);
+    await user.type(openingBalance, "-2500");
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
     await waitFor(() =>

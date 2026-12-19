@@ -42,8 +42,10 @@ describe("MinesScreen", () => {
     await user.type(dialog.getByLabelText(text.fields.name), "Mine d'Akjoujt");
     await user.type(dialog.getByLabelText(text.fields.latitude), "19.7452");
     await user.type(dialog.getByLabelText(text.fields.longitude), "-14.3858");
-    await user.clear(dialog.getByLabelText(text.fields.openingBalance));
-    await user.type(dialog.getByLabelText(text.fields.openingBalance), "-2500");
+    const openingBalance = dialog.getByLabelText(text.fields.openingBalance);
+    expect(openingBalance).not.toHaveAttribute("inputmode", "decimal");
+    await user.clear(openingBalance);
+    await user.type(openingBalance, "-2500");
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
     await waitFor(() =>

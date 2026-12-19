@@ -114,7 +114,6 @@ export function MineForm({ mine, onSaved, onCancel }: MineFormProps) {
         id="mine-opening-balance"
         type="number"
         step="any"
-        inputMode="decimal"
         label={t("fields.openingBalance")}
         required
         error={errors.openingBalance?.message}
