@@ -243,7 +243,9 @@ export function driversTransportTotal(values: DriversTransportInput): number {
 export function firstPaymentToApi(values: NewShipmentValues) {
   const total = driversTransportTotal(values);
 
-  return values.paidFromDailyCash && total > 0 ? { current_payment: toMoneyDecimal(total) } : {};
+  return values.paidFromDailyCash && total > 0
+    ? { current_payment: toMoneyDecimal(total), pay_from_daily_cash: true }
+    : {};
 }
 
 export function shipmentErrorsFromApi(errors: BackendFieldErrors): FieldErrors<ShipmentField> {

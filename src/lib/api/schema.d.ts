@@ -7142,6 +7142,8 @@ export interface components {
              * Format: decimal
              */
             current_payment?: string;
+            /** @description On create: current_payment (the whole transport of the drivers outside the mill) comes out of the project's daily cash. Needs the daily cash module's add permission. */
+            pay_from_daily_cash?: $Write<boolean>;
             /** Format: decimal */
             amount_left_to_pay?: $Read<string>;
             is_fully_paid?: $Read<boolean>;
@@ -8369,6 +8371,8 @@ export interface components {
              * Format: decimal
              */
             current_payment?: string;
+            /** @description On create: current_payment (the whole transport of the drivers outside the mill) comes out of the project's daily cash. Needs the daily cash module's add permission. */
+            pay_from_daily_cash?: $Write<boolean>;
             /** Format: decimal */
             amount_left_to_pay: $Read<string>;
             is_fully_paid: $Read<boolean>;

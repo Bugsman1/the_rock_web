@@ -120,8 +120,7 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
   const paid = mode.kind === "edit" ? mode.paid : 0;
   const testBags = mode.kind === "edit" ? mode.testBags : 0;
   const can = useCan();
-  const paysFromDailyCash =
-    mode.kind === "create" && can("daily_cash", "add") && !can("cash", "add");
+  const paysFromDailyCash = mode.kind === "create" && can("daily_cash", "add");
 
   const schema = useMemo(
     () =>

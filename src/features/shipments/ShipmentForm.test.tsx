@@ -281,8 +281,28 @@ describe("ShipmentForm", () => {
     expect(screen.queryByLabelText(form.paidFromDailyCash)).toBeNull();
   });
 
-  it("offers the daily cash payment to no one who pays from the Caisse", () => {
+  it("offers the daily cash payment to a manager who also pays from the Caisse", async () => {
+    const user = userEvent.setup();
     renderForm();
+
+    await user.type(screen.getByLabelText(form.bagCount), "12");
+    await user.type(screen.getByLabelText(form.bagFare), "100");
+
+    expect(screen.getByLabelText(form.paidFromDailyCash)).not.toBeChecked();
+  });
+
+  it("offers the daily cash payment to no one without the daily cash", async () => {
+    const user = userEvent.setup();
+    renderForm(undefined, {
+      ...receptionist,
+      rights: {
+        ...receptionist.rights,
+        daily_cash: { view: true, add: false, edit: false, delete: false },
+      },
+    });
+
+    await user.type(screen.getByLabelText(form.bagCount), "12");
+    await user.type(screen.getByLabelText(form.bagFare), "100");
 
     expect(screen.queryByLabelText(form.paidFromDailyCash)).toBeNull();
   });

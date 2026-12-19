@@ -484,11 +484,12 @@ loading dots (no way back yet). Forms that leave the page once saved (start grin
 grinding, refining) keep their "saving" state until the next page has loaded, so the filled form
 never shows again in between.
 
-**New shipment and invoice:** the transport cost section ends with the transport total. A user who
-pays from the daily cash (the `daily_cash` add right without the `cash` one: a receptionist) also gets
-"Transport paid by the daily cash" under it, while some transport goes to drivers outside the mill:
-ticked, the new shipment sends what those drivers are owed as `current_payment` (`firstPaymentToApi`,
-`driversTransportTotal`: nothing for what the mill's own vehicles carry; the backend takes it from the project's daily cash, refuses
+**New shipment and invoice:** the transport cost section ends with the transport total. A user with
+the `daily_cash` add right (a receptionist, a manager, a superuser) also gets "Transport paid by the
+daily cash" under it, unticked, while some transport goes to drivers outside the mill: ticked, the new
+shipment sends what those drivers are owed as `current_payment` with `pay_from_daily_cash: true`
+(`firstPaymentToApi`, `driversTransportTotal`: nothing for what the mill's own vehicles carry; backend
+change of 2026-12-19; the backend takes it from the project's daily cash, refuses
 a part of it, and its refusal shows on the box or the form). Anyone else sends no payment. A shipment
 not paid that way shows at once in the project's Caisse, under "Transport to pay". Once saved, a panel offers the invoice in Arabic or in
 French (`GET /shipments/{id}/invoice/?format=pdf&lang=ar|fr`; the first download gives the
@@ -1238,7 +1239,7 @@ project's balance.
   plus the uncommitted change of 2026-12-19 (several partial settlements per shipment; a mine's
   `opening_balance`, migration mines `0002`; a shipment's `taken_back_bags_count`, migration
   shipments `0027`; the mill's own vehicles written on save: the cash's `taxed_shipment` and
-  `shipment_taxes` source, a vehicle transaction's and statement line's `shipment`, the
+  `shipment_taxes` source, a new shipment's `pay_from_daily_cash`, a vehicle transaction's and statement line's `shipment`, the
   settlement's `totals.taxes`, migrations cash `0020`, vehicles `0003`, shipments `0028`); `a23237d` is `67221f3` plus `GET /shipments/vehicle-choices/` and `shipment_payment` on a vehicle's statement
   lines), not yet on the server (bags optional until they arrive, migration shipments `0025`;
   the mill's own vehicles on a shipment: `vehicle`, `passengers_vehicle`, `tax_per_bag`,

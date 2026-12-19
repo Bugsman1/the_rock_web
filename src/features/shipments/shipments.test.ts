@@ -69,6 +69,7 @@ describe("backend form", () => {
       expect(firstPaymentToApi(values)).toEqual({});
       expect(firstPaymentToApi({ ...values, paidFromDailyCash: true })).toEqual({
         current_payment: "3301",
+        pay_from_daily_cash: true,
       });
       expect(
         firstPaymentToApi({
@@ -88,7 +89,7 @@ describe("backend form", () => {
           vehicle: "4",
           passengersTransportMethod: "other",
         }),
-      ).toEqual({ current_payment: "101" });
+      ).toEqual({ current_payment: "101", pay_from_daily_cash: true });
       expect(firstPaymentToApi({ ...values, paidFromDailyCash: true, vehicle: "4" })).toEqual({});
     });
   });
