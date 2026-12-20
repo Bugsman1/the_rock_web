@@ -21,7 +21,7 @@ import { pathnameWithoutLocale } from "@/i18n/navigation";
 import { DASHBOARD_HREF, LOGIN_HREF } from "@/lib/routes";
 
 const singleProjectSections =
-  /^\/(shipments|settlements|milling|refining|employees|cash|suppliers|customers)$/;
+  /^\/(shipments|settlements|milling|refining|employees|cash|suppliers|customers|accounting)$/;
 
 export function pageSkeletonFor(
   routes: RouteObject[],

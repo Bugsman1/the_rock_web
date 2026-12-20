@@ -121,7 +121,6 @@ export function accessFromApi(me: ApiSchema<"Me">): Access {
       ? {
           ...granted,
           audit: noRights,
-          accounting: noRights,
           report_schedules: noRights,
           vehicles: noRights,
           mines: noRights,

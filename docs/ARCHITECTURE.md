@@ -147,7 +147,7 @@ checks again for later in-app navigation.
 **Access model:** roles are created in the app (Users → Roles and permissions), each with a free name,
 "limited to one project" (`is_project_scoped`, its users need a project) and view / add / edit /
 delete rights per module: shipments, grinding (Milling), refining, inventory, customers, accounts
-(Users), locations (Settings → projects), employees (Employees and payroll), suppliers (Suppliers), audit (Audit log, view only: the roles screen offers no add / edit / delete for it), cash (Caisse), daily_cash (Caisse quotidienne, the daily cash: view to open it, add to spend, edit / delete for a spend written by hand until it is rejected or cancelled), dashboard (the Dashboard, view only: without it the Dashboard is hidden), report_schedules (Settings → Daily reports, backend `15cb0a2`: view to open it, add, edit (also "Send now"), delete) accounting (Accounting: its edit right approves and rejects cash movements and enters the returns) and vehicles (Vehicles and tools, backend `5ad43f8`). A role limited to its projects never gets the audit log, accounting, the daily reports nor the vehicles, as in the backend, even when it is given the module. Any right on a module gives its view right; approve
+(Users), locations (Settings → projects), employees (Employees and payroll), suppliers (Suppliers), audit (Audit log, view only: the roles screen offers no add / edit / delete for it), cash (Caisse), daily_cash (Caisse quotidienne, the daily cash: view to open it, add to spend, edit / delete for a spend written by hand until it is rejected or cancelled), dashboard (the Dashboard, view only: without it the Dashboard is hidden), report_schedules (Settings → Daily reports, backend `15cb0a2`: view to open it, add, edit (also "Send now"), delete) accounting (Accounting: its edit right approves and rejects cash movements and enters the returns) and vehicles (Vehicles and tools, backend `5ad43f8`). A role limited to its projects never gets the audit log, the daily reports, the vehicles nor the mines, as in the backend, even when it is given the module; given accounting, it reads its own project's accounting only (backend `60852e7` forces the project). Any right on a module gives its view right; approve
 follows edit. A section opens when the role can view its module; settings home, profile and
 language are open to everyone; sections still to build (dashboard, accounting…) need view on every
 module. Final settlements have their own module, `settlements` (view / add / edit / delete in the roles
@@ -227,7 +227,7 @@ next to its screen in the module and exported by its `index.ts`, built from the 
 `LoadingDots.tsx` to match that page's title, buttons, cards, tabs and tables), found with
 `pageSkeletonFor(routes, pathname, projectScoped)` (`matchRoutes`); for a role limited to one project,
 `is_project_scoped` from `/auth/me/`, Shipments, Settlements, Grinding, Refining, Employees, Caisse,
-Suppliers and Customers draw the skeleton of the project page they redirect to) and replaces it
+Suppliers, Customers and Accounting draw the skeleton of the project page they redirect to) and replaces it
 in the same render as the backend's answer. It never shows when only the query changes (search,
 page, drawer). The first load of the app shows the same skeleton.
 
@@ -1167,7 +1167,7 @@ project has none), then tabs (`Tabs`), each showing one thing, opening on "To ap
   **what the project owes its suppliers** and **the advances paid to them**
   (`/accounting/payables/?project=`), each a table with its total.
 
-A role limited to one project never gets accounting (the backend refuses it).
+A role limited to one project and given accounting goes straight to its project's page; the backend (`60852e7`) forces its project on every report and refuses another one.
 
 **Payments and the cash (backend `246308c`):** a supplier payment and a customer debt payment
 ("decrease", "paid in full") take the project whose cash paid or received them (`project`,

@@ -136,7 +136,7 @@ describe("accessFromApi", () => {
     expect(canOpen(me(true), "/settings/reports")).toBe(false);
   });
 
-  it("never gives accounting to a role limited to its projects, but keeps its cash", () => {
+  it("gives accounting to a role limited to its projects when the role has it", () => {
     const me = (projectScoped: boolean) =>
       accessFromApi({
         id: 4,
@@ -156,7 +156,8 @@ describe("accessFromApi", () => {
       });
 
     expect(me(false).rights.accounting.view).toBe(true);
-    expect(me(true).rights.accounting.view).toBe(false);
+    expect(me(true).rights.accounting.view).toBe(true);
+    expect(canOpen(me(true), "/accounting/projects/3")).toBe(true);
     expect(me(true).rights.cash).toMatchObject({ view: true, add: true });
   });
 
