@@ -31,7 +31,7 @@ describe("SupplierScreen", () => {
 
     expect(await screen.findByRole("heading", { name: "Sidi Fournitures" })).toBeVisible();
     expect(screen.getByText(text.status.owed)).toBeVisible();
-    expect(screen.getByText(`${kinds.mercury} · Zouérat 1`)).toBeVisible();
+    expect(screen.getByText(kinds.mercury)).toBeVisible();
     expect(cellsOf(screen.getAllByRole("row")[1])).toEqual([
       "12/10/2026 09:00",
       text.account.types.payment,

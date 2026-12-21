@@ -13,6 +13,18 @@ export function useResourceLabel() {
     `${resourceName(resource)} · ${resource.projectName}`;
 }
 
+export function useResourceList() {
+  const resourceName = useResourceName();
+  const locale = useLocale();
+
+  return (resources: readonly Pick<SuppliedResource, "kind" | "name">[]) =>
+    resources.length === 0
+      ? "—"
+      : new Intl.ListFormat(locale, { type: "unit" }).format([
+          ...new Set(resources.map(resourceName)),
+        ]);
+}
+
 export function BalanceAmount({ balance }: { balance: number }) {
   const locale = useLocale();
 

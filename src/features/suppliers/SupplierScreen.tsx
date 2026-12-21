@@ -23,7 +23,7 @@ import {
   getSupplier,
   getSupplierAccount,
 } from "./suppliersApi";
-import { useResourceLabel } from "./SupplierParts";
+import { useResourceList } from "./SupplierParts";
 import {
   SkeletonActions,
   SkeletonDetails,
@@ -99,7 +99,7 @@ export function SupplierScreen() {
   const common = useTranslations("common");
   const locale = useLocale();
   const can = useCan();
-  const resourceLabel = useResourceLabel();
+  const resourceList = useResourceList();
   const money = (amount: number) => formatMoney(amount, locale);
 
   return (
@@ -145,12 +145,7 @@ export function SupplierScreen() {
           { label: t("fields.delivered"), value: money(supplier.delivered) },
           {
             label: t("fields.resources"),
-            value:
-              supplier.resources.length === 0
-                ? "—"
-                : new Intl.ListFormat(locale, { type: "unit" }).format(
-                    supplier.resources.map(resourceLabel),
-                  ),
+            value: resourceList(supplier.resources),
           },
           ...(supplier.notes === "" ? [] : [{ label: t("fields.notes"), value: supplier.notes }]),
         ]}

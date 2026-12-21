@@ -125,7 +125,7 @@ export function SettlementRefinings({
   ];
 
   return (
-    <div className="flex flex-col gap-3 md:col-span-2 lg:col-span-3">
+    <div className="flex min-w-0 flex-col gap-3 md:col-span-2 lg:col-span-3">
       {refinings.length > 0 ? (
         <Checkbox
           id="settlement-refinings-all"

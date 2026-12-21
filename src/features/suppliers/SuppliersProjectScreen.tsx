@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLocale, useTranslations } from "use-intl";
-import { useResourceName } from "@/components/resources/useResourceName";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
@@ -23,7 +22,7 @@ import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { SUPPLIERS_HREF, supplierHref, suppliersProjectHref } from "@/lib/routes";
 import { SupplierForm } from "./SupplierForm";
-import { BalanceAmount, BalanceStatusBadge } from "./SupplierParts";
+import { BalanceAmount, BalanceStatusBadge, useResourceList } from "./SupplierParts";
 import { balanceStatuses, isBalanceStatus } from "./suppliers";
 import type { BalanceStatus, Supplier } from "./suppliers";
 import { getResourceChoices, getSupplierPage } from "./suppliersApi";
@@ -67,7 +66,7 @@ function SupplierTable({
 }) {
   const t = useTranslations("suppliers");
   const locale = useLocale();
-  const resourceName = useResourceName();
+  const resourceList = useResourceList();
   const money = (amount: number) => formatMoney(amount, locale);
   const columns: DataColumn<Supplier>[] = [
     {
@@ -87,12 +86,7 @@ function SupplierTable({
       key: "resources",
       header: t("fields.resources"),
       className: "text-ink-muted font-semibold",
-      cell: (supplier) =>
-        supplier.resources.length === 0
-          ? "—"
-          : new Intl.ListFormat(locale, { type: "unit" }).format([
-              ...new Set(supplier.resources.map(resourceName)),
-            ]),
+      cell: (supplier) => resourceList(supplier.resources),
     },
     {
       key: "paid",
