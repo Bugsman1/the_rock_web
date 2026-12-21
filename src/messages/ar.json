@@ -642,7 +642,8 @@
       "parts": {
         "all": "الفاتورة كاملة",
         "bags": "سائق الأكياس",
-        "passengers": "سائق الركاب"
+        "passengers": "سائق الركاب",
+        "taken_back": "الأكياس المسترجعة"
       },
       "choosePart": "الفاتورة المطلوبة للشحنة {number}"
     },
@@ -1770,6 +1771,7 @@
       "shipment_cancellation": "إلغاء شحنة",
       "daily_funding": "تمويل الصندوق اليومي",
       "shipment_taxes": "ضرائب شحنة",
+      "taken_back_bags": "أكياس مسترجعة من شحنة",
       "settlement_debt": "دين إضافي في تسوية"
     },
     "statuses": {

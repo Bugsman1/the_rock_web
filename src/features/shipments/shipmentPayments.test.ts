@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApiSchema } from "@/lib/api/client";
 import { bagsToGrind, isInProgress, shipmentFromApi, stageOf } from "@/lib/shipments";
-import { shipmentDetailFromApi, shipmentFormValues } from "./shipmentDetail";
+import { invoicePartsOf, shipmentDetailFromApi, shipmentFormValues } from "./shipmentDetail";
 import { createDebtSchema, debtAfter, debtToApi } from "./shipmentPayments";
 
 describe("shipment details and debts", () => {
@@ -154,6 +154,19 @@ describe("shipment details and debts", () => {
     expect(shipmentFormValues(shipmentDetailFromApi(apiShipment)).passengersTransportMethod).toBe(
       "",
     );
+  });
+
+  it("offers the invoice of the bags taken back when a driver outside the mill carried them", () => {
+    const takenBack = { ...apiShipment, taken_back_bags_count: 3 };
+
+    expect(invoicePartsOf(shipmentDetailFromApi(apiShipment))).toEqual(["all"]);
+    expect(invoicePartsOf(shipmentDetailFromApi(takenBack))).toEqual(["all", "taken_back"]);
+    expect(
+      invoicePartsOf(shipmentDetailFromApi({ ...takenBack, passengers_transport_method: "hilux" })),
+    ).toEqual(["all", "bags", "passengers", "taken_back"]);
+    expect(
+      invoicePartsOf(shipmentDetailFromApi({ ...takenBack, vehicle: 7, vehicle_name: "Truck" })),
+    ).toEqual(["all"]);
   });
 
   it("fills the edit form from the shipment", () => {

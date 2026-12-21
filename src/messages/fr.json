@@ -642,7 +642,8 @@
       "parts": {
         "all": "Facture complète",
         "bags": "Chauffeur des sacs",
-        "passengers": "Chauffeur des passagers"
+        "passengers": "Chauffeur des passagers",
+        "taken_back": "Sacs repris"
       },
       "choosePart": "Facture à ouvrir pour l'expédition {number}"
     },
@@ -1770,6 +1771,7 @@
       "shipment_cancellation": "Annulation d'une expédition",
       "daily_funding": "Alimentation de la caisse quotidienne",
       "shipment_taxes": "Taxes d'expédition",
+      "taken_back_bags": "Sacs repris d'une expédition",
       "settlement_debt": "Dette supplémentaire d'un règlement"
     },
     "statuses": {

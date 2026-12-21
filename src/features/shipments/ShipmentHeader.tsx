@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/format";
 import { bagsToGrind } from "@/lib/shipments";
 import { InvoiceDownload } from "./InvoiceDownload";
+import { invoicePartsOf } from "./shipmentDetail";
 import type { ShipmentDetail } from "./shipmentDetail";
 
 export function ShipmentDetails({
@@ -97,10 +98,7 @@ export function ShipmentHeader({
           <PageTitle>{t("title", { number: shipment.shipmentNumber })}</PageTitle>
           {shipment.cancellation === undefined ? null : <ShipmentStatusBadge status="cancelled" />}
         </div>
-        <InvoiceDownload
-          shipment={shipment}
-          byDriver={shipment.passengersTransportMethod !== undefined}
-        />
+        <InvoiceDownload shipment={shipment} parts={invoicePartsOf(shipment)} />
       </div>
 
       <dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2 lg:grid-cols-4">

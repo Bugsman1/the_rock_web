@@ -10,21 +10,19 @@ import type { InvoicePart } from "./shipmentsApi";
 const invoiceButtonClasses =
   "rounded-action text-brand-700 hover:bg-surface-hover inline-flex h-9 cursor-pointer items-center justify-center text-[14px] font-bold";
 
-const invoiceParts: readonly InvoicePart[] = ["all", "bags", "passengers"];
-
 type InvoiceDownloadProps = {
   shipment: ShipmentRecord;
-  byDriver?: boolean;
+  parts?: readonly InvoicePart[];
 };
 
-export function InvoiceDownload({ shipment, byDriver = false }: InvoiceDownloadProps) {
+export function InvoiceDownload({ shipment, parts = ["all"] }: InvoiceDownloadProps) {
   const t = useTranslations("shipments.invoice");
   const saved = useTranslations("shipments.form.saved");
   const common = useTranslations("common");
   const [choosing, setChoosing] = useState(false);
   const [part, setPart] = useState<InvoicePart>();
   const { loading, failed, preview, open, close } = useInvoicePreview(shipment.id, part);
-  const choosingPart = choosing && byDriver && part === undefined;
+  const choosingPart = choosing && parts.length > 1 && part === undefined;
 
   function stopChoosing() {
     setChoosing(false);
@@ -43,7 +41,7 @@ export function InvoiceDownload({ shipment, byDriver = false }: InvoiceDownloadP
           aria-label={t("choosePart", { number: shipment.shipmentNumber })}
           className="flex flex-wrap items-center gap-1"
         >
-          {invoiceParts.map((choice) => (
+          {parts.map((choice) => (
             <button
               key={choice}
               type="button"

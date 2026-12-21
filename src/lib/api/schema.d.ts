@@ -4074,6 +4074,8 @@ export interface components {
             daily_funding: $Read<number | null>;
             /** الشحنة الخاضعة للضريبة */
             taxed_shipment: $Read<number | null>;
+            /** الشحنة ذات الأكياس المسترجعة */
+            taken_back_shipment: $Read<number | null>;
             /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
@@ -6080,6 +6082,8 @@ export interface components {
             daily_funding?: $Read<number | null>;
             /** الشحنة الخاضعة للضريبة */
             taxed_shipment?: $Read<number | null>;
+            /** الشحنة ذات الأكياس المسترجعة */
+            taken_back_shipment?: $Read<number | null>;
             /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
@@ -8576,9 +8580,10 @@ export interface components {
          *     * `settlement_debt` - الدين الإضافي للتسوية
          *     * `daily_funding` - تمويل صندوق المصاريف اليومية
          *     * `shipment_taxes` - ضرائب الشحنة
+         *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes" | "taken_back_bags";
         StatementCategory: {
             id: number;
             value: string;
@@ -9923,8 +9928,9 @@ export interface operations {
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
+                 *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -10291,8 +10297,9 @@ export interface operations {
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
+                 *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -10435,8 +10442,9 @@ export interface operations {
                  *     * `settlement_debt` - الدين الإضافي للتسوية
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
+                 *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -16018,8 +16026,8 @@ export interface operations {
                 format?: "json" | "pdf";
                 /** @description Language of the invoice (`ar` by default; the letterhead stays Arabic). */
                 lang?: "ar" | "fr";
-                /** @description The invoice of one driver, only when the passengers have a transport method of their own (else 400): the bags' or the passengers'. Without it, the whole transport. */
-                part?: "bags" | "passengers";
+                /** @description The invoice of one driver, only when the passengers have a transport method of their own (else 400): the bags' or the passengers'. `taken_back`: the transport of the bags the customer took back, only when it comes back into the cash (else 400). Without it, the whole transport. */
+                part?: "bags" | "passengers" | "taken_back";
             };
             header?: never;
             path: {

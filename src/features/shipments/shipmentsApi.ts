@@ -178,7 +178,7 @@ type Invoice = {
   fileName: string | undefined;
 };
 
-export type InvoicePart = "all" | "bags" | "passengers";
+export type InvoicePart = "all" | "bags" | "passengers" | "taken_back";
 
 export async function getInvoice(
   shipmentId: string,

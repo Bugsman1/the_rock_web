@@ -5,6 +5,7 @@ import type { IsoTimestamp } from "@/lib/format";
 import { shipmentFromApi } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
 import type { NewShipmentValues, TransportMethodKey } from "./shipments";
+import type { InvoicePart } from "./shipmentsApi";
 
 export type ShipmentDebt = {
   id: string;
@@ -78,6 +79,17 @@ export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): Shipment
       description: debt.description,
     })),
   };
+}
+
+export function invoicePartsOf(shipment: ShipmentDetail): readonly InvoicePart[] {
+  const parts: InvoicePart[] = ["all"];
+  if (shipment.passengersTransportMethod !== undefined) {
+    parts.push("bags", "passengers");
+  }
+  if (shipment.takenBackBags > 0 && shipment.vehicle === undefined) {
+    parts.push("taken_back");
+  }
+  return parts;
 }
 
 export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues {

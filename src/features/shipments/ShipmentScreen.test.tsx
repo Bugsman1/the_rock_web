@@ -202,6 +202,32 @@ describe("ShipmentScreen", () => {
     await waitFor(() => expect(parts).toEqual(["passengers"]));
   });
 
+  it("opens the invoice of the bags taken back", async () => {
+    answer([firstPayment], "350.00", { taken_back_bags_count: 3 });
+    const parts: (string | null)[] = [];
+    server.use(
+      http.get(`${API}/shipments/52/invoice/`, ({ request }) => {
+        parts.push(new URL(request.url).searchParams.get("part"));
+        return new HttpResponse(null, { status: 404 });
+      }),
+    );
+    const user = userEvent.setup();
+    openShipment(viewer);
+
+    const invoice = messages.shipments.invoice;
+    await user.click(
+      await screen.findByRole("button", { name: invoice.open.replace("{number}", "SHP-00052") }),
+    );
+    const choices = within(
+      screen.getByRole("group", { name: invoice.choosePart.replace("{number}", "SHP-00052") }),
+    );
+    expect(choices.queryByRole("button", { name: invoice.parts.bags })).toBeNull();
+    await user.click(choices.getByRole("button", { name: invoice.parts.taken_back }));
+    await user.click(screen.getByRole("button", { name: invoice.fr }));
+
+    await waitFor(() => expect(parts).toEqual(["taken_back"]));
+  });
+
   it("offers the whole invoice only when the passengers travel with the bags", async () => {
     answer([firstPayment]);
     const user = userEvent.setup();
