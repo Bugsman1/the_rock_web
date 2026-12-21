@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { refiningOperationFromApi } from "@/lib/refining";
 import {
+  chosenRefiningsTotals,
   createNewSettlementSchema,
   newSettlementToApi,
   settlementErrorsFromApi,
@@ -7,12 +9,13 @@ import {
   settlementsOf,
   settlementSummaryFromApi,
 } from "./settlements";
-import { apiSettlement } from "./settlementsTesting";
+import { apiRefiningToSettle, apiSettlement } from "./settlementsTesting";
 
 const messages = {
   amountInvalid: "amount",
   descriptionTooLong: "too long",
   shipmentRequired: "shipment",
+  refiningsRequired: "refinings",
 };
 
 const values = {
@@ -23,6 +26,7 @@ const values = {
   debtDescription: "  Avance  ",
   includesPassengers: true,
   includesDebts: false,
+  refiningIds: ["11", "12"],
 };
 
 describe("settlementFromApi", () => {
@@ -72,7 +76,7 @@ describe("settlement summary", () => {
 });
 
 describe("createNewSettlementSchema", () => {
-  const schema = createNewSettlementSchema(messages);
+  const schema = createNewSettlementSchema(messages, false);
 
   it("accepts empty amounts and needs a shipment", () => {
     expect(schema.safeParse(values).success).toBe(true);
@@ -89,6 +93,28 @@ describe("createNewSettlementSchema", () => {
   });
 });
 
+describe("choosing the refinings of a new partial settlement", () => {
+  it("needs at least one refining", () => {
+    const schema = createNewSettlementSchema(messages, true);
+
+    expect(schema.safeParse(values).success).toBe(true);
+    expect(schema.safeParse({ ...values, refiningIds: [] }).error?.issues[0]?.message).toBe(
+      "refinings",
+    );
+  });
+
+  it("adds up the bags and the pure gold chosen, a refining at 0 g included", () => {
+    const refinings = [
+      apiRefiningToSettle(11, "P3-1", "0.000"),
+      apiRefiningToSettle(12, "P3-2", "0.450"),
+      apiRefiningToSettle(13, "P3-3", "8.920"),
+    ].map(refiningOperationFromApi);
+
+    expect(chosenRefiningsTotals(refinings, ["11", "12"])).toEqual({ bags: 4, gold: 0.45 });
+    expect(chosenRefiningsTotals(refinings, [])).toEqual({ bags: 0, gold: 0 });
+  });
+});
+
 describe("newSettlementToApi", () => {
   it("sends the customer, its kind, the shipment and every amount, empty ones as 0", () => {
     expect(newSettlementToApi("7", "partial", values)).toEqual({
@@ -101,7 +127,9 @@ describe("newSettlementToApi", () => {
       debt_description: "Avance",
       includes_passengers: true,
       includes_debts: false,
+      refining_operations: [11, 12],
     });
+    expect(newSettlementToApi("7", "final", values)).not.toHaveProperty("refining_operations");
   });
 });
 
@@ -112,12 +140,14 @@ describe("settlementErrorsFromApi", () => {
         shipment: "Déjà réglée : SHP-00001.",
         refining_cost_per_gram: "Négatif.",
         debt_description: "Trop long.",
+        refining_operations: "Choisissez-en un.",
         project: "ignoré",
       }),
     ).toEqual({
       shipmentId: "Déjà réglée : SHP-00001.",
       refiningCostPerGram: "Négatif.",
       debtDescription: "Trop long.",
+      refiningIds: "Choisissez-en un.",
     });
   });
 });

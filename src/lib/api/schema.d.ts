@@ -7067,6 +7067,7 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            refining_operations?: $Write<number[]>;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
             returns?: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name?: $Read<string | null>;
@@ -8127,6 +8128,7 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            refining_operations?: $Write<number[]>;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
             returns: $Read<components["schemas"]["SettlementReturnRow"][]>;
             created_by_name: $Read<string | null>;
@@ -14091,6 +14093,7 @@ export interface operations {
                 refining_date__date__lte?: string;
                 /** @description A search term. */
                 search?: string;
+                settled?: boolean;
                 shipment?: number;
                 shipment__customer?: number;
                 worker?: number;

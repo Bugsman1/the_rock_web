@@ -2,10 +2,12 @@ import type { PdfFile } from "@/components/ui/PdfPreview";
 import type { Locale } from "@/i18n/locales";
 import { apiClient, attachmentFileName, saveFailed, saveOutcome, unwrap } from "@/lib/api/client";
 import type { SaveResult } from "@/lib/api/client";
-import { PAGE_SIZE, toPage } from "@/lib/api/pagination";
+import { fetchAllPages, MAX_PAGE_SIZE, PAGE_SIZE, toPage } from "@/lib/api/pagination";
 import type { Page } from "@/lib/api/pagination";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
+import { refiningOperationFromApi } from "@/lib/refining";
+import type { RefiningOperation } from "@/lib/refining";
 import {
   newSettlementToApi,
   settlementAmountsToApi,
@@ -58,6 +60,29 @@ export async function getSettlement(id: string): Promise<Settlement | undefined>
   });
 
   return result.response.status === 404 ? undefined : settlementFromApi(unwrap(result));
+}
+
+export async function getRefiningsToSettle(
+  shipmentId: string,
+): Promise<readonly RefiningOperation[]> {
+  const refinings = await fetchAllPages(async (page) =>
+    unwrap(
+      await apiClient.GET("/api/v1/refining-operations/", {
+        params: {
+          query: {
+            shipment: Number(shipmentId),
+            gold_weighed: true,
+            settled: false,
+            ordering: "refining_date",
+            page,
+            page_size: MAX_PAGE_SIZE,
+          },
+        },
+      }),
+    ),
+  );
+
+  return refinings.map(refiningOperationFromApi);
 }
 
 export async function createSettlement(

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import { useLocale, useTranslations } from "use-intl";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { useTranslations } from "use-intl";
 import { FormSection } from "@/components/ui/Cards";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { DrawerActions } from "@/components/ui/Drawer";
@@ -10,9 +10,8 @@ import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import type { SaveResult } from "@/lib/api/client";
-import { formatCount, formatDate } from "@/lib/format";
-import { bagsToGrind } from "@/lib/shipments";
 import type { ShipmentRecord } from "@/lib/shipments";
+import { SettlementRefinings } from "./SettlementRefinings";
 import { createNewSettlementSchema } from "./settlements";
 import type { NewSettlementValues, SettlementKind } from "./settlements";
 
@@ -24,6 +23,7 @@ const settlementFields: readonly (keyof NewSettlementValues)[] = [
   "debtDescription",
   "includesPassengers",
   "includesDebts",
+  "refiningIds",
 ];
 
 const partialChoices = ["includesPassengers", "includesDebts"] as const;
@@ -55,28 +55,34 @@ export function SettlementForm({
 }: SettlementFormProps) {
   const t = useTranslations("settlements");
   const common = useTranslations("common");
-  const locale = useLocale();
   const toast = useToast();
   const saveFailure = useSaveFailure();
   const [saved, setSaved] = useState(false);
+  const choosingRefinings = kind === "partial" && shipments !== undefined;
 
   const schema = useMemo(
     () =>
-      createNewSettlementSchema({
-        amountInvalid: t("errors.amountInvalid"),
-        descriptionTooLong: t("errors.descriptionTooLong"),
-        shipmentRequired: t("errors.shipmentRequired"),
-      }),
-    [t],
+      createNewSettlementSchema(
+        {
+          amountInvalid: t("errors.amountInvalid"),
+          descriptionTooLong: t("errors.descriptionTooLong"),
+          shipmentRequired: t("errors.shipmentRequired"),
+          refiningsRequired: t("errors.refiningsRequired"),
+        },
+        choosingRefinings,
+      ),
+    [t, choosingRefinings],
   );
 
-  const { control, register, handleSubmit, formState, setError } = useForm<NewSettlementValues>({
-    mode: "onTouched",
-    resolver: zodResolver(schema),
-    defaultValues,
-  });
+  const { control, register, handleSubmit, formState, setError, setValue } =
+    useForm<NewSettlementValues>({
+      mode: "onTouched",
+      resolver: zodResolver(schema),
+      defaultValues,
+    });
 
   const { errors } = formState;
+  const shipmentId = useWatch({ control, name: "shipmentId" });
 
   async function onSubmit(values: NewSettlementValues) {
     if (saveFailure.unknown) {
@@ -128,17 +134,33 @@ export function SettlementForm({
             placeholder={t("form.shipmentPlaceholder")}
             options={shipments.map((shipment) => ({
               value: shipment.id,
-              label: t("form.shipmentOption", {
-                number: shipment.shipmentNumber,
-                date: formatDate(shipment.arrivedAt, locale),
-                bags: formatCount(bagsToGrind(shipment), locale),
-              }),
+              label: shipment.shipmentNumber,
             }))}
             error={errors.shipmentId?.message}
-            {...register("shipmentId")}
+            {...register("shipmentId", {
+              onChange: () => setValue("refiningIds", []),
+            })}
           />
         </FormSection>
       )}
+
+      {choosingRefinings && shipmentId !== "" ? (
+        <FormSection title={t("refinings.title")}>
+          <Controller
+            control={control}
+            name="refiningIds"
+            render={({ field }) => (
+              <SettlementRefinings
+                key={shipmentId}
+                shipmentId={shipmentId}
+                chosenIds={field.value}
+                error={errors.refiningIds?.message}
+                onChange={(ids) => field.onChange(ids)}
+              />
+            )}
+          />
+        </FormSection>
+      ) : null}
 
       <FormSection title={t("form.amountsTitle")}>
         {amountField("grindingCostPerBag")}

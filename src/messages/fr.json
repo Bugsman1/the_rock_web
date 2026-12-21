@@ -1551,14 +1551,28 @@
       "submit": "Enregistrer le règlement",
       "saveChanges": "Enregistrer les modifications",
       "saving": "Enregistrement",
-      "shipmentOption": "{number} · {date} · {bags} sacs",
       "partialTitle": "Ce que compte le règlement partiel",
       "noPartialShipments": "Ce client n'a aucune expédition en cours à régler en partie."
     },
     "errors": {
       "shipmentRequired": "Choisissez l'expédition.",
       "amountInvalid": "Saisissez un montant égal ou supérieur à 0.",
-      "descriptionTooLong": "200 caractères au maximum."
+      "descriptionTooLong": "200 caractères au maximum.",
+      "refiningsRequired": "Choisissez au moins un raffinage."
+    },
+    "refinings": {
+      "title": "Raffinages à régler",
+      "loading": "Chargement des raffinages",
+      "failed": "Impossible de charger les raffinages, réessayez.",
+      "empty": "Aucun raffinage pesé non réglé pour cette expédition.",
+      "chooseAll": "Tout choisir",
+      "choose": "Choisir le raffinage {machine}",
+      "refinedAt": "Date du raffinage",
+      "machine": "Machine",
+      "bags": "Sacs",
+      "gold": "Or pur (g)",
+      "chosen": "Choisi : {bags} sacs · {gold} g",
+      "machineNumber": "Machine {number}"
     },
     "pdf": {
       "ar": "PDF arabe",

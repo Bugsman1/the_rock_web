@@ -91,6 +91,34 @@ export function apiShipment(id: number, status: string, project = 3) {
   };
 }
 
+export function apiRefiningToSettle(id: number, grinderCode: string, gold: string | null) {
+  return {
+    id,
+    grinding_operation: id + 100,
+    grinding_sequence: 1,
+    shipment_number: "SHP-00002",
+    customer_name: "Ahmed",
+    grinder_code: grinderCode,
+    project_name: "Zouérat 1",
+    worker_name: "Aicha",
+    refiner: null,
+    refiner_name: "",
+    refiner_matricule: "",
+    refiner_earned: null,
+    bags_count: 2,
+    refining_date: "2026-12-17T09:30:00Z",
+    weight_before: "120.500",
+    weight_after: "118.250",
+    weight_loss: "2.250",
+    gold_weight_with_mercury: "20.000",
+    gold_weight_without_mercury: gold,
+    loss: "0.500",
+    loss_reason: "",
+    notes: "",
+    ...stamps,
+  };
+}
+
 export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentRecord {
   return {
     id: "1",

@@ -5,6 +5,7 @@ import type { IsoTimestamp } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { rowOfProject } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
+import type { RefiningOperation } from "@/lib/refining";
 
 const DEBT_DESCRIPTION_MAX_LENGTH = 200;
 
@@ -88,6 +89,18 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
   };
 }
 
+export function chosenRefiningsTotals(
+  refinings: readonly RefiningOperation[],
+  chosenIds: readonly string[],
+): { bags: number; gold: number } {
+  const chosen = refinings.filter((refining) => chosenIds.includes(refining.id));
+
+  return {
+    bags: chosen.reduce((total, refining) => total + refining.bags, 0),
+    gold: chosen.reduce((total, refining) => total + (refining.goldWithoutMaterial ?? 0), 0),
+  };
+}
+
 type SettlementSummary = {
   waiting: number;
   settled: number;
@@ -138,11 +151,18 @@ export function createSettlementAmountsSchema(messages: SettlementMessages) {
 export type SettlementAmountsValues = z.infer<ReturnType<typeof createSettlementAmountsSchema>>;
 
 export function createNewSettlementSchema(
-  messages: SettlementMessages & { shipmentRequired: string },
+  messages: SettlementMessages & { shipmentRequired: string; refiningsRequired: string },
+  choosingRefinings: boolean,
 ) {
-  return createSettlementAmountsSchema(messages).extend({
-    shipmentId: z.string().min(1, messages.shipmentRequired),
-  });
+  return createSettlementAmountsSchema(messages)
+    .extend({
+      shipmentId: z.string().min(1, messages.shipmentRequired),
+      refiningIds: z.array(z.string()),
+    })
+    .refine((values) => !choosingRefinings || values.refiningIds.length > 0, {
+      path: ["refiningIds"],
+      message: messages.refiningsRequired,
+    });
 }
 
 export type NewSettlementValues = z.infer<ReturnType<typeof createNewSettlementSchema>>;
@@ -168,6 +188,7 @@ export function newSettlementToApi(
     kind,
     shipment: Number(values.shipmentId),
     ...settlementAmountsToApi(values),
+    ...(kind === "partial" ? { refining_operations: values.refiningIds.map(Number) } : {}),
   };
 }
 
@@ -190,6 +211,7 @@ const fieldOfApi: Readonly<Record<string, keyof NewSettlementValues>> = {
   refining_cost_per_gram: "refiningCostPerGram",
   debt: "debt",
   debt_description: "debtDescription",
+  refining_operations: "refiningIds",
 };
 
 export function settlementErrorsFromApi(

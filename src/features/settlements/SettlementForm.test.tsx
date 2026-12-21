@@ -1,12 +1,23 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { IntlProvider } from "use-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/fr.json";
 import { SettlementForm } from "./SettlementForm";
 import type { NewSettlementValues, SettlementKind } from "./settlements";
-import { shipmentRecord, text } from "./settlementsTesting";
+import {
+  API,
+  apiRefiningToSettle,
+  page,
+  server,
+  serveSettlements,
+  shipmentRecord,
+  text,
+} from "./settlementsTesting";
+
+serveSettlements();
 
 const onSave = vi.fn();
 
@@ -23,7 +34,22 @@ const empty: NewSettlementValues = {
   debtDescription: "",
   includesPassengers: true,
   includesDebts: true,
+  refiningIds: [],
 };
+
+function serveRefinings() {
+  const asked: URLSearchParams[] = [];
+  server.use(
+    http.get(`${API}/refining-operations/`, ({ request }) => {
+      asked.push(new URL(request.url).searchParams);
+      return page([
+        apiRefiningToSettle(11, "P3-1", "0.000"),
+        apiRefiningToSettle(12, "P3-2", "0.450"),
+      ]);
+    }),
+  );
+  return asked;
+}
 
 function renderForm(defaultValues: NewSettlementValues = empty, kind: SettlementKind = "final") {
   render(
@@ -64,7 +90,7 @@ describe("SettlementForm", () => {
   it("settles the chosen shipment with what the user entered", async () => {
     const user = renderForm();
 
-    expect(screen.getByRole("option", { name: /SHP-00001/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "SHP-00001" })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(text.fields.shipment), "2");
     await user.type(screen.getByLabelText(text.fields.grindingCostPerBag), "250");
@@ -82,14 +108,59 @@ describe("SettlementForm", () => {
         debtDescription: "Avance",
         includesPassengers: true,
         includesDebts: true,
+        refiningIds: [],
       });
     });
     expect(screen.getByRole("status", { name: text.form.saving })).toBeInTheDocument();
+    expect(screen.queryByText(text.refinings.title)).not.toBeInTheDocument();
+  });
+
+  it("settles only the refinings the user ticks, one at 0 g included", async () => {
+    const asked = serveRefinings();
+    const user = renderForm({ ...empty, shipmentId: "2" }, "partial");
+
+    const refinings = within(await screen.findByRole("table"));
+    expect(
+      within(refinings.getByRole("row", { name: /Machine 1/ })).getByRole("cell", { name: "0" }),
+    ).toBeVisible();
+    expect(asked[0]?.get("shipment")).toBe("2");
+    expect(asked[0]?.get("gold_weighed")).toBe("true");
+    expect(asked[0]?.get("settled")).toBe("false");
+
+    await user.click(
+      refinings.getByLabelText(text.refinings.choose.replace("{machine}", "Machine 1")),
+    );
+    expect(
+      screen.getByText(text.refinings.chosen.replace("{bags}", "2").replace("{gold}", "0")),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ refiningIds: ["11"] }));
+    });
+  });
+
+  it("needs a refining ticked, and can tick them all", async () => {
+    serveRefinings();
+    const user = renderForm({ ...empty, shipmentId: "2" }, "partial");
+
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    expect(await screen.findByText(text.errors.refiningsRequired)).toBeVisible();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.click(screen.getByLabelText(text.refinings.chooseAll));
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ refiningIds: ["11", "12"] }));
+    });
   });
 
   it("asks the grinding price of the bags a partial settlement settles and lets the user leave out passengers or debts", async () => {
+    serveRefinings();
     const user = renderForm({ ...empty, shipmentId: "2" }, "partial");
 
+    await user.click(await screen.findByLabelText(text.refinings.chooseAll));
     expect(screen.getByLabelText(text.fields.grindingCostPerBag)).toBeVisible();
     expect(screen.getByLabelText(text.fields.includesPassengers)).toBeChecked();
     expect(screen.getByLabelText(text.fields.includesDebts)).toBeChecked();
@@ -108,6 +179,7 @@ describe("SettlementForm", () => {
         debtDescription: "",
         includesPassengers: true,
         includesDebts: false,
+        refiningIds: ["11", "12"],
       });
     });
   });

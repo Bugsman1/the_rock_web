@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import {
   API,
+  apiRefiningToSettle,
   apiSettlement,
   apiShipment,
   openAt,
@@ -99,6 +100,9 @@ describe("NewSettlementScreen", () => {
         return HttpResponse.json({ ...apiSettlement, id: 9 }, { status: 201 });
       }),
       http.get(`${API}/settlements/9/`, () => HttpResponse.json({ ...apiSettlement, id: 9 })),
+      http.get(`${API}/refining-operations/`, () =>
+        page([apiRefiningToSettle(11, "P3-1", "0.000")]),
+      ),
     );
     const router = openAt("/fr/settlements/new?customer=7");
     const user = userEvent.setup();
@@ -106,9 +110,11 @@ describe("NewSettlementScreen", () => {
     await user.selectOptions(await screen.findByLabelText(text.fields.kind), "partial");
     await waitFor(() => expect(router.state.location.search).toBe("?customer=7&kind=partial"));
     expect(await screen.findByLabelText(text.fields.includesPassengers)).toBeChecked();
-    expect(screen.getByRole("option", { name: /SHP-00005/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "SHP-00005" })).toBeInTheDocument();
     expect(asked.at(-1)?.get("partially_settleable")).toBe("true");
     expect(asked.at(-1)?.has("settleable")).toBe(false);
+
+    await user.click(await screen.findByLabelText(text.refinings.chooseAll));
 
     await user.type(screen.getByLabelText(text.fields.grindingCostPerBag), "250");
     await user.click(screen.getByLabelText(text.fields.includesPassengers));
@@ -122,6 +128,7 @@ describe("NewSettlementScreen", () => {
       grinding_cost_per_bag: "250",
       includes_passengers: false,
       includes_debts: true,
+      refining_operations: [11],
     });
   });
 

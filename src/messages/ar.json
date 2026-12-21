@@ -1551,14 +1551,28 @@
       "submit": "حفظ التسوية",
       "saveChanges": "حفظ التعديلات",
       "saving": "جارٍ الحفظ",
-      "shipmentOption": "{number} · {date} · {bags} كيس",
       "partialTitle": "ما تحتسبه التسوية الجزئية",
       "noPartialShipments": "لا توجد لهذا العميل شحنة قيد العمل لتسويتها جزئيًا."
     },
     "errors": {
       "shipmentRequired": "اختر الشحنة.",
       "amountInvalid": "أدخل مبلغًا يساوي 0 أو أكثر.",
-      "descriptionTooLong": "200 حرف على الأكثر."
+      "descriptionTooLong": "200 حرف على الأكثر.",
+      "refiningsRequired": "اختر تصفية واحدة على الأقل."
+    },
+    "refinings": {
+      "title": "التصفيات المراد تسويتها",
+      "loading": "جارٍ تحميل التصفيات",
+      "failed": "تعذر تحميل التصفيات، حاول مرة أخرى.",
+      "empty": "لا توجد تصفيات موزونة غير مسوّاة لهذه الشحنة.",
+      "chooseAll": "اختيار الكل",
+      "choose": "اختيار تصفية {machine}",
+      "refinedAt": "تاريخ التصفية",
+      "machine": "الآلة",
+      "bags": "الأكياس",
+      "gold": "الذهب الصافي (غ)",
+      "chosen": "المختار: {bags} كيس · {gold} غ",
+      "machineNumber": "آلة {number}"
     },
     "pdf": {
       "ar": "PDF عربي",

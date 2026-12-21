@@ -141,6 +141,7 @@ function EditSettlementDrawer({ settlement, open }: { settlement: Settlement; op
         defaultValues={{
           ...settlementAmountsFromSettlement(settlement),
           shipmentId: settlement.shipmentId,
+          refiningIds: [],
         }}
         savedMessage={toasts("settlementUpdated")}
         submitLabel={t("form.saveChanges")}
