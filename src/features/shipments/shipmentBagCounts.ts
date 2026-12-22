@@ -6,22 +6,60 @@ import type { ShipmentRecord } from "@/lib/shipments";
 
 export type BagCountKind = "testBags" | "takenBackBags";
 
+export type ArrivalBags = {
+  id: string;
+  number: number;
+  bagCount: number;
+  takenBackBags: number;
+};
+
+function currentCountOf(
+  record: ShipmentRecord,
+  kind: BagCountKind,
+  arrival: ArrivalBags | undefined,
+): number {
+  return kind === "takenBackBags" && arrival !== undefined ? arrival.takenBackBags : record[kind];
+}
+
 function isBagCount(bags: number): boolean {
   return bags === 0 || isHalfBagCount(bags);
 }
 
-export function mostBagsOf(record: ShipmentRecord, kind: BagCountKind): number {
+export function mostBagsOf(
+  record: ShipmentRecord,
+  kind: BagCountKind,
+  arrival?: ArrivalBags,
+): number {
   if (kind === "testBags") {
     return record.bagCount - record.takenBackBags - BAG_STEP;
   }
 
   const inGrinding = bagsToGrind(record) - record.remainingBags;
+  const takenBackElsewhere = record.takenBackBags - currentCountOf(record, kind, arrival);
+  const most =
+    record.bagCount - record.testBags - takenBackElsewhere - Math.max(inGrinding, BAG_STEP);
 
-  return record.bagCount - record.testBags - Math.max(inGrinding, BAG_STEP);
+  return arrival === undefined ? most : Math.min(most, arrival.bagCount);
 }
 
-export function tooManyCountOf(record: ShipmentRecord, kind: BagCountKind): number {
-  return kind === "testBags" ? record.bagCount - record.takenBackBags : mostBagsOf(record, kind);
+export function tooManyCountOf(
+  record: ShipmentRecord,
+  kind: BagCountKind,
+  arrival?: ArrivalBags,
+): number {
+  return kind === "testBags"
+    ? record.bagCount - record.takenBackBags
+    : mostBagsOf(record, kind, arrival);
+}
+
+export function defaultBagsOf(
+  record: ShipmentRecord,
+  kind: BagCountKind,
+  arrival?: ArrivalBags,
+): number {
+  const current = currentCountOf(record, kind, arrival);
+
+  return current > 0 ? current : Number.NaN;
 }
 
 export function createBagCountSchema(
@@ -29,6 +67,7 @@ export function createBagCountSchema(
   mostBags: number,
 ) {
   return z.object({
+    arrival: z.string(),
     bags: z
       .number({ error: messages.invalid })
       .refine(isBagCount, { message: messages.invalid, abort: true })
@@ -42,13 +81,14 @@ export function bagsLeftAfter(
   record: ShipmentRecord,
   kind: BagCountKind,
   bags: number,
+  arrival?: ArrivalBags,
 ): number | undefined {
-  return isBagCount(bags) && bags <= mostBagsOf(record, kind)
-    ? bagsToGrind(record) + record[kind] - bags
+  return isBagCount(bags) && bags <= mostBagsOf(record, kind, arrival)
+    ? bagsToGrind(record) + currentCountOf(record, kind, arrival) - bags
     : undefined;
 }
 
-export function bagCountToApi(kind: BagCountKind, { bags }: BagCountValues) {
+export function bagCountToApi(kind: BagCountKind, { bags }: Pick<BagCountValues, "bags">) {
   return kind === "testBags" ? { test_bags_count: bags } : { taken_back_bags_count: bags };
 }
 

@@ -15,7 +15,7 @@ import { useCan } from "@/lib/accessContext";
 import { notFound, tryLoad } from "@/lib/api/client";
 import { getCustomer } from "@/lib/customersApi";
 import { formatMoney } from "@/lib/format";
-import { customerHref, customersProjectHref } from "@/lib/routes";
+import { customerHref, customersProjectHref, customerStatementHref } from "@/lib/routes";
 import { debtActions, debtFilterFields, debtStatuses, isDebtAction } from "./debts";
 import type { DebtAction, DebtBalance } from "./debts";
 import { LossesTable } from "./CustomerLosses";
@@ -171,6 +171,7 @@ export function CustomerScreen() {
   const { customer, balances, losses, acting, viewing, adding } =
     useLoaderData<typeof customerLoader>();
   const t = useTranslations("customers.debts");
+  const statement = useTranslations("customers.statement");
   const common = useTranslations("common");
   const { close } = useRouteDrawer(customerHref(customer.id));
   const canAdd = useCan()("debts", "add");
@@ -182,12 +183,18 @@ export function CustomerScreen() {
       title={customer.name}
       description={<bdi dir="ltr">{customer.phone}</bdi>}
       action={
-        canAdd ? (
-          <ButtonLink href={customerHref(customer.id, { addDebt: true })} variant="primary">
-            <Icon name="plus" />
-            {t("add")}
+        <>
+          {canAdd ? (
+            <ButtonLink href={customerHref(customer.id, { addDebt: true })} variant="primary">
+              <Icon name="plus" />
+              {t("add")}
+            </ButtonLink>
+          ) : null}
+          <ButtonLink href={customerStatementHref(customer.id)} variant="secondary">
+            <Icon name="receipt" />
+            {statement("open")}
           </ButtonLink>
-        ) : undefined
+        </>
       }
     >
       <DebtTable customerId={customer.id} balances={balances} canChange={canAdd} />

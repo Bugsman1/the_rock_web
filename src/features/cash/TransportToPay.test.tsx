@@ -25,6 +25,8 @@ const unpaidShipment: ApiSchema<"Shipment"> = {
   customer_phone: "+222 46 10 93 25",
   arrival_date: "2026-10-10T08:30:00Z",
   bags_count: 10,
+  total_bags_count: 10,
+  total_taken_back_bags_count: 0,
   bag_transport_cost_per_bag: "300.00",
   passengers_count: 1,
   passenger_transport_cost_per_person: "200.00",
@@ -32,12 +34,25 @@ const unpaidShipment: ApiSchema<"Shipment"> = {
   unloading_total: "0.00",
   current_payment: "1000.00",
   transport_total: "3200.00",
+  first_transport_total: "3200.00",
+  first_current_payment: "1000.00",
+  first_amount_left_to_pay: "2200.00",
   amount_left_to_pay: "2200.00",
   is_fully_paid: false,
   settlement_kind: null,
   debt: "0.00",
   debts: [],
-  payments: [{ id: 1, amount: "1000.00", part: "all", paid_at: "2026-10-10T08:30:00Z", notes: "" }],
+  arrivals: [],
+  payments: [
+    {
+      id: 1,
+      amount: "1000.00",
+      part: "all",
+      arrival: null,
+      paid_at: "2026-10-10T08:30:00Z",
+      notes: "",
+    },
+  ],
   transport_method: "truck",
   vehicle_name: "",
   passengers_vehicle_name: "",
@@ -142,7 +157,14 @@ describe("TransportToPay", () => {
       ...unpaidShipment,
       passengers_transport_method: "hilux",
       payments: [
-        { id: 1, amount: "1000.00", part: "bags", paid_at: "2026-10-10T08:30:00Z", notes: "" },
+        {
+          id: 1,
+          amount: "1000.00",
+          part: "bags",
+          arrival: null,
+          paid_at: "2026-10-10T08:30:00Z",
+          notes: "",
+        },
       ],
     });
     const user = userEvent.setup();
@@ -173,6 +195,58 @@ describe("TransportToPay", () => {
     });
   });
 
+  it("pays the driver of the arrival chosen, up to what is left for that arrival", async () => {
+    serveUnpaid({
+      ...unpaidShipment,
+      arrivals: [
+        {
+          id: 7,
+          shipment: 52,
+          shipment_number: "SHP-00052",
+          arrival_date: "2026-10-12T09:00:00Z",
+          bags_count: 4,
+          bag_transport_cost_per_bag: "500.00",
+          transport_method: "hilux",
+          vehicle_name: "",
+          taxes_total: "0.00",
+          unloading_total: "0.00",
+          transport_total: "2000.00",
+          current_payment: "0.00",
+          amount_left_to_pay: "2000.00",
+          taken_back_refund: "0.00",
+          invoice_number: "INV-52-2",
+          invoiced_at: null,
+          created_by_name: "med",
+          created_at: "2026-10-12T09:00:00Z",
+          updated_at: "2026-10-12T09:00:00Z",
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    openAt("/fr/cash/projects/3?payTransport=52");
+
+    const drawer = within(
+      await screen.findByRole("dialog", { name: form.title.replace("{number}", "SHP-00052") }),
+    );
+    expect(drawer.getByText(form.leftNow).nextElementSibling).toHaveTextContent(spaced(2200));
+
+    await user.selectOptions(
+      drawer.getByLabelText(form.arrival),
+      form.arrivalOption.replace("{number}", "2"),
+    );
+    expect(drawer.getByText(form.leftNow).nextElementSibling).toHaveTextContent(spaced(2000));
+    await user.type(drawer.getByLabelText(form.amount), "2000");
+    await user.click(drawer.getByRole("button", { name: form.submit }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        expect.objectContaining({
+          body: expect.objectContaining({ amount: "2000", part: "all", arrival: 7 }),
+        }),
+      ]);
+    });
+  });
+
   it("asks for no driver when the passengers came with the bags", async () => {
     serveUnpaid();
     openAt("/fr/cash/projects/3?payTransport=52");
@@ -181,6 +255,7 @@ describe("TransportToPay", () => {
       await screen.findByRole("dialog", { name: form.title.replace("{number}", "SHP-00052") }),
     );
     expect(drawer.queryByLabelText(form.driver)).toBeNull();
+    expect(drawer.queryByLabelText(form.arrival)).toBeNull();
   });
 
   it("refuses a payment above what is left as soon as it is typed", async () => {

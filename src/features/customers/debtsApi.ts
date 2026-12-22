@@ -1,5 +1,11 @@
-import { apiClient, idempotent, saveOutcome, unwrap } from "@/lib/api/client";
+import type { PdfFile } from "@/components/ui/PdfPreview";
+import type { Locale } from "@/i18n/locales";
+import { statementRangeToApi } from "@/lib/accountStatement";
+import type { StatementRange } from "@/lib/accountStatement";
+import { apiClient, attachmentFileName, idempotent, saveOutcome, unwrap } from "@/lib/api/client";
 import type { SaveResult } from "@/lib/api/client";
+import { customerStatementFromApi } from "./customerStatement";
+import type { CustomerStatement } from "./customerStatement";
 import {
   debtBalancesFromApi,
   debtHistoryFromApi,
@@ -73,4 +79,37 @@ export async function getCustomerLosses(customerId: string): Promise<CustomerLos
   });
 
   return lossesFromApi(unwrap(result));
+}
+
+export async function getCustomerStatement(
+  customerId: string,
+  range: StatementRange,
+): Promise<CustomerStatement> {
+  const result = await apiClient.GET("/api/v1/customers/{id}/statement/", {
+    params: { path: { id: Number(customerId) }, query: statementRangeToApi(range) },
+  });
+
+  return customerStatementFromApi(unwrap(result));
+}
+
+export async function getCustomerStatementPdf(
+  customerId: string,
+  range: StatementRange,
+  language: Locale,
+  fallbackName: string,
+): Promise<PdfFile | undefined> {
+  const { data, response } = await apiClient.GET("/api/v1/customers/{id}/statement/pdf/", {
+    params: {
+      path: { id: Number(customerId) },
+      query: { ...statementRangeToApi(range), format: "pdf", lang: language },
+    },
+    parseAs: "blob",
+  });
+
+  return data === undefined
+    ? undefined
+    : {
+        file: data,
+        fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
+      };
 }

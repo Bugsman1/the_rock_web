@@ -8,13 +8,16 @@ import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { Icon } from "@/components/ui/Icon";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
+import { Select } from "@/components/ui/Select";
 import { DataTable } from "@/components/ui/DataTable";
 import { TablePanel } from "@/components/ui/TablePanel";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { useCan } from "@/lib/accessContext";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { createDebtSchema, debtAfter } from "./shipmentPayments";
+import { arrivalRowsOf, arrivalNumberOf } from "./shipmentDetail";
 import type { ShipmentDebt, ShipmentDetail } from "./shipmentDetail";
+import { FIRST_ARRIVAL } from "./shipmentArrivals";
 import type { DebtValues } from "./shipmentPayments";
 import { addDebt } from "./shipmentsApi";
 
@@ -28,6 +31,7 @@ export function DebtForm({
   onCancel: () => void;
 }) {
   const t = useTranslations("shipments.debtForm");
+  const arrivals = useTranslations("shipments.arrivals");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
@@ -37,7 +41,7 @@ export function DebtForm({
   const { control, register, handleSubmit, formState, setError } = useForm<DebtValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
-    defaultValues: { amount: Number.NaN, notes: "" },
+    defaultValues: { arrival: FIRST_ARRIVAL, amount: Number.NaN, notes: "" },
   });
   const { errors } = formState;
   const amount = useWatch({ control, name: "amount" });
@@ -63,6 +67,9 @@ export function DebtForm({
     if (result.fieldErrors.notes !== undefined) {
       setError("notes", { message: result.fieldErrors.notes });
     }
+    if (result.fieldErrors.arrival !== undefined) {
+      setError("arrival", { message: result.fieldErrors.arrival });
+    }
 
     saveFailure.report(result);
   }
@@ -80,6 +87,21 @@ export function DebtForm({
             />
           </>
         ) : null}
+        {shipment.arrivals.length === 0 ? null : (
+          <div className="sm:col-span-2">
+            <Select
+              id="debt-arrival"
+              label={arrivals("arrival")}
+              required
+              options={arrivalRowsOf(shipment).map((arrival) => ({
+                value: arrival.id,
+                label: arrivals("number", { number: arrival.number }),
+              }))}
+              error={errors.arrival?.message}
+              {...register("arrival")}
+            />
+          </div>
+        )}
         <div className="sm:col-span-2">
           <TextField
             id="debt-amount"
@@ -129,6 +151,7 @@ export function DebtPanel({
 }) {
   const t = useTranslations("shipments.detail");
   const debtForm = useTranslations("shipments.debtForm");
+  const arrivals = useTranslations("shipments.arrivals");
   const common = useTranslations("common");
   const locale = useLocale();
   const canAdd = useCan()("shipments", "add");
@@ -152,6 +175,17 @@ export function DebtPanel({
             className: "text-ink-muted font-semibold",
             cell: (debt: ShipmentDebt) => formatDateTime(debt.incurredAt, locale),
           },
+          ...(shipment.arrivals.length === 0
+            ? []
+            : [
+                {
+                  key: "arrival",
+                  header: arrivals("arrival"),
+                  className: "text-ink-muted font-semibold",
+                  cell: (debt: ShipmentDebt) =>
+                    arrivals("number", { number: arrivalNumberOf(shipment, debt.arrival) }),
+                },
+              ]),
           {
             key: "amount",
             header: t("columns.amount"),

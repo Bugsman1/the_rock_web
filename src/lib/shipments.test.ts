@@ -14,6 +14,7 @@ const payment = (id: number, amount: string, part: "all" | "bags" | "passengers"
   id,
   amount,
   part,
+  arrival: null,
   paid_at: "2026-12-18T09:00:00Z",
   notes: "",
 });

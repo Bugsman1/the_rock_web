@@ -1,26 +1,30 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { Dialog, DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
+import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { formatCount } from "@/lib/format";
 import { BAG_STEP } from "@/lib/grinding";
-import type { ShipmentRecord } from "@/lib/shipments";
+import { FIRST_ARRIVAL } from "./shipmentArrivals";
 import { setBagCount } from "./shipmentsApi";
 import {
   bagsLeftAfter,
   createBagCountSchema,
+  defaultBagsOf,
   mostBagsOf,
   tooManyCountOf,
 } from "./shipmentBagCounts";
 import type { BagCountKind, BagCountValues } from "./shipmentBagCounts";
+import { arrivalRowsOf } from "./shipmentDetail";
+import type { ShipmentDetail } from "./shipmentDetail";
 
 type BagCountDialogProps = {
-  shipment: ShipmentRecord;
+  shipment: ShipmentDetail;
   kind: BagCountKind;
   open: boolean;
   onClose: () => void;
@@ -29,31 +33,35 @@ type BagCountDialogProps = {
 
 function BagCountForm({ shipment, kind, onClose, onSaved }: Omit<BagCountDialogProps, "open">) {
   const t = useTranslations(`shipments.${kind}`);
+  const arrivalsText = useTranslations("shipments.arrivals");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
   const locale = useLocale();
   const saveFailure = useSaveFailure();
+  const arrivals = kind === "takenBackBags" ? arrivalRowsOf(shipment) : [];
+  const [arrivalId, setArrivalId] = useState(FIRST_ARRIVAL);
+  const arrival =
+    shipment.arrivals.length === 0 ? undefined : arrivals.find((choice) => choice.id === arrivalId);
 
-  const schema = useMemo(
-    () =>
-      createBagCountSchema(
-        {
-          invalid: t("invalid"),
-          tooMany: t("tooMany", { total: formatCount(tooManyCountOf(shipment, kind), locale) }),
-        },
-        mostBagsOf(shipment, kind),
-      ),
-    [t, shipment, kind, locale],
+  const schema = createBagCountSchema(
+    {
+      invalid: t("invalid"),
+      tooMany: t("tooMany", {
+        total: formatCount(tooManyCountOf(shipment, kind, arrival), locale),
+      }),
+    },
+    mostBagsOf(shipment, kind, arrival),
   );
 
-  const { control, register, handleSubmit, formState, setError } = useForm<BagCountValues>({
-    mode: "onTouched",
-    resolver: zodResolver(schema),
-    defaultValues: { bags: shipment[kind] > 0 ? shipment[kind] : Number.NaN },
-  });
+  const { control, register, handleSubmit, formState, setError, setValue } =
+    useForm<BagCountValues>({
+      mode: "onTouched",
+      resolver: zodResolver(schema),
+      defaultValues: { arrival: FIRST_ARRIVAL, bags: defaultBagsOf(shipment, kind, arrival) },
+    });
   const bags = useWatch({ control, name: "bags" });
-  const leftAfter = bagsLeftAfter(shipment, kind, bags);
+  const leftAfter = bagsLeftAfter(shipment, kind, bags, arrival);
 
   async function onSubmit(values: BagCountValues) {
     if (saveFailure.unknown) {
@@ -79,6 +87,25 @@ function BagCountForm({ shipment, kind, onClose, onSaved }: Omit<BagCountDialogP
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      {arrival === undefined ? null : (
+        <Select
+          id="bag-count-arrival"
+          label={arrivalsText("arrival")}
+          required
+          options={arrivals.map((choice) => ({
+            value: choice.id,
+            label: arrivalsText("number", { number: choice.number }),
+          }))}
+          {...register("arrival", {
+            onChange: (event: { target: { value: string } }) => {
+              const chosen = arrivals.find((choice) => choice.id === event.target.value);
+              setArrivalId(event.target.value);
+              setValue("bags", defaultBagsOf(shipment, kind, chosen), { shouldDirty: true });
+            },
+          })}
+        />
+      )}
+
       <TextField
         id={`bag-count-${kind}`}
         type="number"

@@ -9,11 +9,11 @@ import { locales } from "@/i18n/locales";
 import { getInvoice } from "./shipmentsApi";
 import type { InvoicePart } from "./shipmentsApi";
 
-export function useInvoicePreview(shipmentId: string, part: InvoicePart = "all") {
+export function useInvoicePreview(shipmentId: string, part: InvoicePart = "all", arrival?: string) {
   const t = useTranslations("shipments.form.saved");
 
   return usePdfPreview(async (language) => {
-    const invoice = await getInvoice(shipmentId, language, part);
+    const invoice = await getInvoice(shipmentId, language, part, arrival);
 
     return invoice === undefined
       ? undefined

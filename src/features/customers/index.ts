@@ -1,5 +1,10 @@
 export { CustomerScreen, customerLoader, CustomerSkeleton } from "./CustomerScreen";
 export {
+  CustomerStatementScreen,
+  customerStatementLoader,
+  CustomerStatementSkeleton,
+} from "./CustomerStatementScreen";
+export {
   CustomersProjectScreen,
   customersProjectLoader,
   CustomersProjectSkeleton,

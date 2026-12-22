@@ -97,22 +97,27 @@ describe("SettlementForm", () => {
     await user.type(screen.getByLabelText(text.fields.refiningCostPerGram), "1500");
     await user.type(screen.getByLabelText(text.fields.debt), "2000");
     await user.type(screen.getByLabelText(text.fields.debtDescription), "Avance");
+
+    expect(await screen.findByText(text.refinings.empty)).toBeVisible();
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith({
-        shipmentId: "2",
-        grindingCostPerBag: 250,
-        refiningCostPerGram: 1500,
-        debt: 2000,
-        debtDescription: "Avance",
-        includesPassengers: true,
-        includesDebts: true,
-        refiningIds: [],
-      });
+      expect(onSave).toHaveBeenCalledWith(
+        {
+          shipmentId: "2",
+          grindingCostPerBag: 250,
+          refiningCostPerGram: 1500,
+          debt: 2000,
+          debtDescription: "Avance",
+          includesPassengers: true,
+          includesDebts: true,
+          refiningIds: [],
+        },
+        "final",
+      );
     });
     expect(screen.getByRole("status", { name: text.form.saving })).toBeInTheDocument();
-    expect(screen.queryByText(text.refinings.title)).not.toBeInTheDocument();
+    expect(screen.getByText(text.refinings.empty)).toBeVisible();
   });
 
   it("settles only the refinings the user ticks, one at 0 g included", async () => {
@@ -136,7 +141,10 @@ describe("SettlementForm", () => {
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ refiningIds: ["11"] }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ refiningIds: ["11"] }),
+        "partial",
+      );
     });
   });
 
@@ -152,7 +160,47 @@ describe("SettlementForm", () => {
     await user.click(screen.getByLabelText(text.refinings.chooseAll));
     await user.click(screen.getByRole("button", { name: text.form.submit }));
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ refiningIds: ["11", "12"] }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ refiningIds: ["11", "12"] }),
+        "partial",
+      );
+    });
+  });
+
+  it("needs a refining ticked on a final settlement, and makes a partial one when some are left", async () => {
+    serveRefinings();
+    const user = renderForm({ ...empty, shipmentId: "1" });
+
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    expect(await screen.findByText(text.errors.refiningsRequired)).toBeVisible();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByLabelText(text.refinings.choose.replace("{machine}", "Machine 2")),
+    );
+    expect(screen.getByText(text.refinings.leftOpen)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ refiningIds: ["12"], includesPassengers: true }),
+        "partial",
+      );
+    });
+  });
+
+  it("makes the final settlement when every refining is ticked", async () => {
+    serveRefinings();
+    const user = renderForm({ ...empty, shipmentId: "1" });
+
+    await user.click(await screen.findByLabelText(text.refinings.chooseAll));
+    expect(screen.queryByText(text.refinings.leftOpen)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ refiningIds: ["11", "12"] }),
+        "final",
+      );
     });
   });
 
@@ -171,16 +219,19 @@ describe("SettlementForm", () => {
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith({
-        shipmentId: "2",
-        grindingCostPerBag: 250,
-        refiningCostPerGram: 1500,
-        debt: Number.NaN,
-        debtDescription: "",
-        includesPassengers: true,
-        includesDebts: false,
-        refiningIds: ["11", "12"],
-      });
+      expect(onSave).toHaveBeenCalledWith(
+        {
+          shipmentId: "2",
+          grindingCostPerBag: 250,
+          refiningCostPerGram: 1500,
+          debt: Number.NaN,
+          debtDescription: "",
+          includesPassengers: true,
+          includesDebts: false,
+          refiningIds: ["11", "12"],
+        },
+        "partial",
+      );
     });
   });
 
@@ -218,6 +269,7 @@ describe("SettlementForm", () => {
     });
     const user = renderForm({ ...empty, shipmentId: "1" });
 
+    await screen.findByText(text.refinings.empty);
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     expect(await screen.findByText("Déjà réglée : SHP-00001.")).toBeVisible();
@@ -228,6 +280,7 @@ describe("SettlementForm", () => {
     onSave.mockResolvedValue({ ok: false, fieldErrors: {}, failed: true });
     const user = renderForm({ ...empty, shipmentId: "1" });
 
+    await screen.findByText(text.refinings.empty);
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     expect(await screen.findByText(messages.common.saveFailed)).toBeVisible();

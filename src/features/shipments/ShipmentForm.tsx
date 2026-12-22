@@ -27,7 +27,14 @@ import {
 
 type ShipmentFormMode =
   | { kind: "create"; backHref: string }
-  | { kind: "edit"; shipmentId: string; paid: number; testBags: number; onSaved: () => void };
+  | {
+      kind: "edit";
+      shipmentId: string;
+      paid: number;
+      testBags: number;
+      laterBags: number;
+      onSaved: () => void;
+    };
 
 type ShipmentFormProps = {
   defaultValues: NewShipmentValues;
@@ -67,6 +74,8 @@ export function NewShipmentForm({
         passengersVehicle: "",
         taxPerBag: Number.NaN,
         source: "",
+        transportAgency: "",
+        driverPhone: "",
         bagFare: Number.NaN,
         passengerCount: Number.NaN,
         passengerFare: Number.NaN,
@@ -100,8 +109,9 @@ export function EditShipmentForm({ shipment, projects, vehicles, onSaved }: Edit
       mode={{
         kind: "edit",
         shipmentId: shipment.id,
-        paid: shipment.paid,
+        paid: shipment.firstPaid,
         testBags: shipment.testBags,
+        laterBags: shipment.bagCount - shipment.firstBagCount,
         onSaved,
       }}
     />
@@ -119,6 +129,7 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
   const toast = useToast();
   const paid = mode.kind === "edit" ? mode.paid : 0;
   const testBags = mode.kind === "edit" ? mode.testBags : 0;
+  const laterBags = mode.kind === "edit" ? mode.laterBags : 0;
   const can = useCan();
   const paysFromDailyCash = mode.kind === "create" && can("daily_cash", "add");
 
@@ -140,8 +151,9 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
         },
         paid,
         testBags,
+        laterBags,
       ),
-    [t, common, paid, testBags, locale],
+    [t, common, paid, testBags, laterBags, locale],
   );
 
   const form = useForm<NewShipmentValues>({

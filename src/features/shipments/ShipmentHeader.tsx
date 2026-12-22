@@ -28,7 +28,7 @@ export function ShipmentDetails({
           { label: t("customerName"), value: shipment.customerName },
           { label: t("phone"), value: shipment.phone },
           { label: t("arrivalDate"), value: formatDateTime(shipment.arrivedAt, locale) },
-          { label: t("bagCount"), value: formatCount(shipment.bagCount, locale) },
+          { label: t("bagCount"), value: formatCount(shipment.firstBagCount, locale) },
           { label: t("transportMethod"), value: transports(shipment.transportMethod) },
           { label: t("driver"), value: shipment.vehicle?.name ?? t("outsideDriver") },
           ...(shipment.passengersTransportMethod === undefined
@@ -50,6 +50,12 @@ export function ShipmentDetails({
                 { label: t("taxesTotal"), value: formatMoney(shipment.taxesTotal, locale) },
               ]),
           { label: t("source"), value: shipment.source },
+          ...(shipment.transportAgency === ""
+            ? []
+            : [{ label: t("transportAgency"), value: shipment.transportAgency }]),
+          ...(shipment.driverPhone === ""
+            ? []
+            : [{ label: t("driverPhone"), value: shipment.driverPhone }]),
           ...(shipment.unloadingFare === undefined
             ? []
             : [

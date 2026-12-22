@@ -10,40 +10,33 @@ import type { RefiningOperation } from "@/lib/refining";
 import { chosenRefiningsTotals } from "./settlements";
 import { getRefiningsToSettle } from "./settlementsApi";
 
-type RefiningsState =
+export type RefiningsState =
   | { status: "loading" }
   | { status: "failed" }
   | { status: "ready"; refinings: readonly RefiningOperation[] };
 
-type SettlementRefiningsProps = {
-  shipmentId: string;
-  chosenIds: readonly string[];
-  error: string | undefined;
-  onChange: (ids: string[]) => void;
-};
-
-export function SettlementRefinings({
-  shipmentId,
-  chosenIds,
-  error,
-  onChange,
-}: SettlementRefiningsProps) {
-  const t = useTranslations("settlements.refinings");
-  const locale = useLocale();
-  const [state, setState] = useState<RefiningsState>({ status: "loading" });
+export function useRefiningsToSettle(shipmentId: string): RefiningsState {
+  const [loaded, setLoaded] = useState<{ shipmentId: string; state: RefiningsState }>({
+    shipmentId: "",
+    state: { status: "loading" },
+  });
 
   useEffect(() => {
+    if (shipmentId === "") {
+      return;
+    }
+
     let current = true;
 
     getRefiningsToSettle(shipmentId).then(
       (refinings) => {
         if (current) {
-          setState({ status: "ready", refinings });
+          setLoaded({ shipmentId, state: { status: "ready", refinings } });
         }
       },
       () => {
         if (current) {
-          setState({ status: "failed" });
+          setLoaded({ shipmentId, state: { status: "failed" } });
         }
       },
     );
@@ -52,6 +45,27 @@ export function SettlementRefinings({
       current = false;
     };
   }, [shipmentId]);
+
+  return loaded.shipmentId === shipmentId ? loaded.state : { status: "loading" };
+}
+
+type SettlementRefiningsProps = {
+  state: RefiningsState;
+  final: boolean;
+  chosenIds: readonly string[];
+  error: string | undefined;
+  onChange: (ids: string[]) => void;
+};
+
+export function SettlementRefinings({
+  state,
+  final,
+  chosenIds,
+  error,
+  onChange,
+}: SettlementRefiningsProps) {
+  const t = useTranslations("settlements.refinings");
+  const locale = useLocale();
 
   if (state.status === "loading") {
     return <p className="text-ink-muted text-[14px] font-semibold">{t("loading")}</p>;
@@ -148,6 +162,9 @@ export function SettlementRefinings({
           gold: formatQuantity(totals.gold, locale),
         })}
       </p>
+      {final && chosenIds.length > 0 && !allChosen ? (
+        <p className="text-ink-muted text-[14px] font-semibold">{t("leftOpen")}</p>
+      ) : null}
       <FieldError id="settlement-refinings-error" message={error} />
     </div>
   );

@@ -131,6 +131,7 @@
       "milling": "الطحن",
       "refining": "التصفية",
       "dailyCash": "الصندوق اليومي",
+      "refiningBox": "صندوق التصفية",
       "customers": "العملاء",
       "settlement": "التسوية النهائية",
       "accounting": "المحاسبة",
@@ -246,6 +247,45 @@
       "loss": "الخسارة",
       "total": "المجموع",
       "empty": "لا خسائر على شحنات هذا العميل."
+    },
+    "statement": {
+      "open": "كشف الحساب",
+      "title": "كشف حساب {name}",
+      "pdfFileName": "كشف-حساب-الزبون-{id}-{language}.pdf",
+      "debts": "مجموع الديون",
+      "paid": "مجموع المدفوع",
+      "status": "الحالة",
+      "statuses": {
+        "owed": "مدين للمطحنة",
+        "settled": "مسدَّد"
+      },
+      "lines": {
+        "title": "الديون والدفعات",
+        "date": "التاريخ",
+        "type": "العملية",
+        "description": "ملاحظة",
+        "debt": "دين",
+        "payment": "دفعة",
+        "balance": "الرصيد بعد العملية",
+        "by": "بواسطة",
+        "empty": "لا ديون ولا دفعات في هذه الفترة."
+      },
+      "settlements": {
+        "title": "التسويات",
+        "date": "التاريخ",
+        "number": "التسوية",
+        "shipment": "الشحنة",
+        "transport": "النقل",
+        "unloading": "التفريغ",
+        "grinding": "الطحن",
+        "refining": "التصفية",
+        "debts": "الديون",
+        "totalDue": "المستحق",
+        "return": "العائد",
+        "result": "الربح أو الخسارة",
+        "total": "المجموع",
+        "empty": "لا تسويات في هذه الفترة."
+      }
     },
     "noProjects": "لا توجد مشاريع بعد. أضفها من الإعدادات."
   },
@@ -525,6 +565,8 @@
       "bagCount": "عدد الأكياس",
       "transportMethod": "وسيلة النقل",
       "source": "المصدر",
+      "transportAgency": "وكالة النقل",
+      "driverPhone": "رقم هاتف السائق",
       "submit": "حفظ الشحنة",
       "saving": "جارٍ حفظ الشحنة",
       "errors": {
@@ -636,6 +678,7 @@
     "invoice": {
       "column": "الفاتورة",
       "open": "فاتورة الشحنة {number} (PDF)",
+      "openArrival": "فاتورة الحمولة {arrival} للشحنة {number} (PDF)",
       "languages": "لغة فاتورة الشحنة {number}",
       "ar": "عربية",
       "fr": "فرنسية",
@@ -713,6 +756,31 @@
     "filters": {
       "payment": "الدفع",
       "status": "الحالة"
+    },
+    "arrivals": {
+      "title": "الحمولات",
+      "arrival": "الحمولة",
+      "number": "الحمولة {number}",
+      "add": "إضافة حمولة",
+      "addTitle": "حمولة جديدة للشحنة {number}",
+      "editTitle": "تعديل الحمولة {arrival} للشحنة {number}",
+      "edit": "تعديل الحمولة {number}",
+      "delete": "حذف الحمولة {number}",
+      "deleteTitle": "حذف حمولة",
+      "deleteQuestion": "حذف الحمولة {number} ({bags} كيس)؟",
+      "submit": "إضافة الحمولة",
+      "saving": "جارٍ حفظ الحمولة",
+      "columns": {
+        "number": "الحمولة",
+        "arrivedAt": "تاريخ الوصول",
+        "bags": "الأكياس",
+        "takenBack": "المسترجعة",
+        "transportMethod": "وسيلة النقل",
+        "driver": "السائق",
+        "bagFare": "سعر الكيس",
+        "transport": "النقل",
+        "actions": "إجراءات"
+      }
     }
   },
   "milling": {
@@ -1158,7 +1226,8 @@
       "taken": "مأخوذ للطحن",
       "returned": "مُعاد من التصفية",
       "delivered": "توريد من المزوّد",
-      "delivery_corrected": "تصحيح توريد"
+      "delivery_corrected": "تصحيح توريد",
+      "funded_box": "نُقل إلى صندوق التصفية"
     },
     "fields": {
       "name": "اسم المورد",
@@ -1287,6 +1356,19 @@
       "invoiceLabel": "فاتورة توريد {date}",
       "invoiceFailed": "تعذّر تنزيل الفاتورة، حاول مجددًا.",
       "invoiceFileName": "فاتورة-توريد-{id}-{language}.pdf"
+    },
+    "statement": {
+      "open": "كشف الحساب",
+      "title": "كشف حساب {name}",
+      "pdfFileName": "كشف-حساب-المورد-{id}-{language}.pdf",
+      "resources": {
+        "title": "الكميات المورَّدة",
+        "resource": "المورد",
+        "project": "المشروع",
+        "quantity": "الكمية",
+        "amount": "المبلغ",
+        "empty": "لا توجد توريدات في هذه الفترة."
+      }
     },
     "payments": {
       "add": "تسجيل دفعة",
@@ -1572,7 +1654,8 @@
       "bags": "الأكياس",
       "gold": "الذهب الصافي (غ)",
       "chosen": "المختار: {bags} كيس · {gold} غ",
-      "machineNumber": "آلة {number}"
+      "machineNumber": "آلة {number}",
+      "leftOpen": "لم تُختر كل التصفيات: ستُسجَّل تسوية جزئية وتبقى الشحنة مفتوحة."
     },
     "pdf": {
       "ar": "PDF عربي",
@@ -1703,7 +1786,11 @@
     "accountTransactionDeleted": "تم حذف العملية",
     "mineAdded": "تمت إضافة المجهر",
     "mineUpdated": "تم حفظ التعديلات",
-    "mineDeleted": "تم حذف المجهر"
+    "mineDeleted": "تم حذف المجهر",
+    "arrivalAdded": "تمت إضافة الحمولة",
+    "arrivalUpdated": "تم حفظ تعديلات الحمولة",
+    "arrivalDeleted": "تم حذف الحمولة",
+    "refiningBoxFunded": "تم تمويل صندوق التصفية"
   },
   "cash": {
     "title": "الصندوق",
@@ -1830,6 +1917,8 @@
       "payLabel": "دفع نقل الشحنة {number}",
       "form": {
         "title": "دفع نقل الشحنة {number}",
+        "arrival": "الحمولة",
+        "arrivalOption": "الحمولة {number}",
         "driver": "السائق",
         "drivers": {
           "bags": "سائق الأكياس",
@@ -1895,6 +1984,43 @@
     "remove": {
       "title": "حذف المصروف",
       "question": "حذف «{description}» ({amount}، {date})؟ لا يمكن التراجع عن هذا الإجراء."
+    }
+  },
+  "refiningBox": {
+    "title": "صندوق التصفية",
+    "noProjects": "لا توجد مشاريع بعد.",
+    "inBox": "في الصندوق",
+    "grams": "{grams} غ",
+    "grindingNumber": "الطحنة {number}",
+    "history": {
+      "title": "حركات الصندوق",
+      "empty": "لا توجد حركات بعد."
+    },
+    "fields": {
+      "at": "التاريخ",
+      "type": "الحركة",
+      "quantity": "الكمية (غ)",
+      "before": "قبل",
+      "after": "بعد",
+      "note": "ملاحظة",
+      "by": "بواسطة"
+    },
+    "types": {
+      "funded": "تمويل من المخزون",
+      "taken": "مأخوذ للطحن",
+      "returned": "مُعاد من التصفية",
+      "increase": "زيادة",
+      "decrease": "نقص"
+    },
+    "fund": {
+      "button": "تمويل الصندوق",
+      "title": "تمويل صندوق التصفية — {name}",
+      "quantity": "الكمية المأخوذة من المخزون (غ)",
+      "quantityInvalid": "أدخل كمية أكبر من 0.",
+      "now": "في الصندوق حاليًا",
+      "after": "في الصندوق بعد التمويل",
+      "submit": "تمويل الصندوق",
+      "saving": "جارٍ التمويل"
     }
   },
   "dashboard": {

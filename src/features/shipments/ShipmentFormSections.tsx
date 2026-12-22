@@ -21,7 +21,7 @@ import {
 } from "./shipments";
 import type { NewShipmentValues } from "./shipments";
 import type { VehicleChoice } from "./shipmentVehicles";
-import { ShipmentDriverFields } from "./ShipmentDriverFields";
+import { ShipmentDriverFields, TransportContactFields } from "./ShipmentDriverFields";
 
 type ShipmentForm = UseFormReturn<NewShipmentValues>;
 
@@ -71,6 +71,14 @@ export function ShipmentArrivalFields({
       />
 
       <ShipmentDriverFields form={form} vehicles={vehicles} locked={driversLocked} />
+
+      <TransportContactFields
+        idPrefix=""
+        agency={register("transportAgency")}
+        phone={register("driverPhone")}
+        agencyError={errors.transportAgency?.message}
+        phoneError={errors.driverPhone?.message}
+      />
 
       <TextField
         id="source"

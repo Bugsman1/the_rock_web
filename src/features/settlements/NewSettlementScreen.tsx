@@ -74,8 +74,8 @@ export function NewSettlementScreen() {
   const backHref =
     fromProject === undefined ? SETTLEMENTS_HREF : settlementsProjectHref(fromProject);
 
-  async function save(customerId: string, values: NewSettlementValues) {
-    const result = await createSettlement(customerId, kind, values);
+  async function save(customerId: string, values: NewSettlementValues, savedKind: SettlementKind) {
+    const result = await createSettlement(customerId, savedKind, values);
 
     if (result.ok) {
       replace(settlementHref(result.id));
@@ -145,7 +145,7 @@ export function NewSettlementScreen() {
             savedMessage={toasts("settlementAdded")}
             submitLabel={t("form.submit")}
             sticky={false}
-            onSave={(values) => save(customer.id, values)}
+            onSave={(values, savedKind) => save(customer.id, values, savedKind)}
             onCancel={() => replace(backHref)}
           />
         )}

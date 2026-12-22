@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ActionButton } from "@/components/ui/ActionLink";
 import { PdfPreviewDialog, usePdfPreview } from "@/components/ui/PdfPreview";
@@ -53,7 +54,13 @@ function DeliveryInvoice({ entry }: { entry: AccountEntry }) {
   );
 }
 
-function EntryActions({ supplierId, entry }: { supplierId: string; entry: AccountEntry }) {
+function EntryActions({
+  supplierId,
+  entry,
+}: {
+  supplierId: string | undefined;
+  entry: AccountEntry;
+}) {
   const t = useTranslations("suppliers");
   const locale = useLocale();
   const can = useCan();
@@ -62,7 +69,7 @@ function EntryActions({ supplierId, entry }: { supplierId: string; entry: Accoun
   return (
     <div className="flex justify-end gap-1">
       {entry.type === "delivery" ? <DeliveryInvoice entry={entry} /> : null}
-      {can("suppliers", "edit") ? (
+      {supplierId !== undefined && can("suppliers", "edit") ? (
         <ActionLink
           href={supplierHref(supplierId, editDrawerOf(entry))}
           icon="pencil"
@@ -72,7 +79,7 @@ function EntryActions({ supplierId, entry }: { supplierId: string; entry: Accoun
           {t("edit")}
         </ActionLink>
       ) : null}
-      {can("suppliers", "delete") ? (
+      {supplierId !== undefined && can("suppliers", "delete") ? (
         <ActionLink
           href={supplierHref(supplierId, deleteDrawerOf(entry))}
           icon="trash"
@@ -93,11 +100,12 @@ function typeLabelKey(entry: AccountEntry) {
 }
 
 type SupplierAccountTableProps = {
-  supplierId: string;
+  supplierId?: string;
   entries: readonly AccountEntry[];
+  filter?: ReactNode;
 };
 
-export function SupplierAccountTable({ supplierId, entries }: SupplierAccountTableProps) {
+export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAccountTableProps) {
   const t = useTranslations("suppliers.account");
   const locale = useLocale();
   const resourceName = useResourceName();
@@ -168,7 +176,7 @@ export function SupplierAccountTable({ supplierId, entries }: SupplierAccountTab
   });
 
   return (
-    <TablePanel title={t("title")}>
+    <TablePanel title={t("title")} filter={filter}>
       <DataTable
         columns={columns}
         rows={entries}

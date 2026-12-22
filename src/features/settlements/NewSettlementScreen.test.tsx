@@ -60,6 +60,7 @@ describe("NewSettlementScreen", () => {
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(text.fields.grindingCostPerBag), "250");
+    expect(await screen.findByText(text.refinings.empty)).toBeVisible();
     await user.click(screen.getByRole("button", { name: text.form.submit }));
 
     expect(
@@ -78,6 +79,38 @@ describe("NewSettlementScreen", () => {
       debt_description: "",
       includes_passengers: true,
       includes_debts: true,
+    });
+  });
+
+  it("settles in part, leaving the shipment open, when a final settlement leaves refinings unticked", async () => {
+    answerShipments([apiShipment(3, "completed")]);
+    let sent: unknown;
+    server.use(
+      http.post(`${API}/settlements/`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...apiSettlement, id: 9 }, { status: 201 });
+      }),
+      http.get(`${API}/settlements/9/`, () => HttpResponse.json({ ...apiSettlement, id: 9 })),
+      http.get(`${API}/refining-operations/`, () =>
+        page([apiRefiningToSettle(11, "P3-1", "4.000"), apiRefiningToSettle(12, "P3-2", "6.000")]),
+      ),
+    );
+    const router = openAt("/fr/settlements/new?customer=7");
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByLabelText(text.refinings.choose.replace("{machine}", "Machine 1")),
+    );
+    expect(screen.getByText(text.refinings.leftOpen)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/fr/settlements/9"));
+    expect(sent).toMatchObject({
+      kind: "partial",
+      shipment: 3,
+      includes_passengers: true,
+      includes_debts: true,
+      refining_operations: [11],
     });
   });
 

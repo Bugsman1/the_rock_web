@@ -81,6 +81,8 @@ describe("SavedShipment", () => {
           passengersVehicle: "",
           taxPerBag: Number.NaN,
           source: "الشامي",
+          transportAgency: "",
+          driverPhone: "",
           bagFare: 0,
           passengerCount: 0,
           passengerFare: 0,
@@ -120,7 +122,7 @@ describe("SavedShipment", () => {
     const preview = within(
       await screen.findByRole("dialog", { name: messages.common.pdf.previewTitle }),
     );
-    expect(getInvoiceMock).toHaveBeenCalledWith("52", "fr", "all");
+    expect(getInvoiceMock).toHaveBeenCalledWith("52", "fr", "all", undefined);
     expect(preview.getByTitle(messages.common.pdf.previewTitle)).toHaveAttribute(
       "src",
       "blob:invoice",

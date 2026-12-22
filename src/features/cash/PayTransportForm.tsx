@@ -17,13 +17,22 @@ import {
   amountLeftAfter,
   amountLeftFor,
   createPaymentSchema,
+  FIRST_ARRIVAL,
+  firstArrivalToPay,
   firstPartToPay,
 } from "./transportPayments";
 import type { PaymentValues } from "./transportPayments";
 
 const driverParts: readonly DriverPart[] = ["bags", "passengers"];
 
-const paymentFields: readonly (keyof PaymentValues)[] = ["part", "amount", "date", "time", "notes"];
+const paymentFields: readonly (keyof PaymentValues)[] = [
+  "arrival",
+  "part",
+  "amount",
+  "date",
+  "time",
+  "notes",
+];
 
 function isPaymentField(value: string): value is keyof PaymentValues {
   return paymentFields.some((field) => field === value);
@@ -62,6 +71,7 @@ export function PayTransportForm({ shipment, onSaved, onCancel }: PayTransportFo
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
+      arrival: firstArrivalToPay(shipment),
       part: firstPartToPay(shipment),
       amount: Number.NaN,
       date: todayAsInputValue(),
@@ -71,8 +81,22 @@ export function PayTransportForm({ shipment, onSaved, onCancel }: PayTransportFo
   });
 
   const { errors } = formState;
-  const [part, amount] = useWatch({ control, name: ["part", "amount"] });
-  const amountLeft = amountLeftFor(shipment, part);
+  const [arrival, part, amount] = useWatch({ control, name: ["arrival", "part", "amount"] });
+  const amountLeft = amountLeftFor(shipment, arrival, part);
+  const arrivalOptions = [
+    ...(shipment.firstAmountLeft > 0
+      ? [{ value: FIRST_ARRIVAL, label: t("arrivalOption", { number: 1 }) }]
+      : []),
+    ...shipment.laterArrivalsLeft
+      .filter((later) => later.amountLeft > 0)
+      .map((later) => ({ value: later.id, label: t("arrivalOption", { number: later.number }) })),
+  ];
+
+  function recheckAmount() {
+    if (errors.amount !== undefined || !Number.isNaN(amount)) {
+      void trigger("amount");
+    }
+  }
   const leftAfter = amountLeftAfter(amountLeft, amount);
 
   async function onSubmit(values: PaymentValues) {
@@ -109,7 +133,19 @@ export function PayTransportForm({ shipment, onSaved, onCancel }: PayTransportFo
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        {shipment.driversLeft === undefined ? null : (
+        {arrivalOptions.length > 1 ? (
+          <div className="sm:col-span-2">
+            <Select
+              id="payment-arrival"
+              label={t("arrival")}
+              required
+              options={arrivalOptions}
+              error={errors.arrival?.message}
+              {...register("arrival", { onChange: recheckAmount })}
+            />
+          </div>
+        ) : null}
+        {shipment.driversLeft === undefined || arrival !== FIRST_ARRIVAL ? null : (
           <div className="sm:col-span-2">
             <Select
               id="payment-part"
@@ -120,13 +156,7 @@ export function PayTransportForm({ shipment, onSaved, onCancel }: PayTransportFo
                 label: t(`drivers.${driver}`),
               }))}
               error={errors.part?.message}
-              {...register("part", {
-                onChange: () => {
-                  if (errors.amount !== undefined || !Number.isNaN(amount)) {
-                    void trigger("amount");
-                  }
-                },
-              })}
+              {...register("part", { onChange: recheckAmount })}
             />
           </div>
         )}

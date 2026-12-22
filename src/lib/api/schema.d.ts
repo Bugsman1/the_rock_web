@@ -943,6 +943,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The account statement (relevé de compte): the customer's debts and payments,
+         *     oldest first with the running balance, the balance before ?date__gte=, the totals
+         *     and the closing balance at the end of ?date__lte= (what the customer owes the mill);
+         *     and the settlements made in the period with what they charged and, once entered, the
+         *     return, loss or profit — these are not in the balance. One day: both dates the
+         *     same.
+         */
+        get: operations["customers_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The statement as a PDF to download, with the same parameters; ?lang=fr prints it
+         *     in French.
+         */
+        get: operations["customers_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/top-by-bags/per-project/": {
         parameters: {
             query?: never;
@@ -2007,7 +2051,7 @@ export interface paths {
          * @description Cancels a running grinding for good, with an optional reason: its bags go back to
          *     the shipment's bags left to grind, its grinder is free for another grinding, and the
          *     mercury it took (its first quantity and the extra ones) goes back to the project's
-         *     stock. A finished grinding cannot be cancelled. The cancelled grinding is still read
+         *     refining box. A finished grinding cannot be cancelled. The cancelled grinding is still read
          *     (its detail, ?cancelled=true on the list) but no longer counted anywhere.
          */
         post: operations["grinding_operations_cancel_create"];
@@ -2049,15 +2093,17 @@ export interface paths {
         };
         /**
          * @description Extra mercury added to a grinding when its first quantity was not enough. Each one is
-         *     a record of its own, taken from the project's mercury stock; it is not edited (a mistake
-         *     is deleted, which gives its mercury back, and added again).
+         *     a record of its own, taken from the project's refining box (refused when the box is
+         *     short); it is not edited (a mistake is deleted, which gives its mercury back, and added
+         *     again).
          */
         get: operations["mercury_additions_list"];
         put?: never;
         /**
          * @description Extra mercury added to a grinding when its first quantity was not enough. Each one is
-         *     a record of its own, taken from the project's mercury stock; it is not edited (a mistake
-         *     is deleted, which gives its mercury back, and added again).
+         *     a record of its own, taken from the project's refining box (refused when the box is
+         *     short); it is not edited (a mistake is deleted, which gives its mercury back, and added
+         *     again).
          */
         post: operations["mercury_additions_create"];
         delete?: never;
@@ -2075,16 +2121,18 @@ export interface paths {
         };
         /**
          * @description Extra mercury added to a grinding when its first quantity was not enough. Each one is
-         *     a record of its own, taken from the project's mercury stock; it is not edited (a mistake
-         *     is deleted, which gives its mercury back, and added again).
+         *     a record of its own, taken from the project's refining box (refused when the box is
+         *     short); it is not edited (a mistake is deleted, which gives its mercury back, and added
+         *     again).
          */
         get: operations["mercury_additions_retrieve"];
         put?: never;
         post?: never;
         /**
          * @description Extra mercury added to a grinding when its first quantity was not enough. Each one is
-         *     a record of its own, taken from the project's mercury stock; it is not edited (a mistake
-         *     is deleted, which gives its mercury back, and added again).
+         *     a record of its own, taken from the project's refining box (refused when the box is
+         *     short); it is not edited (a mistake is deleted, which gives its mercury back, and added
+         *     again).
          */
         delete: operations["mercury_additions_destroy"];
         options?: never;
@@ -2419,6 +2467,103 @@ export interface paths {
         get: operations["refiners_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refining-box-history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only: the lines written by the funding, the grindings and the refinings. */
+        get: operations["refining_box_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refining-box-history/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only: the lines written by the funding, the grindings and the refinings. */
+        get: operations["refining_box_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refining-boxes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The projects' refining boxes: the mercury grindings take from and refinings return to,
+         *     apart from the stock. Read by the inventory module and by those who grind or refine; the
+         *     stock's managers fund a box from the stock with /fund/.
+         */
+        get: operations["refining_boxes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refining-boxes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The projects' refining boxes: the mercury grindings take from and refinings return to,
+         *     apart from the stock. Read by the inventory module and by those who grind or refine; the
+         *     stock's managers fund a box from the stock with /fund/.
+         */
+        get: operations["refining_boxes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refining-boxes/fund/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Moves a quantity of the project's refining material from its stock into its refining
+         *     box (created by the first funding): the stock goes down, the box up, both with a
+         *     history line. Refused when the stock holds less.
+         */
+        post: operations["refining_boxes_fund_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3068,6 +3213,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipment-arrivals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        get: operations["shipment_arrivals_list"];
+        put?: never;
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        post: operations["shipment_arrivals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipment-arrivals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        get: operations["shipment_arrivals_retrieve"];
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        put: operations["shipment_arrivals_update"];
+        post?: never;
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        delete: operations["shipment_arrivals_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description The later arrivals of shipments' bags (?shipment=), each with its own bags, transport,
+         *     driver or vehicle, passengers, payments and invoice; the shipment's own fields are its
+         *     first arrival. A cancelled shipment or one in an active final settlement takes no change
+         *     of them; the bags already given to grindings stay among the bags to grind; an arrival
+         *     with payments or debts is not deleted.
+         */
+        patch: operations["shipment_arrivals_partial_update"];
+        trace?: never;
+    };
     "/api/v1/shipment-debts/": {
         parameters: {
             query?: never;
@@ -3627,6 +3846,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The account statement (relevé de compte): the payments and deliveries, oldest
+         *     first with the running balance, the balance before ?date__gte=, the totals paid and
+         *     delivered, what was delivered of each resource, and the closing balance at the end of
+         *     ?date__lte= with who owes whom. One day: both dates the same.
+         */
+        get: operations["suppliers_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The statement as a PDF to download, with the same parameters; ?lang=fr prints it
+         *     in French.
+         */
+        get: operations["suppliers_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/summary/": {
         parameters: {
             query?: never;
@@ -3960,6 +4221,13 @@ export interface components {
             model: string;
             model_name: string;
         };
+        /**
+         * @description * `advance` - مدفوع مقدماً
+         *     * `owed` - مستحق للمورد
+         *     * `settled` - مسوّى
+         * @enum {string}
+         */
+        BalanceStatusEnum: "advance" | "owed" | "settled";
         /** @enum {unknown} */
         BlankEnum: "";
         /**
@@ -4014,10 +4282,7 @@ export interface components {
             id: $Read<number>;
             project: number;
             project_name: $Read<string>;
-            /**
-             * الصندوق
-             * @default project
-             */
+            /** الصندوق */
             cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display: $Read<string>;
             /** نوع العملية */
@@ -4186,17 +4451,6 @@ export interface components {
             transactions: components["schemas"]["StatementLine"][];
         };
         /**
-         * @description * `initial` - الكمية الأولية
-         *     * `increase` - زيادة
-         *     * `decrease` - نقص
-         *     * `taken` - مأخوذ للطحن
-         *     * `returned` - مُعاد من التصفية
-         *     * `delivered` - توريد من المورد
-         *     * `delivery_corrected` - تصحيح توريد
-         * @enum {string}
-         */
-        ChangeTypeEnum: "initial" | "increase" | "decrease" | "taken" | "returned" | "delivered" | "delivery_corrected";
-        /**
          * @description A category users add for their income or expenses. Its name is unique per type,
          *     ignoring case; its type is fixed once created.
          */
@@ -4260,6 +4514,12 @@ export interface components {
             /** Format: decimal */
             percentage: string;
         };
+        /**
+         * @description * `owed` - مستحق على الزبون
+         *     * `settled` - مسوّى
+         * @enum {string}
+         */
+        CustomerBalanceStatusEnum: "owed" | "settled";
         CustomerDebt: {
             id: $Read<number>;
             customer: number;
@@ -4341,6 +4601,122 @@ export interface components {
             debts_due: string;
             /** Format: decimal */
             total: string;
+        };
+        CustomerStatement: {
+            customer: number;
+            name: string;
+            phone: string;
+            project: number;
+            project_name: string;
+            /**
+             * Format: decimal
+             * @description Debts − payments before date__gte.
+             */
+            opening_balance: string;
+            /** Format: decimal */
+            total_debts: string;
+            /** Format: decimal */
+            total_paid: string;
+            /**
+             * Format: decimal
+             * @description Opening balance + debts − payments: what the customer owes the mill.
+             */
+            closing_balance: string;
+            balance_status: components["schemas"]["CustomerBalanceStatusEnum"];
+            /** @description Oldest first. */
+            transactions: components["schemas"]["CustomerStatementLine"][];
+            /** @description The settlements made in the period, oldest first. Not in the balance: a return below the cost is a loss of the mill, never a debt of the customer. */
+            settlements: components["schemas"]["CustomerStatementSettlement"][];
+            settlements_total: components["schemas"]["CustomerStatementSettlementsTotal"];
+        };
+        /** @description A debt (raising the balance) or a payment (lowering it), with the balance after it. */
+        CustomerStatementLine: {
+            type: components["schemas"]["CustomerStatementLineTypeEnum"];
+            id: number;
+            /** Format: date-time */
+            date: string;
+            /** Format: decimal */
+            amount: string;
+            description: string;
+            created_by_name: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: decimal */
+            balance: string;
+        };
+        /**
+         * @description * `debt` - دين
+         *     * `payment` - دفعة
+         * @enum {string}
+         */
+        CustomerStatementLineTypeEnum: "debt" | "payment";
+        /** @description What a settlement charged the customer and what came of it. */
+        CustomerStatementSettlement: {
+            id: number;
+            number: string;
+            kind: string;
+            /** Format: date-time */
+            date: string;
+            project: number;
+            project_name: string;
+            shipment_number: string | null;
+            /**
+             * Format: decimal
+             * @description Bags + passengers transport + taxes.
+             */
+            transport: string;
+            /** Format: decimal */
+            unloading: string;
+            /** Format: decimal */
+            grinding: string;
+            /** Format: decimal */
+            refining: string;
+            /**
+             * Format: decimal
+             * @description The shipment's debts and the settlement's extra debt.
+             */
+            debts: string;
+            /**
+             * Format: decimal
+             * @description The settlement's final amount due.
+             */
+            total_due: string;
+            /**
+             * Format: decimal
+             * @description What the shipment cost the mill.
+             */
+            total_cost: string;
+            /**
+             * Format: decimal
+             * @description Null until the accountant enters it.
+             */
+            return_amount: string | null;
+            /** Format: decimal */
+            loss: string | null;
+            /** Format: decimal */
+            profit: string | null;
+        };
+        CustomerStatementSettlementsTotal: {
+            /** Format: decimal */
+            transport: string;
+            /** Format: decimal */
+            unloading: string;
+            /** Format: decimal */
+            grinding: string;
+            /** Format: decimal */
+            refining: string;
+            /** Format: decimal */
+            debts: string;
+            /** Format: decimal */
+            total_due: string;
+            /** Format: decimal */
+            total_cost: string;
+            /** Format: decimal */
+            return_amount: string;
+            /** Format: decimal */
+            loss: string;
+            /** Format: decimal */
+            profit: string;
         };
         DailyCashBalance: {
             project: number;
@@ -5040,6 +5416,8 @@ export interface components {
              * Format: decimal
              */
             mercury_quantity?: string;
+            /** زئبق مسحوب من صندوق التصفية */
+            mercury_from_box: $Read<boolean>;
             mercury_additions: $Read<components["schemas"]["MercuryAddition"][]>;
             total_mercury_quantity: $Read<string>;
             /**
@@ -5178,6 +5556,8 @@ export interface components {
              * Format: decimal
              */
             quantity: string;
+            /** مسحوب من صندوق التصفية */
+            from_box: $Read<boolean>;
             /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
@@ -5713,6 +6093,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Project"][];
         };
+        PaginatedRefiningBoxHistoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["RefiningBoxHistory"][];
+        };
+        PaginatedRefiningBoxList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["RefiningBox"][];
+        };
         PaginatedRefiningOperationList: {
             /** @example 123 */
             count: number;
@@ -5847,6 +6257,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["SettlementReturnList"][];
+        };
+        PaginatedShipmentArrivalList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ShipmentArrival"][];
         };
         PaginatedShipmentDebtList: {
             /** @example 123 */
@@ -6022,11 +6447,8 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
-            /**
-             * الصندوق
-             * @default project
-             */
-            cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
+            /** الصندوق */
+            cash_box?: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display?: $Read<string>;
             /** نوع العملية */
             transaction_type?: components["schemas"]["TransactionTypeEnum"];
@@ -6698,6 +7120,8 @@ export interface components {
              * Format: decimal
              */
             mercury_quantity?: string;
+            /** زئبق مسحوب من صندوق التصفية */
+            mercury_from_box?: $Read<boolean>;
             mercury_additions?: $Read<components["schemas"]["MercuryAddition"][]>;
             total_mercury_quantity?: $Read<string>;
             /**
@@ -7111,6 +7535,8 @@ export interface components {
              * Format: double
              */
             bags_count?: number;
+            /** Format: double */
+            total_bags_count?: $Read<number>;
             /**
              * عدد أكياس الاختبار
              * Format: double
@@ -7121,6 +7547,8 @@ export interface components {
              * Format: double
              */
             taken_back_bags_count?: number;
+            /** Format: double */
+            total_taken_back_bags_count?: $Read<number>;
             /**
              * تكلفة نقل الكيس
              * Format: decimal
@@ -7141,6 +7569,12 @@ export interface components {
             /** Format: decimal */
             unloading_total?: $Read<string>;
             /** Format: decimal */
+            first_transport_total?: $Read<string>;
+            /** Format: decimal */
+            first_current_payment?: $Read<string>;
+            /** Format: decimal */
+            first_amount_left_to_pay?: $Read<string>;
+            /** Format: decimal */
             transport_total?: $Read<string>;
             /**
              * الدفع الحالي
@@ -7159,6 +7593,7 @@ export interface components {
              */
             debt?: $Read<string>;
             debts?: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
+            arrivals?: $Read<components["schemas"]["ShipmentArrival"][]>;
             /** وسيلة النقل */
             transport_method?: components["schemas"]["TransportMethodEnum"];
             /** وسيلة نقل الركاب */
@@ -7178,6 +7613,8 @@ export interface components {
             taxes_total?: $Read<string>;
             /** المنطقة */
             source?: string;
+            transport_agency?: string;
+            driver_phone?: string;
             /** المشروع */
             project?: number;
             /** الحالة */
@@ -7220,6 +7657,82 @@ export interface components {
              */
             updated_at?: $Read<string>;
         };
+        /** @description A later arrival of a shipment's bags, with its own transport, payments and invoice. */
+        PatchedShipmentArrival: {
+            id?: $Read<number>;
+            shipment?: number;
+            shipment_number?: $Read<string>;
+            /**
+             * تاريخ الوصول
+             * Format: date-time
+             */
+            arrival_date?: string;
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
+            bags_count?: number;
+            /**
+             * الأكياس المسترجعة
+             * Format: double
+             */
+            taken_back_bags_count?: number;
+            /**
+             * تكلفة نقل الكيس
+             * Format: decimal
+             */
+            bag_transport_cost_per_bag?: string;
+            /** عدد الركاب */
+            passengers_count?: number;
+            /**
+             * تكلفة نقل الراكب
+             * Format: decimal
+             */
+            passenger_transport_cost_per_person?: string;
+            /** وسيلة النقل */
+            transport_method?: components["schemas"]["TransportMethodEnum"];
+            vehicle?: number | null;
+            vehicle_name?: $Read<string>;
+            /**
+             * الضريبة على الكيس
+             * Format: decimal
+             */
+            tax_per_bag?: string;
+            /** Format: decimal */
+            taxes_total?: $Read<string>;
+            /** Format: decimal */
+            unloading_total?: $Read<string>;
+            /** Format: decimal */
+            transport_total?: $Read<string>;
+            /** Format: decimal */
+            current_payment?: $Read<string>;
+            /** Format: decimal */
+            amount_left_to_pay?: $Read<string>;
+            /** Format: decimal */
+            taken_back_refund?: $Read<string>;
+            /** رقم الفاتورة */
+            invoice_number?: $Read<string | null>;
+            /**
+             * تاريخ الفاتورة
+             * Format: date-time
+             */
+            invoiced_at?: $Read<string | null>;
+            transport_agency?: string;
+            driver_phone?: string;
+            /** ملاحظات */
+            notes?: string;
+            created_by_name?: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at?: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at?: $Read<string>;
+        };
         PatchedShipmentDebt: {
             id?: $Read<number>;
             shipment?: number;
@@ -7229,6 +7742,7 @@ export interface components {
              * Format: decimal
              */
             amount?: string;
+            arrival?: number | null;
             /**
              * تاريخ الدين
              * Format: date-time
@@ -7259,6 +7773,7 @@ export interface components {
             amount?: string;
             /** مدفوعة عن */
             part?: components["schemas"]["PartEnum"];
+            arrival?: number | null;
             /**
              * تاريخ الدفع
              * Format: date-time
@@ -7779,6 +8294,86 @@ export interface components {
             project: $Read<number>;
             project_name: $Read<string>;
         };
+        /** @description A project's refining box: the quantity grindings take their mercury from. */
+        RefiningBox: {
+            id: $Read<number>;
+            /** المشروع */
+            project: $Read<number>;
+            project_name: $Read<string>;
+            /** المورد */
+            resource: $Read<number>;
+            resource_name: $Read<string>;
+            /**
+             * الكمية
+             * Format: decimal
+             */
+            quantity: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
+        /** @description Input of the box's funding: a quantity moved from the project's stock into its box. */
+        RefiningBoxFund: {
+            project?: number;
+            /** Format: decimal */
+            quantity: string;
+            note?: string;
+        };
+        /**
+         * @description A box line with the shipment, grinding number and machine it moved for (null on a
+         *     funding).
+         */
+        RefiningBoxHistory: {
+            id: $Read<number>;
+            /** صندوق التصفية */
+            box: $Read<number>;
+            project_name: $Read<string>;
+            /** نوع الحركة */
+            change_type: $Read<components["schemas"]["RefiningBoxHistoryChangeTypeEnum"]>;
+            /**
+             * الكمية
+             * Format: decimal
+             */
+            quantity: $Read<string>;
+            /**
+             * الكمية قبل
+             * Format: decimal
+             */
+            quantity_before: $Read<string>;
+            /**
+             * الكمية بعد
+             * Format: decimal
+             */
+            quantity_after: $Read<string>;
+            shipment_number: $Read<string | null>;
+            /** عملية الطحن */
+            grinding_operation: $Read<number | null>;
+            grinding_sequence: $Read<number | null>;
+            grinder_code: $Read<string | null>;
+            /** عملية التصفية */
+            refining_operation: $Read<number | null>;
+            /** حركة المخزون */
+            stock_history: $Read<number | null>;
+            /** ملاحظة */
+            note: $Read<string>;
+            created_by_name: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+        };
+        /**
+         * @description * `funded` - تمويل من المخزون
+         *     * `taken` - مأخوذ للطحن
+         *     * `returned` - مُعاد من التصفية
+         *     * `increase` - زيادة
+         *     * `decrease` - نقص
+         * @enum {string}
+         */
+        RefiningBoxHistoryChangeTypeEnum: "funded" | "taken" | "returned" | "increase" | "decrease";
         RefiningOperation: {
             id: $Read<number>;
             grinding_operation: number;
@@ -7993,7 +8588,7 @@ export interface components {
             resource_name: $Read<string>;
             project_name: $Read<string>;
             /** نوع الحركة */
-            change_type: $Read<components["schemas"]["ChangeTypeEnum"]>;
+            change_type: $Read<components["schemas"]["ResourceHistoryChangeTypeEnum"]>;
             /**
              * الكمية
              * Format: decimal
@@ -8036,6 +8631,18 @@ export interface components {
              */
             created_at: $Read<string>;
         };
+        /**
+         * @description * `initial` - الكمية الأولية
+         *     * `increase` - زيادة
+         *     * `decrease` - نقص
+         *     * `taken` - مأخوذ للطحن
+         *     * `returned` - مُعاد من التصفية
+         *     * `delivered` - توريد من المورد
+         *     * `delivery_corrected` - تصحيح توريد
+         *     * `funded_box` - نُقل إلى صندوق التصفية
+         * @enum {string}
+         */
+        ResourceHistoryChangeTypeEnum: "initial" | "increase" | "decrease" | "taken" | "returned" | "delivered" | "delivery_corrected" | "funded_box";
         /**
          * @description A role with its permissions. On write, `permissions` is the role's full set: modules
          *     left out lose their access.
@@ -8341,6 +8948,8 @@ export interface components {
              * Format: double
              */
             bags_count?: number;
+            /** Format: double */
+            total_bags_count: $Read<number>;
             /**
              * عدد أكياس الاختبار
              * Format: double
@@ -8351,6 +8960,8 @@ export interface components {
              * Format: double
              */
             taken_back_bags_count?: number;
+            /** Format: double */
+            total_taken_back_bags_count: $Read<number>;
             /**
              * تكلفة نقل الكيس
              * Format: decimal
@@ -8371,6 +8982,12 @@ export interface components {
             /** Format: decimal */
             unloading_total: $Read<string>;
             /** Format: decimal */
+            first_transport_total: $Read<string>;
+            /** Format: decimal */
+            first_current_payment: $Read<string>;
+            /** Format: decimal */
+            first_amount_left_to_pay: $Read<string>;
+            /** Format: decimal */
             transport_total: $Read<string>;
             /**
              * الدفع الحالي
@@ -8389,6 +9006,7 @@ export interface components {
              */
             debt: $Read<string>;
             debts: $Read<components["schemas"]["ShipmentDebtSummary"][]>;
+            arrivals: $Read<components["schemas"]["ShipmentArrival"][]>;
             /** وسيلة النقل */
             transport_method: components["schemas"]["TransportMethodEnum"];
             /** وسيلة نقل الركاب */
@@ -8408,6 +9026,8 @@ export interface components {
             taxes_total: $Read<string>;
             /** المنطقة */
             source: string;
+            transport_agency?: string;
+            driver_phone?: string;
             /** المشروع */
             project: number;
             /** الحالة */
@@ -8450,6 +9070,82 @@ export interface components {
              */
             updated_at: $Read<string>;
         };
+        /** @description A later arrival of a shipment's bags, with its own transport, payments and invoice. */
+        ShipmentArrival: {
+            id: $Read<number>;
+            shipment: number;
+            shipment_number: $Read<string>;
+            /**
+             * تاريخ الوصول
+             * Format: date-time
+             */
+            arrival_date: string;
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
+            bags_count: number;
+            /**
+             * الأكياس المسترجعة
+             * Format: double
+             */
+            taken_back_bags_count?: number;
+            /**
+             * تكلفة نقل الكيس
+             * Format: decimal
+             */
+            bag_transport_cost_per_bag: string;
+            /** عدد الركاب */
+            passengers_count?: number;
+            /**
+             * تكلفة نقل الراكب
+             * Format: decimal
+             */
+            passenger_transport_cost_per_person?: string;
+            /** وسيلة النقل */
+            transport_method: components["schemas"]["TransportMethodEnum"];
+            vehicle?: number | null;
+            vehicle_name: $Read<string>;
+            /**
+             * الضريبة على الكيس
+             * Format: decimal
+             */
+            tax_per_bag?: string;
+            /** Format: decimal */
+            taxes_total: $Read<string>;
+            /** Format: decimal */
+            unloading_total: $Read<string>;
+            /** Format: decimal */
+            transport_total: $Read<string>;
+            /** Format: decimal */
+            current_payment: $Read<string>;
+            /** Format: decimal */
+            amount_left_to_pay: $Read<string>;
+            /** Format: decimal */
+            taken_back_refund: $Read<string>;
+            /** رقم الفاتورة */
+            invoice_number: $Read<string | null>;
+            /**
+             * تاريخ الفاتورة
+             * Format: date-time
+             */
+            invoiced_at: $Read<string | null>;
+            transport_agency?: string;
+            driver_phone?: string;
+            /** ملاحظات */
+            notes?: string;
+            created_by_name: $Read<string | null>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+            /**
+             * تاريخ التعديل
+             * Format: date-time
+             */
+            updated_at: $Read<string>;
+        };
         /** @description Input of the cancel action. */
         ShipmentCancel: {
             reason?: string;
@@ -8463,6 +9159,7 @@ export interface components {
              * Format: decimal
              */
             amount: string;
+            arrival?: number | null;
             /**
              * تاريخ الدين
              * Format: date-time
@@ -8490,6 +9187,8 @@ export interface components {
              * Format: decimal
              */
             amount: $Read<string>;
+            /** الحمولة */
+            arrival: $Read<number | null>;
             /**
              * تاريخ الدين
              * Format: date-time
@@ -8518,6 +9217,7 @@ export interface components {
             amount: string;
             /** مدفوعة عن */
             part?: components["schemas"]["PartEnum"];
+            arrival?: number | null;
             /**
              * تاريخ الدفع
              * Format: date-time
@@ -8547,6 +9247,8 @@ export interface components {
             amount: $Read<string>;
             /** مدفوعة عن */
             part: $Read<components["schemas"]["PartEnum"]>;
+            /** الحمولة */
+            arrival: $Read<number | null>;
             /**
              * تاريخ الدفع
              * Format: date-time
@@ -8789,6 +9491,63 @@ export interface components {
             delivered_amount: string;
             /** Format: decimal */
             balance: string;
+        };
+        SupplierStatement: {
+            supplier: number;
+            name: string;
+            phone: string;
+            project: number | null;
+            /**
+             * Format: decimal
+             * @description Paid − delivered before date__gte.
+             */
+            opening_balance: string;
+            /** Format: decimal */
+            total_paid: string;
+            /** Format: decimal */
+            total_delivered: string;
+            /**
+             * Format: decimal
+             * @description Opening balance + paid − delivered: above 0 paid in advance, below 0 owed.
+             */
+            closing_balance: string;
+            balance_status: components["schemas"]["BalanceStatusEnum"];
+            /** @description What was delivered. */
+            resources: components["schemas"]["SupplierStatementResource"][];
+            /** @description Oldest first. */
+            transactions: components["schemas"]["SupplierStatementLine"][];
+        };
+        /** @description A payment or a delivery of a supplier, with its balance after it. */
+        SupplierStatementLine: {
+            type: components["schemas"]["SupplierHistoryEntryTypeEnum"];
+            id: number;
+            /** Format: date-time */
+            date: string;
+            /** Format: decimal */
+            amount: string;
+            resource: number | null;
+            resource_name: string | null;
+            /** Format: decimal */
+            quantity: string | null;
+            is_initial: boolean;
+            notes: string;
+            created_by_name: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: decimal */
+            balance: string;
+            project: number | null;
+            project_name: string | null;
+        };
+        SupplierStatementResource: {
+            resource: number;
+            resource_name: string;
+            project: number;
+            project_name: string;
+            /** Format: decimal */
+            quantity: string;
+            /** Format: decimal */
+            amount: string;
         };
         /**
          * @description The dashboard of one day: today, or the day ?date= names. Where the fields say
@@ -10884,6 +11643,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerLosses"];
+                };
+            };
+        };
+    };
+    customers_statement_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this الزبون. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerStatement"];
+                };
+            };
+        };
+    };
+    customers_statement_pdf_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default). */
+                lang?: "ar" | "fr";
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this الزبون. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };
@@ -14075,6 +14887,147 @@ export interface operations {
             };
         };
     };
+    refining_box_history_list: {
+        parameters: {
+            query?: {
+                box?: number;
+                box__project?: number;
+                /**
+                 * @description * `funded` - تمويل من المخزون
+                 *     * `taken` - مأخوذ للطحن
+                 *     * `returned` - مُعاد من التصفية
+                 *     * `increase` - زيادة
+                 *     * `decrease` - نقص
+                 */
+                change_type?: "decrease" | "funded" | "increase" | "returned" | "taken";
+                grinding_operation?: number;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                refining_operation?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRefiningBoxHistoryList"];
+                };
+            };
+        };
+    };
+    refining_box_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this حركة صندوق التصفية. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefiningBoxHistory"];
+                };
+            };
+        };
+    };
+    refining_boxes_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRefiningBoxList"];
+                };
+            };
+        };
+    };
+    refining_boxes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this صندوق التصفية. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefiningBox"];
+                };
+            };
+        };
+    };
+    refining_boxes_fund_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefiningBoxFund"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefiningBoxFund"];
+                "multipart/form-data": components["schemas"]["RefiningBoxFund"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefiningBoxHistory"];
+                };
+            };
+        };
+    };
     refining_operations_list: {
         parameters: {
             query?: {
@@ -14532,8 +15485,9 @@ export interface operations {
                  *     * `returned` - مُعاد من التصفية
                  *     * `delivered` - توريد من المورد
                  *     * `delivery_corrected` - تصحيح توريد
+                 *     * `funded_box` - نُقل إلى صندوق التصفية
                  */
-                change_type?: "decrease" | "delivered" | "delivery_corrected" | "increase" | "initial" | "returned" | "taken";
+                change_type?: "decrease" | "delivered" | "delivery_corrected" | "funded_box" | "increase" | "initial" | "returned" | "taken";
                 grinding_operation?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
@@ -15472,6 +16426,162 @@ export interface operations {
             };
         };
     };
+    shipment_arrivals_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                shipment?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedShipmentArrivalList"];
+                };
+            };
+        };
+    };
+    shipment_arrivals_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentArrival"];
+                "application/x-www-form-urlencoded": components["schemas"]["ShipmentArrival"];
+                "multipart/form-data": components["schemas"]["ShipmentArrival"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentArrival"];
+                };
+            };
+        };
+    };
+    shipment_arrivals_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this حمولة الشحنة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentArrival"];
+                };
+            };
+        };
+    };
+    shipment_arrivals_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this حمولة الشحنة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentArrival"];
+                "application/x-www-form-urlencoded": components["schemas"]["ShipmentArrival"];
+                "multipart/form-data": components["schemas"]["ShipmentArrival"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentArrival"];
+                };
+            };
+        };
+    };
+    shipment_arrivals_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this حمولة الشحنة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    shipment_arrivals_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this حمولة الشحنة. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedShipmentArrival"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedShipmentArrival"];
+                "multipart/form-data": components["schemas"]["PatchedShipmentArrival"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentArrival"];
+                };
+            };
+        };
+    };
     shipment_debts_list: {
         parameters: {
             query?: {
@@ -16026,10 +17136,12 @@ export interface operations {
     shipments_invoice_retrieve: {
         parameters: {
             query?: {
+                /** @description One of its later arrivals: that arrival's own invoice (its own number). Without it, the first arrival's. */
+                arrival?: number;
                 format?: "json" | "pdf";
                 /** @description Language of the invoice (`ar` by default; the letterhead stays Arabic). */
                 lang?: "ar" | "fr";
-                /** @description The invoice of one driver, only when the passengers have a transport method of their own (else 400): the bags' or the passengers'. `taken_back`: the transport of the bags the customer took back, only when it comes back into the cash (else 400). Without it, the whole transport. */
+                /** @description The invoice of one driver, only when the passengers have a transport method of their own (else 400): the bags' or the passengers'. `taken_back`: the transport of the bags the customer took back (of `arrival` when given), only when it comes back into the cash (else 400). Without it, the whole transport of the arrival. */
                 part?: "bags" | "passengers" | "taken_back";
             };
             header?: never;
@@ -16632,6 +17744,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierHistoryEntry"][];
+                };
+            };
+        };
+    };
+    suppliers_statement_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+                /** @description Only the suppliers dealing with this project, with the figures, resources and projects row of this project only. */
+                project?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المورد. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierStatement"];
+                };
+            };
+        };
+    };
+    suppliers_statement_pdf_retrieve: {
+        parameters: {
+            query?: {
+                date__gte?: string;
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default). */
+                lang?: "ar" | "fr";
+                /** @description Only the suppliers dealing with this project, with the figures, resources and projects row of this project only. */
+                project?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this المورد. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

@@ -11,8 +11,8 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import type { SaveResult } from "@/lib/api/client";
 import type { ShipmentRecord } from "@/lib/shipments";
-import { SettlementRefinings } from "./SettlementRefinings";
-import { createNewSettlementSchema } from "./settlements";
+import { SettlementRefinings, useRefiningsToSettle } from "./SettlementRefinings";
+import { createNewSettlementSchema, savedSettlementKind } from "./settlements";
 import type { NewSettlementValues, SettlementKind } from "./settlements";
 
 const settlementFields: readonly (keyof NewSettlementValues)[] = [
@@ -39,7 +39,10 @@ type SettlementFormProps = {
   submitLabel: string;
   savedMessage: string;
   sticky?: boolean;
-  onSave: (values: NewSettlementValues) => Promise<SaveResult<keyof NewSettlementValues>>;
+  onSave: (
+    values: NewSettlementValues,
+    savedKind: SettlementKind,
+  ) => Promise<SaveResult<keyof NewSettlementValues>>;
   onCancel: () => void;
 };
 
@@ -58,7 +61,7 @@ export function SettlementForm({
   const toast = useToast();
   const saveFailure = useSaveFailure();
   const [saved, setSaved] = useState(false);
-  const choosingRefinings = kind === "partial" && shipments !== undefined;
+  const choosingRefinings = shipments !== undefined;
 
   const schema = useMemo(
     () =>
@@ -69,9 +72,9 @@ export function SettlementForm({
           shipmentRequired: t("errors.shipmentRequired"),
           refiningsRequired: t("errors.refiningsRequired"),
         },
-        choosingRefinings,
+        kind === "partial" && choosingRefinings,
       ),
-    [t, choosingRefinings],
+    [t, kind, choosingRefinings],
   );
 
   const { control, register, handleSubmit, formState, setError, setValue } =
@@ -83,15 +86,25 @@ export function SettlementForm({
 
   const { errors } = formState;
   const shipmentId = useWatch({ control, name: "shipmentId" });
+  const refinings = useRefiningsToSettle(choosingRefinings ? shipmentId : "");
+  const refiningCount = refinings.status === "ready" ? refinings.refinings.length : 0;
 
   async function onSubmit(values: NewSettlementValues) {
-    if (saveFailure.unknown) {
+    if (saveFailure.unknown || (choosingRefinings && refinings.status !== "ready")) {
+      return;
+    }
+
+    if (choosingRefinings && refiningCount > 0 && values.refiningIds.length === 0) {
+      setError("refiningIds", { message: t("errors.refiningsRequired") });
       return;
     }
 
     saveFailure.clear();
 
-    const result = await onSave(values);
+    const result = await onSave(
+      values,
+      choosingRefinings ? savedSettlementKind(kind, refiningCount, values.refiningIds) : kind,
+    );
 
     if (result.ok) {
       toast(savedMessage);
@@ -151,8 +164,8 @@ export function SettlementForm({
             name="refiningIds"
             render={({ field }) => (
               <SettlementRefinings
-                key={shipmentId}
-                shipmentId={shipmentId}
+                state={refinings}
+                final={kind === "final"}
                 chosenIds={field.value}
                 error={errors.refiningIds?.message}
                 onChange={(ids) => field.onChange(ids)}

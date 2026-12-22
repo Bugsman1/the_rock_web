@@ -4,6 +4,7 @@ import {
   chosenRefiningsTotals,
   createNewSettlementSchema,
   newSettlementToApi,
+  savedSettlementKind,
   settlementErrorsFromApi,
   settlementFromApi,
   settlementsOf,
@@ -112,6 +113,15 @@ describe("choosing the refinings of a new partial settlement", () => {
 
     expect(chosenRefiningsTotals(refinings, ["11", "12"])).toEqual({ bags: 4, gold: 0.45 });
     expect(chosenRefiningsTotals(refinings, [])).toEqual({ bags: 0, gold: 0 });
+  });
+});
+
+describe("savedSettlementKind", () => {
+  it("saves a final settlement as a partial one while some refinings are left unticked", () => {
+    expect(savedSettlementKind("final", 2, ["11"])).toBe("partial");
+    expect(savedSettlementKind("final", 2, ["11", "12"])).toBe("final");
+    expect(savedSettlementKind("final", 0, [])).toBe("final");
+    expect(savedSettlementKind("partial", 2, ["11", "12"])).toBe("partial");
   });
 });
 

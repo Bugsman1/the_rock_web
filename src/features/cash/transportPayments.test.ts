@@ -3,6 +3,8 @@ import {
   amountLeftAfter,
   amountLeftFor,
   createPaymentSchema,
+  FIRST_ARRIVAL,
+  firstArrivalToPay,
   firstPartToPay,
   paymentErrorsFromApi,
   paymentToApi,
@@ -17,9 +19,10 @@ describe("transport payments", () => {
       amountInvalid: "amount",
       amountTooHigh: (left) => `too high: ${left}`,
     },
-    { amountLeft: 1000, driversLeft: undefined },
+    { firstAmountLeft: 1000, driversLeft: undefined, laterArrivalsLeft: [] },
   );
   const payment = {
+    arrival: "",
     part: "all" as const,
     amount: 1000,
     date: "2026-10-13",
@@ -46,7 +49,11 @@ describe("transport payments", () => {
   });
 
   it("pays one driver when the passengers travel apart, each up to what is left for that driver", () => {
-    const apart = { amountLeft: 2200, driversLeft: { bags: 2000, passengers: 200 } };
+    const apart = {
+      firstAmountLeft: 2200,
+      driversLeft: { bags: 2000, passengers: 200 },
+      laterArrivalsLeft: [],
+    };
     const apartSchema = createPaymentSchema(
       {
         required: "required",
@@ -62,8 +69,8 @@ describe("transport payments", () => {
     expect(firstPartToPay({ ...apart, driversLeft: { bags: 0, passengers: 200 } })).toBe(
       "passengers",
     );
-    expect(amountLeftFor(apart, "bags")).toBe(2000);
-    expect(amountLeftFor(apart, "passengers")).toBe(200);
+    expect(amountLeftFor(apart, "", "bags")).toBe(2000);
+    expect(amountLeftFor(apart, "", "passengers")).toBe(200);
     expect(apartSchema.safeParse({ ...payment, part: "bags", amount: 2000 }).success).toBe(true);
     expect(
       apartSchema.safeParse({ ...payment, part: "passengers", amount: 500 }).error?.issues[0]
@@ -72,11 +79,48 @@ describe("transport payments", () => {
   });
 
   it("pays the whole transport when the passengers came with the bags", () => {
-    const together = { amountLeft: 2200, driversLeft: undefined };
+    const together = { firstAmountLeft: 2200, driversLeft: undefined, laterArrivalsLeft: [] };
 
     expect(firstPartToPay(together)).toBe("all");
-    expect(amountLeftFor(together, "all")).toBe(2200);
-    expect(amountLeftFor(together, "bags")).toBe(0);
+    expect(amountLeftFor(together, "", "all")).toBe(2200);
+    expect(amountLeftFor(together, "", "bags")).toBe(0);
+  });
+
+  it("pays a later arrival's driver its whole transport, up to what is left for that arrival", () => {
+    const arrivals = {
+      firstAmountLeft: 0,
+      driversLeft: { bags: 0, passengers: 0 },
+      laterArrivalsLeft: [
+        { id: "7", number: 2, amountLeft: 0 },
+        { id: "9", number: 3, amountLeft: 900 },
+      ],
+    };
+    const arrivalsSchema = createPaymentSchema(
+      {
+        required: "required",
+        dateInvalid: "date",
+        timeInvalid: "time",
+        amountInvalid: "amount",
+        amountTooHigh: (left) => `too high: ${left}`,
+      },
+      arrivals,
+    );
+
+    expect(firstArrivalToPay(arrivals)).toBe("9");
+    expect(firstArrivalToPay({ ...arrivals, firstAmountLeft: 100 })).toBe(FIRST_ARRIVAL);
+    expect(amountLeftFor(arrivals, "9", "bags")).toBe(900);
+    expect(arrivalsSchema.safeParse({ ...payment, arrival: "9", amount: 900 }).success).toBe(true);
+    expect(
+      arrivalsSchema.safeParse({ ...payment, arrival: "9", amount: 950 }).error?.issues[0]?.message,
+    ).toBe("too high: 900");
+    expect(arrivalsSchema.safeParse({ ...payment, arrival: "8", amount: 10 }).success).toBe(false);
+    expect(
+      paymentToApi(
+        { ...payment, arrival: "9", part: "bags", amount: 900 },
+        "52",
+        "2026-10-13T09:00:00.000Z",
+      ),
+    ).toEqual(expect.objectContaining({ arrival: 9, part: "all", amount: "900" }));
   });
 
   it("sends a payment with its shipment and its date, and reads the backend's refusals", () => {
@@ -90,6 +134,7 @@ describe("transport payments", () => {
       shipment: 52,
       amount: "1200.5",
       part: "all",
+      arrival: null,
       paid_at: "2026-10-13T09:00:00.000Z",
       notes: "Reste",
     });

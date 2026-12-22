@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { Button } from "@/components/ui/Button";
 import { CancelDialog } from "@/components/ui/CancelDialog";
+import { DeleteDrawer } from "@/components/ui/DeleteDrawer";
 import { Drawer } from "@/components/ui/Drawer";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/Toast";
@@ -13,11 +14,15 @@ import { useCan } from "@/lib/accessContext";
 import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { shipmentsHistoryHref, shipmentsProjectHref } from "@/lib/routes";
+import { formatCount } from "@/lib/format";
 import { isInProgress } from "@/lib/shipments";
+import { ArrivalForm } from "./ArrivalForm";
+import { ArrivalsPanel } from "./ArrivalsPanel";
 import { BagCountDialog } from "./BagCountDialog";
+import type { ShipmentArrival } from "./shipmentArrivals";
 import type { BagCountKind } from "./shipmentBagCounts";
 import { EditShipmentForm } from "./ShipmentForm";
-import { cancelShipment, getShipment, getVehicleChoices } from "./shipmentsApi";
+import { cancelShipment, deleteArrival, getShipment, getVehicleChoices } from "./shipmentsApi";
 import { DebtForm, DebtPanel } from "./DebtForm";
 import { ShipmentDetails, ShipmentHeader } from "./ShipmentHeader";
 import {
@@ -50,14 +55,23 @@ export function ShipmentScreen() {
   const cancel = useTranslations("shipments.cancel");
   const testBags = useTranslations("shipments.testBags");
   const takenBackBags = useTranslations("shipments.takenBackBags");
+  const arrivals = useTranslations("shipments.arrivals");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
-  const canEdit = useCan()("shipments", "edit");
+  const locale = useLocale();
+  const can = useCan();
+  const canEdit = can("shipments", "edit");
+  const inProgress = isInProgress(shipment);
   const revalidator = useRevalidator();
   const replace = useReplace();
   const [addingDebt, setAddingDebt] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [arrivalDrawer, setArrivalDrawer] = useState<{
+    open: boolean;
+    arrival: ShipmentArrival | undefined;
+  }>({ open: false, arrival: undefined });
+  const [removingArrival, setRemovingArrival] = useState<ShipmentArrival>();
   const [bagCount, setBagCount] = useState<{ kind: BagCountKind; open: boolean }>({
     kind: "testBags",
     open: false,
@@ -75,8 +89,18 @@ export function ShipmentScreen() {
           }
           label={common("back")}
         />
-        {canEdit && isInProgress(shipment) ? (
+        {canEdit && inProgress ? (
           <div className="flex flex-wrap items-center gap-3">
+            {can("shipments", "add") ? (
+              <Button
+                variant="secondary"
+                width="auto"
+                onClick={() => setArrivalDrawer({ open: true, arrival: undefined })}
+              >
+                <Icon name="plus" />
+                {arrivals("add")}
+              </Button>
+            ) : null}
             {shipment.bagCount > 0 ? (
               <Button
                 variant="secondary"
@@ -107,13 +131,22 @@ export function ShipmentScreen() {
 
       <ShipmentHeader shipment={shipment} projectName={projectName} />
 
+      {shipment.arrivals.length === 0 ? null : (
+        <ArrivalsPanel
+          shipment={shipment}
+          editable={canEdit && inProgress}
+          onEdit={(arrival) => setArrivalDrawer({ open: true, arrival })}
+          onDelete={setRemovingArrival}
+        />
+      )}
+
       <DebtPanel shipment={shipment} onAddDebt={() => setAddingDebt(true)} />
 
       <div className="flex flex-col gap-3">
         <h2 className="text-ink text-[18px] font-bold">{t("detailsTitle")}</h2>
         {canEdit ? (
           <EditShipmentForm
-            key={`${shipment.bagCount}-${shipment.testBags}-${shipment.takenBackBags}`}
+            key={`${shipment.firstBagCount}-${shipment.testBags}-${shipment.takenBackBags}-${shipment.arrivals.length}`}
             shipment={shipment}
             projects={projects}
             vehicles={vehicles}
@@ -153,6 +186,51 @@ export function ShipmentScreen() {
           setCancelling(false);
           void revalidator.revalidate();
         }}
+      />
+
+      <Drawer
+        open={arrivalDrawer.open}
+        title={
+          arrivalDrawer.arrival === undefined
+            ? arrivals("addTitle", { number: shipment.shipmentNumber })
+            : arrivals("editTitle", {
+                number: shipment.shipmentNumber,
+                arrival: arrivalDrawer.arrival.number,
+              })
+        }
+        closeLabel={common("close")}
+        onClose={() => setArrivalDrawer({ ...arrivalDrawer, open: false })}
+      >
+        {arrivalDrawer.open ? (
+          <ArrivalForm
+            key={arrivalDrawer.arrival?.id ?? "new"}
+            shipmentId={shipment.id}
+            arrival={arrivalDrawer.arrival}
+            vehicles={vehicles}
+            onCancel={() => setArrivalDrawer({ ...arrivalDrawer, open: false })}
+            onSaved={() => {
+              setArrivalDrawer({ ...arrivalDrawer, open: false });
+              void revalidator.revalidate();
+            }}
+          />
+        ) : null}
+      </Drawer>
+
+      <DeleteDrawer
+        key={removingArrival?.id ?? "none"}
+        open={removingArrival !== undefined}
+        title={arrivals("deleteTitle")}
+        question={arrivals("deleteQuestion", {
+          number: removingArrival?.number ?? 0,
+          bags: formatCount(removingArrival?.bagCount ?? 0, locale),
+        })}
+        deletedMessage={toasts("arrivalDeleted")}
+        onDelete={() => deleteArrival(removingArrival?.id ?? "")}
+        onDeleted={() => {
+          setRemovingArrival(undefined);
+          void revalidator.revalidate();
+        }}
+        onClose={() => setRemovingArrival(undefined)}
       />
 
       <Drawer

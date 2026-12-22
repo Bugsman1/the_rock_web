@@ -32,7 +32,7 @@ export type ResourceChangeType = (typeof resourceChangeTypes)[number];
 
 export type ResourceChange = {
   id: string;
-  type: ApiSchema<"ChangeTypeEnum">;
+  type: ApiSchema<"ResourceHistoryChangeTypeEnum">;
   quantity: number;
   quantityBefore: number;
   quantityAfter: number;

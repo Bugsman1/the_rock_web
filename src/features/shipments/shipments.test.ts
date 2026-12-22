@@ -129,9 +129,20 @@ describe("backend form", () => {
         passengers_vehicle: null,
         tax_per_bag: "0",
         source: "Chami",
+        transport_agency: "",
+        driver_phone: "",
         project: 3,
         notes: "Sacs mouillés",
       });
+    });
+
+    it("sends the optional agency trimmed and the driver's phone in its stored form", () => {
+      expect(
+        shipmentToApi(
+          { ...values, transportAgency: " Sahel Transport ", driverPhone: "22 41 18 30" },
+          { customerId: "7", arrivedAt: "2026-10-10T08:30:00.000Z" },
+        ),
+      ).toMatchObject({ transport_agency: "Sahel Transport", driver_phone: "+22222411830" });
     });
 
     it("sends the passengers' own vehicle when they travel apart", () => {
@@ -170,6 +181,17 @@ describe("backend form", () => {
       expect(bagIssues(12.3)).toEqual(["bags"]);
       expect(bagIssues(0)).toEqual([]);
       expect(bagIssues(-1)).toEqual(["bags"]);
+    });
+
+    it("takes an optional agency and an optional driver's phone, refused when it is not a phone", () => {
+      const issues = (driverPhone: string) =>
+        (schema.safeParse({ ...values, driverPhone }).error?.issues ?? []).map(
+          (issue) => issue.message,
+        );
+
+      expect(issues("")).toEqual([]);
+      expect(issues("+222 36 52 07 14")).toEqual([]);
+      expect(issues("12 34")).toEqual(["phone"]);
     });
 
     it("takes a shipment whose bags have not arrived, sent as zero bags at no fare", () => {

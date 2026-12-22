@@ -1,12 +1,13 @@
 import {
   apiClient,
   attachmentFileName,
+  deleteResult,
   notFound,
   saveFailed,
   saveOutcome,
   unwrap,
 } from "@/lib/api/client";
-import type { SaveResult } from "@/lib/api/client";
+import type { DeleteResult, SaveResult } from "@/lib/api/client";
 import { cancelReasonErrorsFromApi, cancelReasonToApi } from "@/lib/cancelReason";
 import type { CancelReasonValues } from "@/lib/cancelReason";
 import { customerToApi, matchCustomer } from "@/lib/customers";
@@ -28,6 +29,8 @@ import type { ProjectStorage, ProjectTopCustomers } from "./shipmentStorage";
 import type { BagCountKind, BagCountValues } from "./shipmentBagCounts";
 import type { NewShipmentValues } from "./shipments";
 import type { DebtValues } from "./shipmentPayments";
+import { FIRST_ARRIVAL, arrivalErrorsFromApi, arrivalToApi } from "./shipmentArrivals";
+import type { ArrivalValues } from "./shipmentArrivals";
 
 type SaveShipmentResult = SaveResult<keyof NewShipmentValues>;
 
@@ -88,7 +91,8 @@ export async function createShipment(
     const id = String(data.id);
     const debt = amountOrZero(values.debt);
     const debtFailed =
-      debt > 0 && !(await addDebt(id, { amount: debt, notes: values.debtNotes })).ok;
+      debt > 0 &&
+      !(await addDebt(id, { arrival: FIRST_ARRIVAL, amount: debt, notes: values.debtNotes })).ok;
 
     return { ok: true, id, debtFailed };
   }
@@ -165,12 +169,49 @@ export async function setBagCount(
   kind: BagCountKind,
   values: BagCountValues,
 ): Promise<SaveResult<keyof BagCountValues>> {
-  const { response, error } = await apiClient.PATCH("/api/v1/shipments/{id}/", {
-    params: { path: { id: Number(shipmentId) } },
-    body: bagCountToApi(kind, values),
-  });
+  const { response, error } =
+    kind === "takenBackBags" && values.arrival !== FIRST_ARRIVAL
+      ? await apiClient.PATCH("/api/v1/shipment-arrivals/{id}/", {
+          params: { path: { id: Number(values.arrival) } },
+          body: bagCountToApi(kind, values),
+        })
+      : await apiClient.PATCH("/api/v1/shipments/{id}/", {
+          params: { path: { id: Number(shipmentId) } },
+          body: bagCountToApi(kind, values),
+        });
 
   return saveOutcome(response, error, (errors) => bagCountErrorsFromApi(kind, errors));
+}
+
+type ArrivalTarget = { shipmentId: string } | { arrivalId: string };
+
+export async function saveArrival(
+  target: ArrivalTarget,
+  values: ArrivalValues,
+): Promise<SaveResult<keyof ArrivalValues>> {
+  const { response, error } =
+    "arrivalId" in target
+      ? await apiClient.PATCH("/api/v1/shipment-arrivals/{id}/", {
+          params: { path: { id: Number(target.arrivalId) } },
+          body: arrivalToApi(values),
+        })
+      : await apiClient.POST("/api/v1/shipment-arrivals/", {
+          body: {
+            ...arrivalToApi(values),
+            shipment: Number(target.shipmentId),
+            arrival_date: new Date().toISOString(),
+          },
+        });
+
+  return saveOutcome(response, error, arrivalErrorsFromApi);
+}
+
+export async function deleteArrival(arrivalId: string): Promise<DeleteResult> {
+  const { response, error } = await apiClient.DELETE("/api/v1/shipment-arrivals/{id}/", {
+    params: { path: { id: Number(arrivalId) } },
+  });
+
+  return deleteResult(response, error);
 }
 
 type Invoice = {
@@ -184,11 +225,17 @@ export async function getInvoice(
   shipmentId: string,
   locale: Locale,
   part: InvoicePart = "all",
+  arrival: string = FIRST_ARRIVAL,
 ): Promise<Invoice | undefined> {
   const { data, response } = await apiClient.GET("/api/v1/shipments/{id}/invoice/", {
     params: {
       path: { id: Number(shipmentId) },
-      query: { format: "pdf", lang: locale, ...(part === "all" ? {} : { part }) },
+      query: {
+        format: "pdf",
+        lang: locale,
+        ...(part === "all" ? {} : { part }),
+        ...(arrival === FIRST_ARRIVAL ? {} : { arrival: Number(arrival) }),
+      },
     },
     parseAs: "blob",
   });

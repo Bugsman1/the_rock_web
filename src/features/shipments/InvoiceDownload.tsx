@@ -13,15 +13,24 @@ const invoiceButtonClasses =
 type InvoiceDownloadProps = {
   shipment: ShipmentRecord;
   parts?: readonly InvoicePart[];
+  arrival?: { id: string; number: number };
 };
 
-export function InvoiceDownload({ shipment, parts = ["all"] }: InvoiceDownloadProps) {
+export function InvoiceDownload({ shipment, parts = ["all"], arrival }: InvoiceDownloadProps) {
   const t = useTranslations("shipments.invoice");
   const saved = useTranslations("shipments.form.saved");
   const common = useTranslations("common");
   const [choosing, setChoosing] = useState(false);
   const [part, setPart] = useState<InvoicePart>();
-  const { loading, failed, preview, open, close } = useInvoicePreview(shipment.id, part);
+  const { loading, failed, preview, open, close } = useInvoicePreview(
+    shipment.id,
+    part,
+    arrival?.id,
+  );
+  const openLabel =
+    arrival === undefined
+      ? t("open", { number: shipment.shipmentNumber })
+      : t("openArrival", { number: shipment.shipmentNumber, arrival: arrival.number });
   const choosingPart = choosing && parts.length > 1 && part === undefined;
 
   function stopChoosing() {
@@ -92,8 +101,8 @@ export function InvoiceDownload({ shipment, parts = ["all"] }: InvoiceDownloadPr
         <button
           type="button"
           onClick={() => setChoosing(true)}
-          aria-label={t("open", { number: shipment.shipmentNumber })}
-          title={t("open", { number: shipment.shipmentNumber })}
+          aria-label={openLabel}
+          title={openLabel}
           className={`${invoiceButtonClasses} text-danger-700 size-11`}
         >
           <Icon name="file-type-pdf" className="h-8 w-8" />

@@ -32,8 +32,19 @@ import {
   DailyCashSkeleton,
 } from "@/features/dailyCash";
 import {
+  RefiningBoxProjectScreen,
+  RefiningBoxScreen,
+  refiningBoxLoader,
+  refiningBoxProjectLoader,
+  RefiningBoxProjectSkeleton,
+  RefiningBoxSkeleton,
+} from "@/features/refiningBox";
+import {
   CustomerScreen,
   customerLoader,
+  CustomerStatementScreen,
+  customerStatementLoader,
+  CustomerStatementSkeleton,
   CustomersProjectScreen,
   customersProjectLoader,
   CustomersScreen,
@@ -142,6 +153,9 @@ import {
 import {
   SupplierScreen,
   supplierLoader,
+  SupplierStatementScreen,
+  supplierStatementLoader,
+  SupplierStatementSkeleton,
   SuppliersProjectScreen,
   suppliersProjectLoader,
   SuppliersScreen,
@@ -276,6 +290,12 @@ const sectionRoutes: RouteObject[] = [
     loader: customerLoader,
     element: <CustomerScreen />,
     handle: <CustomerSkeleton />,
+  },
+  {
+    path: "customers/:customer/statement",
+    loader: customerStatementLoader,
+    element: <CustomerStatementScreen />,
+    handle: <CustomerStatementSkeleton />,
   },
   {
     path: "settlements",
@@ -418,6 +438,12 @@ const sectionRoutes: RouteObject[] = [
     handle: <SupplierSkeleton />,
   },
   {
+    path: "suppliers/:supplier/statement",
+    loader: supplierStatementLoader,
+    element: <SupplierStatementScreen />,
+    handle: <SupplierStatementSkeleton />,
+  },
+  {
     path: "audit-log",
     loader: auditLogLoader,
     element: <AuditLogScreen />,
@@ -478,6 +504,18 @@ const sectionRoutes: RouteObject[] = [
     loader: dailyCashProjectLoader,
     element: <DailyCashProjectScreen />,
     handle: <DailyCashProjectSkeleton />,
+  },
+  {
+    path: "refining-box",
+    loader: refiningBoxLoader,
+    element: <RefiningBoxScreen />,
+    handle: <RefiningBoxSkeleton />,
+  },
+  {
+    path: "refining-box/projects/:project",
+    loader: refiningBoxProjectLoader,
+    element: <RefiningBoxProjectScreen />,
+    handle: <RefiningBoxProjectSkeleton />,
   },
   { path: "settings", element: <SettingsHomeScreen />, handle: <SettingsHomeSkeleton /> },
   {

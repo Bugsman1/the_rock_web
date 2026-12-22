@@ -113,6 +113,8 @@ describe("shipments in grinding", () => {
       transportTotal: 0,
       paid: 0,
       amountLeft: 0,
+      firstAmountLeft: 0,
+      laterArrivalsLeft: [],
       fullyPaid: true,
       debt: 0,
       partiallySettled: false,

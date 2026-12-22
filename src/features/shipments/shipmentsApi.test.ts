@@ -49,6 +49,7 @@ describe("createShipment", () => {
     });
     expect(debt).toEqual({
       shipment: 52,
+      arrival: null,
       amount: "250",
       description: "Avance sur le prochain voyage",
     });

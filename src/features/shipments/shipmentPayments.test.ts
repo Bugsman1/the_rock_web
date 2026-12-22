@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ApiSchema } from "@/lib/api/client";
 import { bagsToGrind, isInProgress, shipmentFromApi, stageOf } from "@/lib/shipments";
-import { invoicePartsOf, shipmentDetailFromApi, shipmentFormValues } from "./shipmentDetail";
+import {
+  arrivalNumberOf,
+  arrivalRowsOf,
+  invoicePartsOf,
+  shipmentDetailFromApi,
+  shipmentFormValues,
+} from "./shipmentDetail";
+import { apiArrival } from "./shipmentFormTesting";
 import { createDebtSchema, debtAfter, debtToApi } from "./shipmentPayments";
 
 describe("shipment details and debts", () => {
@@ -15,6 +22,8 @@ describe("shipment details and debts", () => {
     customer_phone: "+222 46 10 93 25",
     arrival_date: "2026-10-10T08:30:00Z",
     bags_count: 10,
+    total_bags_count: 10,
+    total_taken_back_bags_count: 0,
     bag_transport_cost_per_bag: "300.00",
     passengers_count: 1,
     passenger_transport_cost_per_person: "200.00",
@@ -22,14 +31,32 @@ describe("shipment details and debts", () => {
     unloading_total: "0.00",
     current_payment: "2200.00",
     transport_total: "3200.00",
+    first_transport_total: "3200.00",
+    first_current_payment: "2200.00",
+    first_amount_left_to_pay: "1000.00",
     amount_left_to_pay: "1000.00",
     is_fully_paid: false,
     settlement_kind: null,
     debt: "0.00",
     debts: [],
+    arrivals: [],
     payments: [
-      { id: 1, amount: "1000.00", part: "all", paid_at: "2026-10-10T08:30:00Z", notes: "" },
-      { id: 2, amount: "1200.00", part: "all", paid_at: "2026-10-12T10:00:00Z", notes: "Deuxième" },
+      {
+        id: 1,
+        amount: "1000.00",
+        part: "all",
+        arrival: null,
+        paid_at: "2026-10-10T08:30:00Z",
+        notes: "",
+      },
+      {
+        id: 2,
+        amount: "1200.00",
+        part: "all",
+        arrival: null,
+        paid_at: "2026-10-12T10:00:00Z",
+        notes: "Deuxième",
+      },
     ],
     transport_method: "truck",
     vehicle_name: "",
@@ -74,6 +101,7 @@ describe("shipment details and debts", () => {
       bags_count: 10,
       test_bags_count: 1,
       taken_back_bags_count: 2.5,
+      total_taken_back_bags_count: 2.5,
     });
 
     expect([record.bagCount, record.takenBackBags, bagsToGrind(record)]).toEqual([10, 2.5, 6.5]);
@@ -97,14 +125,16 @@ describe("shipment details and debts", () => {
   it("adds a debt of its own to the shipment, with its reason", () => {
     const debtSchema = createDebtSchema({ amountInvalid: "amount" });
 
-    expect(debtSchema.safeParse({ amount: 0, notes: "" }).success).toBe(false);
+    expect(debtSchema.safeParse({ arrival: "", amount: 0, notes: "" }).success).toBe(false);
     expect(debtAfter(350, 150.5)).toBe(500.5);
     expect(debtAfter(350, Number.NaN)).toBe(350);
-    expect(debtToApi("52", { amount: 150, notes: " Avance " })).toEqual({
+    expect(debtToApi("52", { arrival: "", amount: 150, notes: " Avance " })).toEqual({
       shipment: 52,
+      arrival: null,
       amount: "150",
       description: "Avance",
     });
+    expect(debtToApi("52", { arrival: "7", amount: 150, notes: "" }).arrival).toBe(7);
   });
 
   it("reads a shipment with its fares and the backend's totals", () => {
@@ -167,6 +197,48 @@ describe("shipment details and debts", () => {
     expect(
       invoicePartsOf(shipmentDetailFromApi({ ...takenBack, vehicle: 7, vehicle_name: "Truck" })),
     ).toEqual(["all"]);
+  });
+
+  it("lists the shipment's first arrival with its later ones, each with its own transport", () => {
+    const shipment = shipmentDetailFromApi({
+      ...apiShipment,
+      total_bags_count: 14,
+      first_transport_total: "3200.00",
+      transport_total: "5200.00",
+      arrivals: [apiArrival({ taken_back_bags_count: 1 })],
+      debts: [
+        {
+          id: 3,
+          amount: "100.00",
+          arrival: 7,
+          incurred_at: "2026-10-12T09:00:00Z",
+          description: "",
+        },
+      ],
+    });
+
+    expect(
+      arrivalRowsOf(shipment).map(({ id, number, bagCount, transportTotal, invoiceParts }) => ({
+        id,
+        number,
+        bagCount,
+        transportTotal,
+        invoiceParts,
+      })),
+    ).toEqual([
+      { id: "", number: 1, bagCount: 10, transportTotal: 3200, invoiceParts: ["all"] },
+      {
+        id: "7",
+        number: 2,
+        bagCount: 4,
+        transportTotal: 2000,
+        invoiceParts: ["all", "taken_back"],
+      },
+    ]);
+    expect(shipment.bagCount).toBe(14);
+    expect(shipmentFormValues(shipment).bagCount).toBe(10);
+    expect(arrivalNumberOf(shipment, shipment.debts[0]?.arrival ?? "")).toBe(2);
+    expect(arrivalNumberOf(shipment, "")).toBe(1);
   });
 
   it("fills the edit form from the shipment", () => {

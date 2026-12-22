@@ -6,10 +6,12 @@ import { IntlProvider } from "use-intl";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { noAccess, rightsFromApi } from "@/lib/access";
 import type { Access } from "@/lib/access";
+import type { ApiSchema } from "@/lib/api/client";
 import { AccessContext } from "@/lib/accessContext";
 import messages from "@/messages/fr.json";
 import { SupplierScreen, supplierLoader } from "./SupplierScreen";
 import { SuppliersProjectScreen, suppliersProjectLoader } from "./SuppliersProjectScreen";
+import { SupplierStatementScreen, supplierStatementLoader } from "./SupplierStatementScreen";
 import { SuppliersScreen, suppliersLoader } from "./SuppliersScreen";
 
 export const API = `${window.location.origin}/api/v1`;
@@ -83,6 +85,32 @@ export const deliveryEntry = {
   balance: "-300.00",
 };
 
+export const apiStatement: ApiSchema<"SupplierStatement"> = {
+  supplier: 5,
+  name: "Sidi Fournitures",
+  phone: "",
+  project: null,
+  opening_balance: "200.00",
+  total_paid: "1000.00",
+  total_delivered: "1300.00",
+  closing_balance: "-100.00",
+  balance_status: "owed",
+  resources: [
+    {
+      resource: 2,
+      resource_name: "mercury",
+      project: 3,
+      project_name: "Zouérat 1",
+      quantity: "100.000",
+      amount: "1300.00",
+    },
+  ],
+  transactions: [
+    { ...paymentEntry, type: "payment", project: 3, project_name: "Zouérat 1" },
+    { ...deliveryEntry, type: "delivery", project: 3, project_name: "Zouérat 1" },
+  ],
+};
+
 export const apiPayment = {
   id: 7,
   supplier: 5,
@@ -152,6 +180,7 @@ export function serveSuppliers(sent: Sent[]) {
           { ...apiResource, id: 8, name: "Chaux" },
         ]),
       ),
+      http.get(`${API}/suppliers/5/statement/`, () => HttpResponse.json(apiStatement)),
       http.get(`${API}/suppliers/5/history/`, () =>
         HttpResponse.json([paymentEntry, deliveryEntry]),
       ),
@@ -185,6 +214,11 @@ export function openAt(path: string, access: Access = allRights) {
             element: <SuppliersProjectScreen />,
           },
           { path: "suppliers/:supplier", loader: supplierLoader, element: <SupplierScreen /> },
+          {
+            path: "suppliers/:supplier/statement",
+            loader: supplierStatementLoader,
+            element: <SupplierStatementScreen />,
+          },
         ],
       },
     ],

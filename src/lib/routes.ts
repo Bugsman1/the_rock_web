@@ -95,6 +95,10 @@ export function customerHref(
   return `${path}?${drawer.action === undefined ? project : `${project}&action=${drawer.action}`}`;
 }
 
+export function customerStatementHref(customer: string, params?: URLSearchParams): string {
+  return withParams(`${CUSTOMERS_HREF}/${customer}/statement`, params);
+}
+
 export const SUPPLIERS_HREF = "/suppliers";
 
 export function suppliersProjectHref(
@@ -129,6 +133,10 @@ export function supplierHref(supplier: string, drawer?: SupplierDrawer): string 
   if (typeof drawer === "string") return `${href}?${drawer}=1`;
 
   return `${href}?${new URLSearchParams(drawer)}`;
+}
+
+export function supplierStatementHref(supplier: string, params?: URLSearchParams): string {
+  return withParams(`${SUPPLIERS_HREF}/${supplier}/statement`, params);
 }
 
 export function usersHref(params: ListPageParams = {}): string {
@@ -219,6 +227,12 @@ export const NEW_MINE_HREF = `${MINES_HREF}?add=1`;
 
 export function mineHref(mine: string, params?: URLSearchParams): string {
   return withParams(`${MINES_HREF}/${mine}`, params);
+}
+
+export const REFINING_BOX_HREF = "/refining-box";
+
+export function refiningBoxProjectHref(project: string, params?: URLSearchParams): string {
+  return withParams(`${REFINING_BOX_HREF}/projects/${project}`, params);
 }
 
 export const DAILY_CASH_HREF = "/daily-cash";

@@ -9,6 +9,7 @@ import type { Access } from "@/lib/access";
 import { AccessContext } from "@/lib/accessContext";
 import messages from "@/messages/ar.json";
 import frMessages from "@/messages/fr.json";
+import type { ApiSchema } from "@/lib/api/client";
 import type { Page } from "@/lib/api/pagination";
 import type { Customer } from "@/lib/customers";
 import type { Project } from "@/lib/projects";
@@ -159,6 +160,8 @@ export const filledShipmentValues: NewShipmentValues = {
   passengersVehicle: "",
   taxPerBag: Number.NaN,
   source: " Chami ",
+  transportAgency: "",
+  driverPhone: "",
   bagFare: 200,
   passengerCount: 2,
   passengerFare: 50.5,
@@ -191,6 +194,8 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     transportTotal: 1000,
     paid: 0,
     amountLeft: 1000,
+    firstAmountLeft: 1000,
+    laterArrivalsLeft: [],
     fullyPaid: false,
     debt: 0,
     partiallySettled: false,
@@ -245,8 +250,7 @@ export const cancelledByMed = {
 export function apiShipment(payments: Payments, debt = "350.00", overrides: object = {}) {
   const paid = payments.reduce((total, payment) => total + Number(payment.amount), 0);
   const transportTotal = 10 * 300 + 200;
-
-  return {
+  const shipment = {
     id: 52,
     number: "SHP-00052",
     invoice_number: null,
@@ -255,6 +259,8 @@ export function apiShipment(payments: Payments, debt = "350.00", overrides: obje
     customer_phone: "+222 46 10 93 25",
     arrival_date: "2026-10-10T08:30:00Z",
     bags_count: 10,
+    taken_back_bags_count: 0,
+    arrivals: [],
     bag_transport_cost_per_bag: "300.00",
     passengers_count: 1,
     passenger_transport_cost_per_person: "200.00",
@@ -271,18 +277,66 @@ export function apiShipment(payments: Payments, debt = "350.00", overrides: obje
             {
               id: 1,
               amount: "200.00",
+              arrival: null,
               incurred_at: "2026-10-10T09:00:00Z",
               description: "Avance sur le prochain voyage",
             },
-            { id: 2, amount: "150.00", incurred_at: "2026-10-11T09:00:00Z", description: "" },
+            {
+              id: 2,
+              amount: "150.00",
+              arrival: null,
+              incurred_at: "2026-10-11T09:00:00Z",
+              description: "",
+            },
           ]
         : [],
-    payments: payments.map((payment) => ({ ...payment, notes: "" })),
+    payments: payments.map((payment) => ({ arrival: null, ...payment, notes: "" })),
     transport_method: "truck",
     source: "Chami",
     project: 3,
     status: "pending",
     ...notCancelled,
+    notes: "",
+    created_by_name: "med",
+    ...stamps,
+    ...overrides,
+  };
+
+  return {
+    total_bags_count: shipment.bags_count,
+    total_taken_back_bags_count: shipment.taken_back_bags_count,
+    first_transport_total: shipment.transport_total,
+    first_current_payment: shipment.current_payment,
+    first_amount_left_to_pay: shipment.amount_left_to_pay,
+    ...shipment,
+  };
+}
+
+export function apiArrival(
+  overrides: Partial<ApiSchema<"ShipmentArrival">> = {},
+): ApiSchema<"ShipmentArrival"> {
+  return {
+    id: 7,
+    shipment: 52,
+    shipment_number: "SHP-00052",
+    arrival_date: "2026-10-12T09:00:00Z",
+    bags_count: 4,
+    taken_back_bags_count: 0,
+    bag_transport_cost_per_bag: "500.00",
+    passengers_count: 0,
+    passenger_transport_cost_per_person: "0.00",
+    transport_method: "hilux",
+    vehicle: null,
+    vehicle_name: "",
+    tax_per_bag: "0.00",
+    taxes_total: "0.00",
+    unloading_total: "0.00",
+    transport_total: "2000.00",
+    current_payment: "0.00",
+    amount_left_to_pay: "2000.00",
+    taken_back_refund: "0.00",
+    invoice_number: "INV-52-2",
+    invoiced_at: null,
     notes: "",
     created_by_name: "med",
     ...stamps,

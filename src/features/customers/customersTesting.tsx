@@ -6,6 +6,7 @@ import { IntlProvider } from "use-intl";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { noAccess } from "@/lib/access";
 import type { Access } from "@/lib/access";
+import type { ApiSchema } from "@/lib/api/client";
 import { AccessContext } from "@/lib/accessContext";
 import messages from "@/messages/fr.json";
 import { CustomersProjectScreen, customersProjectLoader } from "./CustomersProjectScreen";
@@ -35,6 +36,84 @@ export const apiCustomers = [
   is_active: true,
   ...stamps,
 }));
+
+export const apiCustomer = {
+  id: 7,
+  project: 3,
+  project_name: "Zouérat 1",
+  full_name: "Ahmed",
+  phone: "+22222411830",
+  is_active: true,
+  ...stamps,
+};
+
+export const apiStatement: ApiSchema<"CustomerStatement"> = {
+  customer: 7,
+  name: "Ahmed",
+  phone: "+22222411830",
+  project: 3,
+  project_name: "Zouérat 1",
+  opening_balance: "5000.00",
+  total_debts: "30000.00",
+  total_paid: "10000.00",
+  closing_balance: "25000.00",
+  balance_status: "owed",
+  transactions: [
+    {
+      type: "debt",
+      id: 4,
+      date: "2026-10-02T09:00:00Z",
+      amount: "30000.00",
+      description: "Carburant",
+      created_by_name: "Aicha",
+      recorded_at: "2026-10-02T09:00:00Z",
+      balance: "35000.00",
+    },
+    {
+      type: "payment",
+      id: 9,
+      date: "2026-10-05T09:00:00Z",
+      amount: "10000.00",
+      description: "",
+      created_by_name: null,
+      recorded_at: "2026-10-05T09:00:00Z",
+      balance: "25000.00",
+    },
+  ],
+  settlements: [
+    {
+      id: 12,
+      number: "STL-00012",
+      kind: "final",
+      date: "2026-10-06T10:00:00Z",
+      project: 3,
+      project_name: "Zouérat 1",
+      shipment_number: "SHP-00052",
+      transport: "4000.00",
+      unloading: "500.00",
+      grinding: "2000.00",
+      refining: "1500.00",
+      debts: "0.00",
+      total_due: "8000.00",
+      total_cost: "4500.00",
+      return_amount: "4000.00",
+      loss: "500.00",
+      profit: null,
+    },
+  ],
+  settlements_total: {
+    transport: "4000.00",
+    unloading: "500.00",
+    grinding: "2000.00",
+    refining: "1500.00",
+    debts: "0.00",
+    total_due: "8000.00",
+    total_cost: "4500.00",
+    return_amount: "4000.00",
+    loss: "500.00",
+    profit: "0.00",
+  },
+};
 
 export function serveCustomers() {
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));

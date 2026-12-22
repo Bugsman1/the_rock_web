@@ -26,7 +26,11 @@ describe("navGroupsFor", () => {
     const groups = navGroupsFor(viewing(["grinding", "refining"]));
 
     expect(groups.map((group) => group.key)).toEqual(["operations"]);
-    expect(groups[0]?.items.map((item) => item.key)).toEqual(["milling", "refining"]);
+    expect(groups[0]?.items.map((item) => item.key)).toEqual([
+      "milling",
+      "refining",
+      "refiningBox",
+    ]);
   });
 
   it("shows the settlements only to a role that can view settlements", () => {

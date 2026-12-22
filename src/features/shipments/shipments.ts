@@ -4,7 +4,7 @@ import { isIsoDate, isTimeValue } from "@/lib/datetime";
 import { amountOrZero, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import { isHalfBagCount } from "@/lib/grinding";
-import { isValidPhone } from "@/lib/phone";
+import { isValidPhone, phoneToApi } from "@/lib/phone";
 import { isOutsideOrVehicle, vehicleIdToApi } from "./shipmentVehicles";
 
 export const transportMethodKeys = ["truck", "hilux", "other"] as const;
@@ -45,6 +45,27 @@ export function transportTotal({
 
 export const NOTES_MAX_LENGTH = 1000;
 
+const AGENCY_MAX_LENGTH = 100;
+
+export function transportContactShape(phoneInvalid: string) {
+  return {
+    transportAgency: z.string().trim().max(AGENCY_MAX_LENGTH),
+    driverPhone: z
+      .string()
+      .trim()
+      .refine((phone) => phone === "" || isValidPhone(phone), phoneInvalid),
+  };
+}
+
+type TransportContact = { transportAgency: string; driverPhone: string };
+
+export function transportContactToApi({ transportAgency, driverPhone }: TransportContact) {
+  return {
+    transport_agency: transportAgency.trim(),
+    driver_phone: driverPhone.trim() === "" ? "" : phoneToApi(driverPhone),
+  };
+}
+
 function isNoneOrHalfBags(bags: number): boolean {
   return bags === 0 || isHalfBagCount(bags);
 }
@@ -67,6 +88,7 @@ export function createNewShipmentSchema(
   messages: ValidationMessages,
   alreadyPaid = 0,
   testBags = 0,
+  laterBags = 0,
 ) {
   return z
     .object({
@@ -95,6 +117,7 @@ export function createNewShipmentSchema(
         error: messages.amountInvalid,
       }),
       source: z.string().trim().min(1, messages.required),
+      ...transportContactShape(messages.phoneInvalid),
       bagFare: z.union([z.nan(), z.number().min(0, messages.amountInvalid)], {
         error: messages.amountInvalid,
       }),
@@ -136,7 +159,7 @@ export function createNewShipmentSchema(
     .superRefine((values, context) => {
       const total = transportTotal(values);
 
-      if (testBags > 0 && amountOrZero(values.bagCount) <= testBags) {
+      if (testBags > 0 && amountOrZero(values.bagCount) + laterBags <= testBags) {
         context.addIssue({ code: "custom", path: ["bagCount"], message: messages.bagsBelowTest });
       }
 
@@ -162,6 +185,8 @@ const shipmentFields: readonly ShipmentField[] = [
   "passengersVehicle",
   "taxPerBag",
   "source",
+  "transportAgency",
+  "driverPhone",
   "bagFare",
   "passengerCount",
   "passengerFare",
@@ -183,6 +208,8 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   passengers_vehicle: "passengersVehicle",
   tax_per_bag: "taxPerBag",
   source: "source",
+  transport_agency: "transportAgency",
+  driver_phone: "driverPhone",
   bag_transport_cost_per_bag: "bagFare",
   passengers_count: "passengerCount",
   passenger_transport_cost_per_person: "passengerFare",
@@ -222,6 +249,7 @@ export function shipmentToApi(
       values.passengersTransportMethod === "" ? null : vehicleIdToApi(values.passengersVehicle),
     tax_per_bag: toMoneyDecimal(values.vehicle === "" ? 0 : amountOrZero(values.taxPerBag)),
     source: values.source.trim(),
+    ...transportContactToApi(values),
     project: Number(values.mill),
     notes: values.notes.trim(),
   };

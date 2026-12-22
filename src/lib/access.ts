@@ -4,6 +4,7 @@ import {
   AUDIT_LOG_HREF,
   CASH_HREF,
   DAILY_CASH_HREF,
+  REFINING_BOX_HREF,
   CUSTOMERS_HREF,
   DASHBOARD_HREF,
   EMPLOYEES_HREF,
@@ -154,6 +155,10 @@ const sectionModules: readonly (readonly [string, Module])[] = [
   [MINES_HREF, "mines"],
 ];
 
+const sharedSections: readonly (readonly [string, readonly Module[]])[] = [
+  [REFINING_BOX_HREF, ["inventory", "grinding", "refining"]],
+];
+
 const openToEveryone: readonly string[] = [SETTINGS_PROFILE_HREF, SETTINGS_LANGUAGE_HREF];
 
 const formPages: readonly (readonly [RegExp, Module, Right])[] = [
@@ -182,6 +187,11 @@ export function canOpen(access: Access, pathname: string): boolean {
   const form = formPages.find(([pattern]) => pattern.test(pathname));
   if (form !== undefined) {
     return can(access, form[1], form[2]);
+  }
+
+  const shared = sharedSections.find(([href]) => isWithinHref(pathname, href));
+  if (shared !== undefined) {
+    return shared[1].some((module) => can(access, module, "view"));
   }
 
   const section = sectionModules.find(([href]) => isWithinHref(pathname, href));

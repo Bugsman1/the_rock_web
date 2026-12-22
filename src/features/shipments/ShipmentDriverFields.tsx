@@ -1,11 +1,33 @@
 import { useWatch } from "react-hook-form";
-import type { UseFormReturn } from "react-hook-form";
+import type { UseFormRegisterReturn, UseFormReturn } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { Select } from "@/components/ui/Select";
+import { TextField } from "@/components/ui/TextField";
+import { PHONE_PLACEHOLDER } from "@/lib/phone";
 import { transportMethodKeys } from "./shipments";
 import type { NewShipmentValues } from "./shipments";
 import type { VehicleChoice } from "./shipmentVehicles";
+
+export function useDriverOptions(vehicles: readonly VehicleChoice[]) {
+  const t = useTranslations("shipments.form");
+  const driverOptions = [
+    { value: "", label: t("outsideDriver") },
+    ...vehicles.map((choice) => ({
+      value: choice.id,
+      label:
+        choice.plateNumber === ""
+          ? choice.name
+          : t("vehicleOption", { name: choice.name, plate: choice.plateNumber }),
+    })),
+  ];
+
+  return {
+    driverOptions,
+    driverName: (id: string) =>
+      driverOptions.find((option) => option.value === id)?.label ?? t("outsideDriver"),
+  };
+}
 
 type ShipmentDriverFieldsProps = {
   form: UseFormReturn<NewShipmentValues>;
@@ -23,18 +45,7 @@ export function ShipmentDriverFields({ form, vehicles, locked }: ShipmentDriverF
     name: ["vehicle", "passengersTransportMethod", "passengersVehicle"],
   });
   const travelApart = passengersTransportMethod !== "";
-  const driverOptions = [
-    { value: "", label: t("outsideDriver") },
-    ...vehicles.map((choice) => ({
-      value: choice.id,
-      label:
-        choice.plateNumber === ""
-          ? choice.name
-          : t("vehicleOption", { name: choice.name, plate: choice.plateNumber }),
-    })),
-  ];
-  const driverName = (id: string) =>
-    driverOptions.find((option) => option.value === id)?.label ?? t("outsideDriver");
+  const { driverOptions, driverName } = useDriverOptions(vehicles);
 
   if (locked) {
     return (
@@ -81,6 +92,47 @@ export function ShipmentDriverFields({ form, vehicles, locked }: ShipmentDriverF
           {...register("passengersVehicle")}
         />
       ) : null}
+    </>
+  );
+}
+
+type TransportContactFieldsProps = {
+  idPrefix: string;
+  agency: UseFormRegisterReturn;
+  phone: UseFormRegisterReturn;
+  agencyError: string | undefined;
+  phoneError: string | undefined;
+};
+
+export function TransportContactFields({
+  idPrefix,
+  agency,
+  phone,
+  agencyError,
+  phoneError,
+}: TransportContactFieldsProps) {
+  const t = useTranslations("shipments.form");
+
+  return (
+    <>
+      <TextField
+        id={`${idPrefix}transportAgency`}
+        label={t("transportAgency")}
+        autoComplete="off"
+        error={agencyError}
+        {...agency}
+      />
+      <TextField
+        id={`${idPrefix}driverPhone`}
+        type="tel"
+        inputMode="tel"
+        dir="ltr"
+        label={t("driverPhone")}
+        autoComplete="off"
+        placeholder={PHONE_PLACEHOLDER}
+        error={phoneError}
+        {...phone}
+      />
     </>
   );
 }

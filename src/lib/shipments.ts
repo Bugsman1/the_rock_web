@@ -50,10 +50,18 @@ export type ShipmentRecord = {
   transportTotal: number;
   paid: number;
   amountLeft: number;
+  firstAmountLeft: number;
+  laterArrivalsLeft: readonly ArrivalLeft[];
   fullyPaid: boolean;
   debt: number;
   partiallySettled: boolean;
   driversLeft: DriversLeft | undefined;
+};
+
+export type ArrivalLeft = {
+  id: string;
+  number: number;
+  amountLeft: number;
 };
 
 export type PaymentPart = ApiSchema<"PartEnum">;
@@ -76,7 +84,7 @@ type DriverCosts = Pick<
 
 function paidFor(shipment: DriverCosts, part: DriverPart): number {
   return shipment.payments
-    .filter((payment) => payment.part === part)
+    .filter((payment) => payment.arrival === null && payment.part === part)
     .reduce((total, payment) => total + fromDecimal(payment.amount), 0);
 }
 
@@ -99,6 +107,14 @@ export function driversLeftOf(shipment: DriverCosts): DriversLeft | undefined {
   };
 }
 
+function laterArrivalsLeftOf(shipment: ApiSchema<"Shipment">): readonly ArrivalLeft[] {
+  return shipment.arrivals.map((arrival, index) => ({
+    id: String(arrival.id),
+    number: index + 2,
+    amountLeft: fromDecimal(arrival.amount_left_to_pay),
+  }));
+}
+
 export function bagsToGrind(record: ShipmentRecord): number {
   return record.bagCount - record.testBags - record.takenBackBags;
 }
@@ -115,9 +131,9 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     customerName: shipment.customer_name,
     phone: formatPhone(shipment.customer_phone),
     arrivedAt: shipment.arrival_date,
-    bagCount: shipment.bags_count ?? 0,
+    bagCount: shipment.total_bags_count,
     testBags: shipment.test_bags_count ?? 0,
-    takenBackBags: shipment.taken_back_bags_count ?? 0,
+    takenBackBags: shipment.total_taken_back_bags_count,
     remainingBags: shipment.remaining_bags,
     project: String(shipment.project),
     status: statusOf(shipment.status),
@@ -128,6 +144,8 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     transportTotal: fromDecimal(shipment.transport_total),
     paid: fromDecimal(shipment.current_payment ?? "0"),
     amountLeft: fromDecimal(shipment.amount_left_to_pay),
+    firstAmountLeft: fromDecimal(shipment.first_amount_left_to_pay),
+    laterArrivalsLeft: laterArrivalsLeftOf(shipment),
     fullyPaid: shipment.is_fully_paid,
     debt: fromDecimal(shipment.debt ?? "0"),
     partiallySettled: shipment.settlement_kind === "partial",

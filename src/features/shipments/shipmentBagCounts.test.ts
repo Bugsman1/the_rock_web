@@ -4,6 +4,7 @@ import {
   bagCountToApi,
   bagsLeftAfter,
   createBagCountSchema,
+  defaultBagsOf,
   mostBagsOf,
   tooManyCountOf,
 } from "./shipmentBagCounts";
@@ -21,7 +22,7 @@ describe("bag count schema", () => {
   const schema = createBagCountSchema({ invalid: "bags", tooMany: "too many" }, 9.5);
 
   function errorOf(bags: number) {
-    return schema.safeParse({ bags }).error?.issues.map((issue) => issue.message);
+    return schema.safeParse({ arrival: "", bags }).error?.issues.map((issue) => issue.message);
   }
 
   it("takes 0, whole or half bags, up to the most bags allowed", () => {
@@ -81,6 +82,24 @@ describe("bags taken back", () => {
 
     expect(mostBagsOf(again, "takenBackBags")).toBe(19);
     expect(bagsLeftAfter(again, "takenBackBags", 15)).toBe(14);
+  });
+
+  it("are taken back from the arrival chosen, at most its own bags", () => {
+    const twoArrivals = shipmentRecord({
+      bagCount: 14,
+      testBags: 0,
+      takenBackBags: 1,
+      remainingBags: 13,
+    });
+    const first = { id: "", number: 1, bagCount: 10, takenBackBags: 1 };
+    const second = { id: "7", number: 2, bagCount: 4, takenBackBags: 0 };
+
+    expect(mostBagsOf(twoArrivals, "takenBackBags", second)).toBe(4);
+    expect(mostBagsOf(twoArrivals, "takenBackBags", first)).toBe(10);
+    expect(defaultBagsOf(twoArrivals, "takenBackBags", first)).toBe(1);
+    expect(defaultBagsOf(twoArrivals, "takenBackBags", second)).toBeNaN();
+    expect(bagsLeftAfter(twoArrivals, "takenBackBags", 2, second)).toBe(11);
+    expect(bagsLeftAfter(twoArrivals, "takenBackBags", 4.5, second)).toBeUndefined();
   });
 
   it("send the bags taken back only and show the backend's refusal on them", () => {

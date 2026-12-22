@@ -83,7 +83,11 @@ export function AccountTotals({ statement }: { statement: AccountStatement }) {
   );
 }
 
-function StatementPdf({ load }: { load: (language: Locale) => Promise<PdfFile | undefined> }) {
+export function StatementPdf({
+  load,
+}: {
+  load: (language: Locale) => Promise<PdfFile | undefined>;
+}) {
   const t = useTranslations("account.statement");
   const locale = useLocale();
   const { loading, failed, preview, open, close } = usePdfPreview(load);
@@ -117,7 +121,7 @@ type StatementLinks = {
   hrefOf: (params: URLSearchParams) => string;
 };
 
-function PeriodFilter({ range, hrefOf }: Omit<StatementLinks, "module">) {
+export function PeriodFilter({ range, hrefOf }: Omit<StatementLinks, "module">) {
   const t = useTranslations("account.statement");
   const replace = useReplace();
 

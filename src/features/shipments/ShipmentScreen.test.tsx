@@ -72,7 +72,12 @@ describe("ShipmentScreen", () => {
     await user.click(drawer.getByRole("button", { name: messages.shipments.debtForm.submit }));
 
     await waitFor(() => {
-      expect(sent).toEqual({ shipment: 52, amount: "150", description: "Carburant" });
+      expect(sent).toEqual({
+        shipment: 52,
+        arrival: null,
+        amount: "150",
+        description: "Carburant",
+      });
     });
   });
 

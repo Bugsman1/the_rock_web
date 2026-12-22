@@ -326,7 +326,7 @@ const pages = pagesOf(routes);
 
 describe("pageSkeletonFor", () => {
   it("draws the skeleton of the page that is coming, one for every page", () => {
-    expect(pages).toHaveLength(51);
+    expect(pages).toHaveLength(55);
 
     for (const page of pages) {
       const pathname = `/ar/${page.path?.replace(/:\w+/g, "3") ?? ""}`;

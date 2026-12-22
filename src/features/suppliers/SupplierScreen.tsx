@@ -10,7 +10,7 @@ import { notFound, tryLoad } from "@/lib/api/client";
 import { getProjects } from "@/lib/projectsApi";
 import { formatMoney } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
-import { SUPPLIERS_HREF, supplierHref } from "@/lib/routes";
+import { SUPPLIERS_HREF, supplierHref, supplierStatementHref } from "@/lib/routes";
 import type { AccountEntry } from "./supplierAccount";
 import { SupplierAccountTable } from "./SupplierAccountTable";
 import { SupplierDrawers } from "./SupplierDrawers";
@@ -122,6 +122,10 @@ export function SupplierScreen() {
               {t("deliveries.add")}
             </ButtonLink>
           ) : null}
+          <ButtonLink href={supplierStatementHref(supplier.id)} variant="secondary">
+            <Icon name="receipt" />
+            {t("statement.open")}
+          </ButtonLink>
           {can("suppliers", "edit") ? (
             <ButtonLink href={supplierHref(supplier.id, "edit")} variant="secondary">
               <Icon name="pencil" />

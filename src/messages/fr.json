@@ -131,6 +131,7 @@
       "milling": "Broyage",
       "refining": "Affinage",
       "dailyCash": "Caisse quotidienne",
+      "refiningBox": "Caisse de raffinage",
       "customers": "Clients",
       "settlement": "Règlement final",
       "accounting": "Comptabilité",
@@ -246,6 +247,45 @@
       "loss": "Perte",
       "total": "Total",
       "empty": "Aucune perte sur les expéditions de ce client."
+    },
+    "statement": {
+      "open": "Relevé de compte",
+      "title": "Relevé de compte de {name}",
+      "pdfFileName": "releve-client-{id}-{language}.pdf",
+      "debts": "Total des dettes",
+      "paid": "Total payé",
+      "status": "État",
+      "statuses": {
+        "owed": "Doit au moulin",
+        "settled": "Soldé"
+      },
+      "lines": {
+        "title": "Dettes et paiements",
+        "date": "Date",
+        "type": "Opération",
+        "description": "Note",
+        "debt": "Dette",
+        "payment": "Paiement",
+        "balance": "Solde après",
+        "by": "Par",
+        "empty": "Aucune dette ni paiement sur cette période."
+      },
+      "settlements": {
+        "title": "Règlements",
+        "date": "Date",
+        "number": "Règlement",
+        "shipment": "Expédition",
+        "transport": "Transport",
+        "unloading": "Déchargement",
+        "grinding": "Broyage",
+        "refining": "Raffinage",
+        "debts": "Dettes",
+        "totalDue": "Total dû",
+        "return": "Retour",
+        "result": "Profit ou perte",
+        "total": "Total",
+        "empty": "Aucun règlement sur cette période."
+      }
     },
     "noProjects": "Aucun projet pour le moment. Ajoutez-en depuis les paramètres."
   },
@@ -525,6 +565,8 @@
       "bagCount": "Nombre de sacs",
       "transportMethod": "Moyen de transport",
       "source": "Source",
+      "transportAgency": "Agence de transport",
+      "driverPhone": "Téléphone du chauffeur",
       "submit": "Enregistrer l'expédition",
       "saving": "Enregistrement de l'expédition",
       "errors": {
@@ -636,6 +678,7 @@
     "invoice": {
       "column": "Facture",
       "open": "Facture de l'expédition {number} (PDF)",
+      "openArrival": "Facture de l'arrivage {arrival} de l'expédition {number} (PDF)",
       "languages": "Langue de la facture de l'expédition {number}",
       "ar": "Arabe",
       "fr": "Français",
@@ -713,6 +756,31 @@
     "filters": {
       "payment": "Paiement",
       "status": "Statut"
+    },
+    "arrivals": {
+      "title": "Arrivages",
+      "arrival": "Arrivage",
+      "number": "Arrivage {number}",
+      "add": "Ajouter un arrivage",
+      "addTitle": "Nouvel arrivage de l'expédition {number}",
+      "editTitle": "Modifier l'arrivage {arrival} de l'expédition {number}",
+      "edit": "Modifier l'arrivage {number}",
+      "delete": "Supprimer l'arrivage {number}",
+      "deleteTitle": "Supprimer un arrivage",
+      "deleteQuestion": "Supprimer l'arrivage {number} ({bags} sacs) ?",
+      "submit": "Ajouter l'arrivage",
+      "saving": "Enregistrement de l'arrivage",
+      "columns": {
+        "number": "Arrivage",
+        "arrivedAt": "Arrivée",
+        "bags": "Sacs",
+        "takenBack": "Repris",
+        "transportMethod": "Transport",
+        "driver": "Chauffeur",
+        "bagFare": "Prix par sac",
+        "transport": "Transport",
+        "actions": "Actions"
+      }
     }
   },
   "milling": {
@@ -1158,7 +1226,8 @@
       "taken": "Pris pour le broyage",
       "returned": "Rendu par l'affinage",
       "delivered": "Livré par le fournisseur",
-      "delivery_corrected": "Livraison corrigée"
+      "delivery_corrected": "Livraison corrigée",
+      "funded_box": "Transféré dans la caisse de raffinage"
     },
     "fields": {
       "name": "Nom de la ressource",
@@ -1287,6 +1356,19 @@
       "invoiceLabel": "Facture de la livraison du {date}",
       "invoiceFailed": "La facture n'a pas pu être téléchargée, réessayez.",
       "invoiceFileName": "facture-livraison-{id}-{language}.pdf"
+    },
+    "statement": {
+      "open": "Relevé de compte",
+      "title": "Relevé de compte de {name}",
+      "pdfFileName": "releve-fournisseur-{id}-{language}.pdf",
+      "resources": {
+        "title": "Quantités livrées",
+        "resource": "Ressource",
+        "project": "Projet",
+        "quantity": "Quantité",
+        "amount": "Montant",
+        "empty": "Aucune livraison sur cette période."
+      }
     },
     "payments": {
       "add": "Enregistrer un paiement",
@@ -1572,7 +1654,8 @@
       "bags": "Sacs",
       "gold": "Or pur (g)",
       "chosen": "Choisi : {bags} sacs · {gold} g",
-      "machineNumber": "Machine {number}"
+      "machineNumber": "Machine {number}",
+      "leftOpen": "Tous les raffinages ne sont pas choisis : un règlement partiel sera enregistré et l'expédition reste ouverte."
     },
     "pdf": {
       "ar": "PDF arabe",
@@ -1703,7 +1786,11 @@
     "accountTransactionDeleted": "Opération supprimée",
     "mineAdded": "Mine ajoutée",
     "mineUpdated": "Modifications enregistrées",
-    "mineDeleted": "Mine supprimée"
+    "mineDeleted": "Mine supprimée",
+    "arrivalAdded": "Arrivage ajouté",
+    "arrivalUpdated": "Arrivage modifié",
+    "arrivalDeleted": "Arrivage supprimé",
+    "refiningBoxFunded": "Caisse de raffinage alimentée"
   },
   "cash": {
     "title": "Caisse",
@@ -1830,6 +1917,8 @@
       "payLabel": "Payer le transport de l'expédition {number}",
       "form": {
         "title": "Payer le transport de {number}",
+        "arrival": "Arrivage",
+        "arrivalOption": "Arrivage {number}",
         "driver": "Chauffeur",
         "drivers": {
           "bags": "Chauffeur des sacs",
@@ -1895,6 +1984,43 @@
     "remove": {
       "title": "Supprimer la dépense",
       "question": "Supprimer « {description} » ({amount}, {date}) ? Cette action est définitive."
+    }
+  },
+  "refiningBox": {
+    "title": "Caisse de raffinage",
+    "noProjects": "Aucun projet pour le moment.",
+    "inBox": "Dans la caisse",
+    "grams": "{grams} g",
+    "grindingNumber": "broyage {number}",
+    "history": {
+      "title": "Mouvements de la caisse",
+      "empty": "Aucun mouvement pour le moment."
+    },
+    "fields": {
+      "at": "Date",
+      "type": "Mouvement",
+      "quantity": "Quantité (g)",
+      "before": "Avant",
+      "after": "Après",
+      "note": "Note",
+      "by": "Par"
+    },
+    "types": {
+      "funded": "Alimenté depuis le stock",
+      "taken": "Pris par le broyage",
+      "returned": "Rendu par le raffinage",
+      "increase": "Augmentation",
+      "decrease": "Diminution"
+    },
+    "fund": {
+      "button": "Alimenter la caisse",
+      "title": "Alimenter la caisse de raffinage — {name}",
+      "quantity": "Quantité prise du stock (g)",
+      "quantityInvalid": "Saisissez une quantité supérieure à 0.",
+      "now": "Dans la caisse maintenant",
+      "after": "Dans la caisse après",
+      "submit": "Alimenter la caisse",
+      "saving": "Alimentation"
     }
   },
   "dashboard": {

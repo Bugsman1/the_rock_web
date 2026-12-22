@@ -178,6 +178,14 @@ export function settlementAmountsToApi(values: SettlementAmountsValues) {
   };
 }
 
+export function savedSettlementKind(
+  kind: SettlementKind,
+  refiningCount: number,
+  chosenIds: readonly string[],
+): SettlementKind {
+  return kind === "final" && chosenIds.length < refiningCount ? "partial" : kind;
+}
+
 export function newSettlementToApi(
   customerId: string,
   kind: SettlementKind,

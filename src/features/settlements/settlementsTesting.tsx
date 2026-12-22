@@ -71,12 +71,16 @@ export function apiShipment(id: number, status: string, project = 3) {
     customer_phone: "+222 22 41 18 30",
     arrival_date: `2026-10-0${id}T08:00:00Z`,
     bags_count: 10.5,
+    total_bags_count: 10.5,
+    total_taken_back_bags_count: 0,
+    arrivals: [],
     bag_transport_cost_per_bag: "100.00",
     passengers_count: 0,
     passenger_transport_cost_per_person: "0.00",
     current_payment: "0.00",
     transport_total: "1050.00",
     amount_left_to_pay: "1050.00",
+    first_amount_left_to_pay: "1050.00",
     is_fully_paid: false,
     debt: "0.00",
     payments: [],
@@ -140,6 +144,8 @@ export function shipmentRecord(overrides: Partial<ShipmentRecord>): ShipmentReco
     transportTotal: 1000,
     paid: 0,
     amountLeft: 1000,
+    firstAmountLeft: 1000,
+    laterArrivalsLeft: [],
     fullyPaid: false,
     debt: 0,
     partiallySettled: false,
@@ -172,6 +178,7 @@ export function serveSettlements() {
           : HttpResponse.json(found);
       }),
       http.get(`${API}/shipments/`, () => page([])),
+      http.get(`${API}/refining-operations/`, () => page([])),
     );
   });
   afterEach(() => server.resetHandlers());
