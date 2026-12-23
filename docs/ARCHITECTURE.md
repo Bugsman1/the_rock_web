@@ -793,6 +793,10 @@ backend's rule, by design. The kind never changes; the settlement's page shows i
 partial one keeps the two choices (the backend refuses to change them, or to delete it, while a
 later settlement of its shipment exists). The final settlement of the shipment, later, charges the
 bags, refinings and debts the partial ones left (the backend's totals).
+A final settlement (new or edited) shows "The shipment didn't return its costs", unticked by default
+(`costs_not_returned`, backend change of 2026-12-23; it changes no amount). A new final settlement
+saved as partial because refinings are left unticked sends it as false (the backend refuses it on a
+partial one).
 
 **Final settlement, refinings to tick (backend change of 2026-12-22):** the final form lists the
 same table of the chosen shipment's refinings weighed and not settled yet (`useRefiningsToSettle`
@@ -1247,8 +1251,9 @@ project has none), then tabs (`Tabs`), each showing one thing, opening on "To ap
   server) and a red "reject" (`?reject=<id>`: a drawer asks first, `POST …/reject/`); a rejected movement is
   kept and never counted.
 - **Returns** (tab), of the settled shipments: the shipments of the project's final settlements, 25 a page
-  (`/settlement-returns/?project=`, `TablePager`, backend `5ad43f8`), with "All" / "Waiting" chips and their counts
-  ("Waiting" sends `awaiting_action=true`): settlement, shipment, customer, its phone
+  (`/settlement-returns/?project=`, `TablePager`, backend `5ad43f8`), with "All" / "Waiting" / "Costs not returned" chips and their counts
+  (`ReturnsFilter`; "Waiting" sends `awaiting_action=true`, "Costs not returned" sends `costs_not_returned=true`: the
+  shipments whose final settlement is marked so; the loader reads the first page of each): settlement, shipment, customer, its phone
   (`customer_phone`, so two clients with the same name can be told apart), total cost (what the shipment
   cost the mill: transport + unloading + debts, the backend's since `1487bb9`), return, loss (red when above 0), the status of its
   income (not entered, pending, approved, rejected), profit (the backend's `profit`, "—" when none) and

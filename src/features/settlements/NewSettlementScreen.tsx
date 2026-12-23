@@ -58,6 +58,7 @@ function emptyValues(shipments: readonly ShipmentRecord[]): NewSettlementValues 
     debtDescription: "",
     includesPassengers: true,
     includesDebts: true,
+    costsNotReturned: false,
     refiningIds: [],
   };
 }

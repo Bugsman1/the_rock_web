@@ -34,6 +34,7 @@ import type {
   ProfitAndLoss,
   ProjectProfit,
   Receivables,
+  ReturnsFilter,
   ReturnValues,
   ShipmentReturn,
 } from "./accounting";
@@ -125,7 +126,7 @@ export async function getPendingPage(
 export async function getReturnsPage(
   project: ProjectId,
   page: number,
-  waitingOnly: boolean,
+  filter: ReturnsFilter,
   signal?: AbortSignal,
 ): Promise<Page<ShipmentReturn>> {
   const result = await apiClient.GET("/api/v1/settlement-returns/", {
@@ -134,7 +135,8 @@ export async function getReturnsPage(
         project: Number(project),
         page,
         page_size: PAGE_SIZE,
-        ...(waitingOnly ? { awaiting_action: true } : {}),
+        ...(filter === "waiting" ? { awaiting_action: true } : {}),
+        ...(filter === "costsNotReturned" ? { costs_not_returned: true } : {}),
       },
     },
     signal,

@@ -3022,7 +3022,7 @@ export interface paths {
         /**
          * @description The returns of every settlement, one row per shipment, the latest settlement first:
          *     the row as on its settlement's `returns`, with the settlement's id, number, kind and
-         *     customer. ?project=, ?awaiting_action=true|false. Read by the accounting or the
+         *     customer. ?project=, ?awaiting_action=true|false, ?costs_not_returned=true|false. Read by the accounting or the
          *     settlements module; a return is entered at
          *     /settlements/{id}/shipments/{shipment}/return/.
          */
@@ -7491,6 +7491,7 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            costs_not_returned?: boolean;
             refining_operations?: $Write<number[]>;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
             returns?: $Read<components["schemas"]["SettlementReturnRow"][]>;
@@ -8735,6 +8736,7 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            costs_not_returned?: boolean;
             refining_operations?: $Write<number[]>;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
             returns: $Read<components["schemas"]["SettlementReturnRow"][]>;
@@ -8821,6 +8823,7 @@ export interface components {
             settlement: number;
             settlement_number: string;
             settlement_kind: components["schemas"]["SettlementKindEnum"];
+            costs_not_returned: boolean;
             customer_name: string;
             customer_phone: string;
         };
@@ -16143,6 +16146,7 @@ export interface operations {
         parameters: {
             query?: {
                 awaiting_action?: boolean;
+                costs_not_returned?: boolean;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */

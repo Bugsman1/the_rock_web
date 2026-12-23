@@ -27,6 +27,7 @@ const values = {
   debtDescription: "  Avance  ",
   includesPassengers: true,
   includesDebts: false,
+  costsNotReturned: true,
   refiningIds: ["11", "12"],
 };
 
@@ -44,6 +45,7 @@ describe("settlementFromApi", () => {
       refiningCostPerGram: 1500,
       debt: 2000,
       debtDescription: "Avance sur carburant",
+      costsNotReturned: false,
       createdByName: "Sidi",
     });
     expect(settlement.totals).toEqual({
@@ -126,7 +128,7 @@ describe("savedSettlementKind", () => {
 });
 
 describe("newSettlementToApi", () => {
-  it("sends the customer, its kind, the shipment and every amount, empty ones as 0", () => {
+  it("sends the customer, its kind, the shipment and every amount, empty ones as 0, and costs not returned only on a final settlement", () => {
     expect(newSettlementToApi("7", "partial", values)).toEqual({
       customer: 7,
       kind: "partial",
@@ -137,9 +139,12 @@ describe("newSettlementToApi", () => {
       debt_description: "Avance",
       includes_passengers: true,
       includes_debts: false,
+      costs_not_returned: false,
       refining_operations: [11, 12],
     });
-    expect(newSettlementToApi("7", "final", values)).not.toHaveProperty("refining_operations");
+    const final = newSettlementToApi("7", "final", values);
+    expect(final).not.toHaveProperty("refining_operations");
+    expect(final.costs_not_returned).toBe(true);
   });
 });
 

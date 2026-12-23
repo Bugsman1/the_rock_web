@@ -61,6 +61,24 @@ describe("ReturnsPanel", () => {
     );
   });
 
+  it("shows only the shipments that did not return their costs once that filter is chosen", async () => {
+    const user = userEvent.setup();
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    const returns = await openReturns();
+    expect(asked.costsNotReturned?.get("costs_not_returned")).toBe("true");
+    expect(asked.costsNotReturned?.get("project")).toBe("3");
+    const costsNotReturned = returns.getByRole("button", {
+      name: new RegExp(text.shipmentReturns.filters.costsNotReturned),
+    });
+    expect(costsNotReturned).toHaveTextContent("1");
+    await user.click(costsNotReturned);
+
+    const rows = returns.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("SHP-00053");
+  });
+
   it("opens a return from the address even when it is not on the page shown", async () => {
     server.use(http.get(`${API}/settlement-returns/`, () => page([])));
     openAt(`/fr/accounting/projects/3?${period}&return=4:52`);

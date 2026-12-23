@@ -55,6 +55,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
     pending,
     returns,
     waitingReturns,
+    costsNotReturned,
     receivables,
     payables,
     rejecting,
@@ -63,8 +64,9 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
     getSummary(project.id, period, signal),
     getProfitAndLoss(project.id, period, signal),
     getPendingPage(project.id, 1, signal),
-    getReturnsPage(project.id, 1, false, signal),
-    getReturnsPage(project.id, 1, true, signal),
+    getReturnsPage(project.id, 1, "all", signal),
+    getReturnsPage(project.id, 1, "waiting", signal),
+    getReturnsPage(project.id, 1, "costsNotReturned", signal),
     getReceivables(project.id, signal),
     getPayables(project.id, signal),
     drawer?.kind === "reject" ? getPendingTransaction(project.id, drawer.id, signal) : undefined,
@@ -81,8 +83,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
     summary,
     profitLoss,
     pending,
-    returns,
-    waitingReturns,
+    returnsFirstPages: { all: returns, waiting: waitingReturns, costsNotReturned },
     receivables,
     payables,
     rejecting,
@@ -98,8 +99,7 @@ export function AccountingProjectScreen() {
     summary,
     profitLoss,
     pending,
-    returns,
-    waitingReturns,
+    returnsFirstPages,
     receivables,
     payables,
     rejecting,
@@ -153,12 +153,7 @@ export function AccountingProjectScreen() {
             id: "returns",
             label: t("returns"),
             content: (
-              <ReturnsPanel
-                project={project.id}
-                all={returns}
-                waiting={waitingReturns}
-                hrefOf={hrefOf}
-              />
+              <ReturnsPanel project={project.id} firstPages={returnsFirstPages} hrefOf={hrefOf} />
             ),
           },
           {

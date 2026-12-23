@@ -19,7 +19,7 @@ import type { Page } from "@/lib/api/pagination";
 import type { CashStatus } from "@/lib/cashTransactions";
 import { formatMoney } from "@/lib/format";
 import { createReturnSchema, isReturnEditable } from "./accounting";
-import type { AccountingDrawer, ReturnValues, ShipmentReturn } from "./accounting";
+import type { AccountingDrawer, ReturnsFilter, ReturnValues, ShipmentReturn } from "./accounting";
 import { getReturnsPage, saveReturn } from "./accountingApi";
 
 function ReturnStatus({ status }: { status: CashStatus | undefined }) {
@@ -31,21 +31,20 @@ function ReturnStatus({ status }: { status: CashStatus | undefined }) {
   );
 }
 
-type ReturnsFilter = "all" | "waiting";
+const returnsFilters: readonly ReturnsFilter[] = ["all", "waiting", "costsNotReturned"];
 
 type ReturnsPanelProps = {
   project: string;
-  all: Page<ShipmentReturn>;
-  waiting: Page<ShipmentReturn>;
+  firstPages: Readonly<Record<ReturnsFilter, Page<ShipmentReturn>>>;
   hrefOf: (drawer: AccountingDrawer) => string;
 };
 
-export function ReturnsPanel({ project, all, waiting, hrefOf }: ReturnsPanelProps) {
+export function ReturnsPanel({ project, firstPages, hrefOf }: ReturnsPanelProps) {
   const t = useTranslations("accounting.shipmentReturns");
   const [filter, setFilter] = useState<ReturnsFilter>("all");
-  const first = filter === "waiting" ? waiting : all;
+  const first = firstPages[filter];
   const pages = useTablePages(first.items, first.total, [project, filter], (page) =>
-    getReturnsPage(project, page, filter === "waiting").then((next) => next.items),
+    getReturnsPage(project, page, filter).then((next) => next.items),
   );
   const locale = useLocale();
   const canEnter = useCan()("accounting", "edit");
@@ -155,10 +154,11 @@ export function ReturnsPanel({ project, all, waiting, hrefOf }: ReturnsPanelProp
           label={t("filters.label")}
           value={filter}
           onChange={setFilter}
-          chips={[
-            { value: "all", label: t("filters.all"), count: all.total },
-            { value: "waiting", label: t("filters.waiting"), count: waiting.total },
-          ]}
+          chips={returnsFilters.map((value) => ({
+            value,
+            label: t(`filters.${value}`),
+            count: firstPages[value].total,
+          }))}
         />
       }
     >

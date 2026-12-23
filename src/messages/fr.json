@@ -1622,7 +1622,8 @@
       "createdAt": "Date de création",
       "kind": "Type de règlement",
       "includesPassengers": "Compter le transport des passagers",
-      "includesDebts": "Compter les dettes de l'expédition"
+      "includesDebts": "Compter les dettes de l'expédition",
+      "costsNotReturned": "L'expédition n'a pas rendu ses coûts"
     },
     "form": {
       "customerPlaceholder": "Rechercher par nom ou téléphone",
@@ -2146,7 +2147,8 @@
       "filters": {
         "label": "Filtrer les retours",
         "all": "Tous",
-        "waiting": "En attente"
+        "waiting": "En attente",
+        "costsNotReturned": "Coûts non rendus"
       },
       "title": "Retours des expéditions réglées",
       "empty": "Aucune expédition réglée dans ce projet.",

@@ -150,6 +150,7 @@ export const listedReturns: ApiSchema<"SettlementReturnList">[] = settlement.ret
   settlement: settlement.id,
   settlement_number: settlement.number,
   settlement_kind: "final",
+  costs_not_returned: row.shipment_number === "SHP-00053",
   customer_name: settlement.customer_name,
   customer_phone: settlement.customer_phone,
 }));
@@ -210,7 +211,12 @@ export function serveAccounting(asked: Asked, sent: Sent[] = []) {
       }),
       http.get(`${API}/cash-transactions/9/`, () => HttpResponse.json(pendingExpense)),
       http.get(`${API}/settlement-returns/`, ({ request }) => {
-        const waitingOnly = new URL(request.url).searchParams.get("awaiting_action") === "true";
+        const search = new URL(request.url).searchParams;
+        if (search.get("costs_not_returned") === "true") {
+          remember("costsNotReturned", request);
+          return page(listedReturns.filter((row) => row.costs_not_returned));
+        }
+        const waitingOnly = search.get("awaiting_action") === "true";
         remember(waitingOnly ? "waitingReturns" : "returns", request);
         return page(
           waitingOnly

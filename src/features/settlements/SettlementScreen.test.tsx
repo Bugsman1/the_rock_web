@@ -70,7 +70,7 @@ describe("SettlementScreen", () => {
     expect(row && cellsOf(row)).toEqual([text.totals.taxes, money(320)]);
   });
 
-  it("changes the amounts entered for the settlement", async () => {
+  it("changes the amounts entered for the settlement and marks its costs not returned", async () => {
     let sent: unknown;
     server.use(
       http.patch(`${API}/settlements/4/`, async ({ request }) => {
@@ -82,9 +82,10 @@ describe("SettlementScreen", () => {
     const user = userEvent.setup();
 
     const dialog = within(await screen.findByRole("dialog", { name: /STL-2026-00004/ }));
-    expect(dialog.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(dialog.queryByLabelText(text.fields.includesPassengers)).not.toBeInTheDocument();
     await user.clear(dialog.getByLabelText(text.fields.grindingCostPerBag));
     await user.type(dialog.getByLabelText(text.fields.grindingCostPerBag), "300");
+    await user.click(dialog.getByLabelText(text.fields.costsNotReturned));
     await user.click(dialog.getByRole("button", { name: text.form.saveChanges }));
 
     await waitFor(() => {
@@ -97,6 +98,7 @@ describe("SettlementScreen", () => {
       debt_description: "Avance sur carburant",
       includes_passengers: true,
       includes_debts: true,
+      costs_not_returned: true,
     });
   });
 

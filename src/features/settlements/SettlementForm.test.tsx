@@ -34,6 +34,7 @@ const empty: NewSettlementValues = {
   debtDescription: "",
   includesPassengers: true,
   includesDebts: true,
+  costsNotReturned: false,
   refiningIds: [],
 };
 
@@ -97,6 +98,7 @@ describe("SettlementForm", () => {
     await user.type(screen.getByLabelText(text.fields.refiningCostPerGram), "1500");
     await user.type(screen.getByLabelText(text.fields.debt), "2000");
     await user.type(screen.getByLabelText(text.fields.debtDescription), "Avance");
+    await user.click(screen.getByLabelText(text.fields.costsNotReturned));
 
     expect(await screen.findByText(text.refinings.empty)).toBeVisible();
     await user.click(screen.getByRole("button", { name: text.form.submit }));
@@ -111,6 +113,7 @@ describe("SettlementForm", () => {
           debtDescription: "Avance",
           includesPassengers: true,
           includesDebts: true,
+          costsNotReturned: true,
           refiningIds: [],
         },
         "final",
@@ -212,6 +215,7 @@ describe("SettlementForm", () => {
     expect(screen.getByLabelText(text.fields.grindingCostPerBag)).toBeVisible();
     expect(screen.getByLabelText(text.fields.includesPassengers)).toBeChecked();
     expect(screen.getByLabelText(text.fields.includesDebts)).toBeChecked();
+    expect(screen.queryByLabelText(text.fields.costsNotReturned)).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText(text.fields.includesDebts));
     await user.type(screen.getByLabelText(text.fields.grindingCostPerBag), "250");
@@ -228,6 +232,7 @@ describe("SettlementForm", () => {
           debtDescription: "",
           includesPassengers: true,
           includesDebts: false,
+          costsNotReturned: false,
           refiningIds: ["11", "12"],
         },
         "partial",
@@ -235,10 +240,11 @@ describe("SettlementForm", () => {
     });
   });
 
-  it("offers no passenger or debt choice on a final settlement", () => {
+  it("offers no passenger or debt choice on a final settlement, only costs not returned", () => {
     renderForm();
 
     expect(screen.queryByLabelText(text.fields.includesPassengers)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(text.fields.costsNotReturned)).not.toBeChecked();
     expect(screen.getByLabelText(text.fields.grindingCostPerBag)).toBeVisible();
   });
 

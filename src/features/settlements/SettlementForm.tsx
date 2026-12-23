@@ -23,10 +23,12 @@ const settlementFields: readonly (keyof NewSettlementValues)[] = [
   "debtDescription",
   "includesPassengers",
   "includesDebts",
+  "costsNotReturned",
   "refiningIds",
 ];
 
 const partialChoices = ["includesPassengers", "includesDebts"] as const;
+const finalChoices = ["costsNotReturned"] as const;
 
 function isSettlementField(value: string): value is keyof NewSettlementValues {
   return settlementFields.some((field) => field === value);
@@ -136,6 +138,25 @@ export function SettlementForm({
     );
   }
 
+  function choiceField(name: (typeof partialChoices)[number] | (typeof finalChoices)[number]) {
+    return (
+      <Controller
+        key={name}
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <Checkbox
+            id={`settlement-${name}`}
+            label={t(`fields.${name}`)}
+            checked={field.value}
+            onChange={(event) => field.onChange(event.target.checked)}
+            onBlur={field.onBlur}
+          />
+        )}
+      />
+    );
+  }
+
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
       {shipments === undefined ? null : (
@@ -190,25 +211,10 @@ export function SettlementForm({
       </FormSection>
 
       {kind === "partial" ? (
-        <FormSection title={t("form.partialTitle")}>
-          {partialChoices.map((name) => (
-            <Controller
-              key={name}
-              control={control}
-              name={name}
-              render={({ field }) => (
-                <Checkbox
-                  id={`settlement-${name}`}
-                  label={t(`fields.${name}`)}
-                  checked={field.value}
-                  onChange={(event) => field.onChange(event.target.checked)}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
-          ))}
-        </FormSection>
-      ) : null}
+        <FormSection title={t("form.partialTitle")}>{partialChoices.map(choiceField)}</FormSection>
+      ) : (
+        finalChoices.map(choiceField)
+      )}
 
       <SaveFailureMessage failure={saveFailure.failure} />
 

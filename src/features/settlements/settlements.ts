@@ -36,6 +36,7 @@ export type Settlement = {
   kind: SettlementKind;
   includesPassengers: boolean;
   includesDebts: boolean;
+  costsNotReturned: boolean;
   number: string;
   customerName: string;
   customerPhone: string;
@@ -60,6 +61,7 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
     kind: settlement.kind ?? "final",
     includesPassengers: settlement.includes_passengers ?? true,
     includesDebts: settlement.includes_debts ?? true,
+    costsNotReturned: settlement.costs_not_returned ?? false,
     number: settlement.number,
     customerName: settlement.customer_name,
     customerPhone: formatPhone(settlement.customer_phone),
@@ -145,6 +147,7 @@ export function createSettlementAmountsSchema(messages: SettlementMessages) {
       .max(DEBT_DESCRIPTION_MAX_LENGTH, messages.descriptionTooLong),
     includesPassengers: z.boolean(),
     includesDebts: z.boolean(),
+    costsNotReturned: z.boolean(),
   });
 }
 
@@ -175,6 +178,7 @@ export function settlementAmountsToApi(values: SettlementAmountsValues) {
     debt_description: values.debtDescription.trim(),
     includes_passengers: values.includesPassengers,
     includes_debts: values.includesDebts,
+    costs_not_returned: values.costsNotReturned,
   };
 }
 
@@ -196,6 +200,7 @@ export function newSettlementToApi(
     kind,
     shipment: Number(values.shipmentId),
     ...settlementAmountsToApi(values),
+    costs_not_returned: kind === "final" && values.costsNotReturned,
     ...(kind === "partial" ? { refining_operations: values.refiningIds.map(Number) } : {}),
   };
 }
@@ -208,6 +213,7 @@ export function settlementAmountsFromSettlement(settlement: Settlement): Settlem
     debtDescription: settlement.debtDescription,
     includesPassengers: settlement.includesPassengers,
     includesDebts: settlement.includesDebts,
+    costsNotReturned: settlement.costsNotReturned,
   };
 }
 

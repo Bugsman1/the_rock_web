@@ -54,6 +54,8 @@ export type Payables = {
   advancesTotal: number;
 };
 
+export type ReturnsFilter = "all" | "waiting" | "costsNotReturned";
+
 export type ShipmentReturn = {
   settlement: string;
   settlementNumber: string;

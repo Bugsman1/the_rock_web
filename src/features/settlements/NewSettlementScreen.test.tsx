@@ -79,6 +79,7 @@ describe("NewSettlementScreen", () => {
       debt_description: "",
       includes_passengers: true,
       includes_debts: true,
+      costs_not_returned: false,
     });
   });
 
