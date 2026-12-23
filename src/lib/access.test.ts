@@ -266,14 +266,22 @@ describe("canOpen", () => {
     expect(canOpen(access(["cash"]), "/accounting")).toBe(false);
   });
 
+  it("opens the refining box with its own view right, or with stock, grinding or refining", () => {
+    expect(canOpen(access(["refining_box"]), "/refining-box")).toBe(true);
+    expect(canOpen(access(["refining_box"]), "/refining-box/projects/3")).toBe(true);
+    expect(canOpen(access(["grinding"]), "/refining-box")).toBe(true);
+    expect(canOpen(access(["shipments"]), "/refining-box")).toBe(false);
+  });
+
   it("opens the cash with its own view right", () => {
     expect(canOpen(access(["cash"]), "/cash")).toBe(true);
     expect(canOpen(access(["shipments"]), "/cash")).toBe(false);
   });
 
-  it("offers only the view right for the audit log and the dashboard, every right for accounting", () => {
+  it("offers only the view right for the audit log, the dashboard and the refining box, every right for accounting", () => {
     expect(rightsOfModule("audit")).toEqual(["view"]);
     expect(rightsOfModule("dashboard")).toEqual(["view"]);
+    expect(rightsOfModule("refining_box")).toEqual(["view"]);
     expect(rightsOfModule("accounting")).toEqual(["view", "add", "edit", "delete"]);
     expect(rightsOfModule("cash")).toEqual(["view", "add", "edit", "delete"]);
     expect(rightsOfModule("suppliers")).toEqual(["view", "add", "edit", "delete"]);

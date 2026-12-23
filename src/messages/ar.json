@@ -530,7 +530,8 @@
         "dashboard": "لوحة التحكم",
         "report_schedules": "إرسال التقارير اليومية",
         "vehicles": "المركبات والمعدات",
-        "mines": "المجاهر"
+        "mines": "المجاهر",
+        "refining_box": "صندوق التصفية"
       },
       "form": {
         "newTitle": "دور جديد",

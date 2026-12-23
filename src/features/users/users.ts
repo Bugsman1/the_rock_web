@@ -135,6 +135,7 @@ export function createRoleSchema(messages: { required: string }) {
       report_schedules: moduleRightsSchema,
       vehicles: moduleRightsSchema,
       mines: moduleRightsSchema,
+      refining_box: moduleRightsSchema,
     }),
   });
 }

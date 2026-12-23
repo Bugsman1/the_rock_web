@@ -45,6 +45,7 @@ export const modules = [
   "report_schedules",
   "vehicles",
   "mines",
+  "refining_box",
 ] as const;
 
 export type Module = (typeof modules)[number];
@@ -54,7 +55,9 @@ export const rights = ["view", "add", "edit", "delete"] as const;
 export type Right = (typeof rights)[number];
 
 export function rightsOfModule(module: Module): readonly Right[] {
-  return module === "audit" || module === "dashboard" ? ["view"] : rights;
+  return module === "audit" || module === "dashboard" || module === "refining_box"
+    ? ["view"]
+    : rights;
 }
 
 type ModuleRights = Record<Right, boolean>;
@@ -84,6 +87,7 @@ export function emptyRights(): Rights {
     report_schedules: noRights,
     vehicles: noRights,
     mines: noRights,
+    refining_box: noRights,
   };
 }
 
@@ -156,7 +160,7 @@ const sectionModules: readonly (readonly [string, Module])[] = [
 ];
 
 const sharedSections: readonly (readonly [string, readonly Module[]])[] = [
-  [REFINING_BOX_HREF, ["inventory", "grinding", "refining"]],
+  [REFINING_BOX_HREF, ["refining_box", "inventory", "grinding", "refining"]],
 ];
 
 const openToEveryone: readonly string[] = [SETTINGS_PROFILE_HREF, SETTINGS_LANGUAGE_HREF];

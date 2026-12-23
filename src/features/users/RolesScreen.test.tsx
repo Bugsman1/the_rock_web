@@ -165,6 +165,29 @@ describe("RoleForm", () => {
     });
   });
 
+  it("offers only the view right for the refining box", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText(text.fields.name), "Broyeur");
+    await user.click(rightBox("view", "refining_box"));
+    expect(
+      screen.queryByLabelText(`${text.rights.add} : ${text.modules.refining_box}`),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: text.form.create }));
+
+    await waitFor(() => {
+      expect(createRoleMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          rights: {
+            ...newRoleValues().rights,
+            refining_box: { view: true, add: false, edit: false, delete: false },
+          },
+        }),
+      );
+    });
+  });
+
   it("requires a name", async () => {
     const user = userEvent.setup();
     renderForm();

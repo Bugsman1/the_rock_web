@@ -2516,8 +2516,8 @@ export interface paths {
         };
         /**
          * @description The projects' refining boxes: the mercury grindings take from and refinings return to,
-         *     apart from the stock. Read by the inventory module and by those who grind or refine; the
-         *     stock's managers fund a box from the stock with /fund/.
+         *     apart from the stock. Read by the inventory and refining box modules and by those who grind
+         *     or refine; the stock's managers fund a box from the stock with /fund/.
          */
         get: operations["refining_boxes_list"];
         put?: never;
@@ -2537,8 +2537,8 @@ export interface paths {
         };
         /**
          * @description The projects' refining boxes: the mercury grindings take from and refinings return to,
-         *     apart from the stock. Read by the inventory module and by those who grind or refine; the
-         *     stock's managers fund a box from the stock with /fund/.
+         *     apart from the stock. Read by the inventory and refining box modules and by those who grind
+         *     or refine; the stock's managers fund a box from the stock with /fund/.
          */
         get: operations["refining_boxes_retrieve"];
         put?: never;
@@ -5721,9 +5721,10 @@ export interface components {
          *     * `dashboard` - لوحة التحكم
          *     * `vehicles` - المركبات والأدوات
          *     * `mines` - المناجم
+         *     * `refining_box` - Refining box
          * @enum {string}
          */
-        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard" | "vehicles" | "mines";
+        ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard" | "vehicles" | "mines" | "refining_box";
         /** @description The matricule the employee would get if saved now. */
         NextMatricule: {
             project: number;
@@ -15852,8 +15853,9 @@ export interface operations {
                  *     * `dashboard` - لوحة التحكم
                  *     * `vehicles` - المركبات والأدوات
                  *     * `mines` - المناجم
+                 *     * `refining_box` - Refining box
                  */
-                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "mines" | "refining" | "report_schedules" | "settlements" | "shipments" | "suppliers" | "vehicles";
+                module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "mines" | "refining" | "refining_box" | "report_schedules" | "settlements" | "shipments" | "suppliers" | "vehicles";
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */

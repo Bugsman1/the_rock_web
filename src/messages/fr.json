@@ -530,7 +530,8 @@
         "dashboard": "Tableau de bord",
         "report_schedules": "Envoi des rapports journaliers",
         "vehicles": "Véhicules et outils",
-        "mines": "Mines"
+        "mines": "Mines",
+        "refining_box": "Caisse de raffinage"
       },
       "form": {
         "newTitle": "Nouveau rôle",
