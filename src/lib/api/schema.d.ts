@@ -9087,7 +9087,7 @@ export interface components {
              * عدد الأكياس
              * Format: double
              */
-            bags_count: number;
+            bags_count?: number;
             /**
              * الأكياس المسترجعة
              * Format: double
@@ -9097,7 +9097,7 @@ export interface components {
              * تكلفة نقل الكيس
              * Format: decimal
              */
-            bag_transport_cost_per_bag: string;
+            bag_transport_cost_per_bag?: string;
             /** عدد الركاب */
             passengers_count?: number;
             /**

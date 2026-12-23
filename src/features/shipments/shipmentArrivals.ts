@@ -2,11 +2,12 @@ import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
 import { amountOrZero, fromDecimal, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
-import { isHalfBagCount } from "@/lib/grinding";
 import { formatPhone } from "@/lib/phone";
 import {
   NOTES_MAX_LENGTH,
+  hasBags,
   hasPassengers,
+  isNoneOrHalfBags,
   transportContactShape,
   transportContactToApi,
   transportMethodKeys,
@@ -44,14 +45,14 @@ export function arrivalFromApi(
     id: String(arrival.id),
     number: index + 2,
     arrivedAt: arrival.arrival_date,
-    bagCount: arrival.bags_count,
+    bagCount: arrival.bags_count ?? 0,
     takenBackBags: arrival.taken_back_bags_count ?? 0,
     transportMethod: arrival.transport_method,
     vehicle:
       arrival.vehicle === null || arrival.vehicle === undefined
         ? undefined
         : { id: String(arrival.vehicle), name: arrival.vehicle_name },
-    bagFare: fromDecimal(arrival.bag_transport_cost_per_bag),
+    bagFare: fromDecimal(arrival.bag_transport_cost_per_bag ?? "0"),
     passengerCount: arrival.passengers_count ?? 0,
     passengerFare: fromDecimal(arrival.passenger_transport_cost_per_person ?? "0"),
     taxPerBag: fromDecimal(arrival.tax_per_bag ?? "0"),
@@ -64,6 +65,7 @@ export function arrivalFromApi(
 }
 
 type ArrivalMessages = {
+  required: string;
   bagCountInvalid: string;
   amountInvalid: string;
   passengerCountInvalid: string;
@@ -79,13 +81,13 @@ const amount = (message: string) =>
 export function createArrivalSchema(messages: ArrivalMessages, alreadyPaid = 0) {
   return z
     .object({
-      bagCount: z
-        .number({ error: messages.bagCountInvalid })
-        .refine(isHalfBagCount, messages.bagCountInvalid),
+      bagCount: z.union([z.nan(), z.number().refine(isNoneOrHalfBags, messages.bagCountInvalid)], {
+        error: messages.bagCountInvalid,
+      }),
       transportMethod: z.enum(transportMethodKeys),
       vehicle: z.string().refine(isOutsideOrVehicle),
       taxPerBag: amount(messages.amountInvalid),
-      bagFare: z.number({ error: messages.amountInvalid }).min(0, messages.amountInvalid),
+      bagFare: amount(messages.amountInvalid),
       passengerCount: z.union(
         [
           z.nan(),
@@ -96,6 +98,11 @@ export function createArrivalSchema(messages: ArrivalMessages, alreadyPaid = 0) 
       passengerFare: amount(messages.amountInvalid),
       ...transportContactShape(messages.phoneInvalid),
       notes: z.string().max(NOTES_MAX_LENGTH),
+    })
+    .refine((values) => !hasBags(values.bagCount) || !Number.isNaN(values.bagFare), {
+      path: ["bagFare"],
+      message: messages.required,
+      when: () => true,
     })
     .refine(
       (values) =>
@@ -145,11 +152,11 @@ export function arrivalFormValues(arrival: ShipmentArrival | undefined): Arrival
 
 export function arrivalToApi(values: ArrivalValues) {
   return {
-    bags_count: values.bagCount,
+    bags_count: amountOrZero(values.bagCount),
     transport_method: values.transportMethod,
     vehicle: vehicleIdToApi(values.vehicle),
     tax_per_bag: toMoneyDecimal(values.vehicle === "" ? 0 : amountOrZero(values.taxPerBag)),
-    bag_transport_cost_per_bag: toMoneyDecimal(values.bagFare),
+    bag_transport_cost_per_bag: toMoneyDecimal(amountOrZero(values.bagFare)),
     passengers_count: amountOrZero(values.passengerCount),
     passenger_transport_cost_per_person: toMoneyDecimal(amountOrZero(values.passengerFare)),
     ...transportContactToApi(values),

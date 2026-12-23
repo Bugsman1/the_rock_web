@@ -607,8 +607,10 @@ ordinary transport invoice with one bags line, the bags taken back × the price 
 **Arrivals (backend change of 2026-12-22, `/shipment-arrivals/`):** a client may send the bags of
 one shipment in several trips (a truck, later a Hilux), each at its own transport price and with its
 own invoice. The shipment's own fields are its first arrival; "Add arrival" (shipments add right,
-while in progress) opens a drawer (`ArrivalForm`): bags (whole or half), transport method, driver
-(outside or the mill's vehicle, read-only once the arrival is paid), price per bag, tax per bag on
+while in progress) opens a drawer (`ArrivalForm`): bags (whole or half, optional since backend change of 2026-12-23,
+so an arrival may bring only passengers; sent as 0), transport method, driver
+(outside or the mill's vehicle, read-only once the arrival is paid), price per bag (required once
+bags are typed), tax per bag on
 the mill's vehicle, passengers and their price (they ride with that arrival's vehicle), notes; the
 backend dates it now (`arrival_date` must be today) and refuses it on a cancelled or settled
 shipment. Its total cannot drop below what its driver was paid (`totalBelowPaid`). With later

@@ -16,6 +16,7 @@ const API = SHIPMENT_API;
 const server = setupServer();
 const arrivals = messages.shipments.arrivals;
 const form = messages.shipments.form;
+const common = messages.common;
 const withArrival = {
   total_bags_count: 14,
   remaining_bags: 14,
@@ -137,7 +138,36 @@ describe("shipment arrivals", () => {
     expect(await screen.findByText(arrivals.title, { selector: "h2" })).toBeVisible();
   });
 
-  it("refuses an arrival without bags or price, and sends nothing", async () => {
+  it("adds an arrival of passengers only, with no bags", async () => {
+    answer({});
+    let sent: unknown;
+    server.use(
+      http.post(`${API}/shipment-arrivals/`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    openShipment();
+
+    await user.click(await screen.findByRole("button", { name: arrivals.add }));
+    const drawer = within(screen.getByRole("dialog"));
+    expect(drawer.getByLabelText(form.bagCount)).not.toBeRequired();
+    await user.type(drawer.getByLabelText(form.passengerCount), "2");
+    await user.type(drawer.getByLabelText(form.passengerFare), "600");
+    await user.click(drawer.getByRole("button", { name: arrivals.submit }));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        bags_count: 0,
+        bag_transport_cost_per_bag: "0",
+        passengers_count: 2,
+        passenger_transport_cost_per_person: "600",
+      }),
+    );
+  });
+
+  it("asks the price of the bags once some are typed, and sends nothing", async () => {
     answer({});
     let sent = false;
     server.use(
@@ -151,10 +181,10 @@ describe("shipment arrivals", () => {
 
     await user.click(await screen.findByRole("button", { name: arrivals.add }));
     const drawer = within(screen.getByRole("dialog"));
+    await user.type(drawer.getByLabelText(form.bagCount), "4");
     await user.click(drawer.getByRole("button", { name: arrivals.submit }));
 
-    expect(await drawer.findByText(form.errors.bagCountInvalid)).toBeVisible();
-    expect(drawer.getByText(form.errors.amountInvalid)).toBeVisible();
+    expect(await drawer.findByText(common.validation.required)).toBeVisible();
     expect(sent).toBe(false);
   });
 

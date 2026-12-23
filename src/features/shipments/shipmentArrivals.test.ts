@@ -11,6 +11,7 @@ import { apiArrival } from "./shipmentFormTesting";
 
 const schema = createArrivalSchema(
   {
+    required: "required",
     bagCountInvalid: "bags",
     amountInvalid: "amount",
     passengerCountInvalid: "passengers",
@@ -61,14 +62,30 @@ describe("shipment arrivals", () => {
 
   it("takes whole or half bags with their own price, never below what was paid", () => {
     expect(errorsOf({})).toBeUndefined();
-    expect(errorsOf({ bagCount: 0, bagFare: 5000 })).toEqual(["bags", "below paid"]);
+    expect(errorsOf({ bagCount: 0, bagFare: 5000 })).toEqual(["below paid"]);
     expect(errorsOf({ bagCount: 2.3 })).toEqual(["bags"]);
     expect(errorsOf({ driverPhone: "12 34" })).toEqual(["phone"]);
     expect(errorsOf({ transportAgency: "", driverPhone: "" })).toBeUndefined();
-    expect(errorsOf({ bagFare: Number.NaN })).toEqual(["amount", "below paid"]);
+    expect(errorsOf({ bagFare: Number.NaN })).toEqual(["required", "below paid"]);
     expect(errorsOf({ bagFare: 200 })).toEqual(["below paid"]);
     expect(errorsOf({ passengerCount: 2 })).toEqual(["fare required"]);
     expect(errorsOf({ vehicle: "3", taxPerBag: 600 })).toEqual(["tax above fare"]);
+  });
+
+  it("takes an arrival of passengers only, with no bags and no bag price", () => {
+    const passengersOnly = {
+      bagCount: Number.NaN,
+      bagFare: Number.NaN,
+      passengerCount: 2,
+      passengerFare: 600,
+    };
+
+    expect(errorsOf(passengersOnly)).toBeUndefined();
+    expect(arrivalToApi({ ...hilux, ...passengersOnly })).toMatchObject({
+      bags_count: 0,
+      bag_transport_cost_per_bag: "0",
+      passengers_count: 2,
+    });
   });
 
   it("sends the arrival's own transport, with a tax only on the mill's vehicle", () => {

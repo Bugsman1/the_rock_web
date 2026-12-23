@@ -66,7 +66,7 @@ export function transportContactToApi({ transportAgency, driverPhone }: Transpor
   };
 }
 
-function isNoneOrHalfBags(bags: number): boolean {
+export function isNoneOrHalfBags(bags: number): boolean {
   return bags === 0 || isHalfBagCount(bags);
 }
 

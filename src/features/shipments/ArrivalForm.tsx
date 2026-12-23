@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { BAG_STEP } from "@/lib/grinding";
 import { arrivalFormValues, createArrivalSchema } from "./shipmentArrivals";
 import type { ArrivalValues, ShipmentArrival } from "./shipmentArrivals";
-import { bagsCost, transportMethodKeys, transportTotal } from "./shipments";
+import { bagsCost, hasBags, transportMethodKeys, transportTotal } from "./shipments";
 import { saveArrival } from "./shipmentsApi";
 import { TransportContactFields, useDriverOptions } from "./ShipmentDriverFields";
 import { withCurrentVehicles } from "./shipmentVehicles";
@@ -67,6 +67,7 @@ export function ArrivalForm({
     () =>
       createArrivalSchema(
         {
+          required: common("validation.required"),
           bagCountInvalid: t("errors.bagCountInvalid"),
           amountInvalid: t("errors.amountInvalid"),
           passengerCountInvalid: t("errors.passengerCountInvalid"),
@@ -136,7 +137,6 @@ export function ArrivalForm({
           step={BAG_STEP}
           inputMode="decimal"
           label={t("bagCount")}
-          required
           error={errors.bagCount?.message}
           {...register("bagCount", { valueAsNumber: true })}
         />
@@ -177,7 +177,7 @@ export function ArrivalForm({
           step="any"
           inputMode="decimal"
           label={t("bagFare")}
-          required
+          required={hasBags(costs.bagCount)}
           error={errors.bagFare?.message}
           {...register("bagFare", { valueAsNumber: true })}
         />
