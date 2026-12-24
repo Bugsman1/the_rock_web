@@ -2171,7 +2171,11 @@
       "saving": "جارٍ الحفظ",
       "returnInvalid": "أدخل عائدًا يساوي 0 أو أكثر.",
       "profit": "الربح",
-      "profitStatus": "حالة الربح"
+      "profitStatus": "حالة الربح",
+      "pdf": "PDF",
+      "pdfLabel": "تنزيل الشحنات التي لم تُرجع تكاليفها PDF",
+      "pdfFailed": "تعذّر تنزيل القائمة، حاول مجددًا.",
+      "pdfFileName": "شحنات-لم-ترجع-تكاليفها-{language}.pdf"
     },
     "receivables": {
       "title": "ما يدين به العملاء",

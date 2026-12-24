@@ -3022,11 +3022,33 @@ export interface paths {
         /**
          * @description The returns of every settlement, one row per shipment, the latest settlement first:
          *     the row as on its settlement's `returns`, with the settlement's id, number, kind and
-         *     customer. ?project=, ?awaiting_action=true|false, ?costs_not_returned=true|false. Read by the accounting or the
+         *     customer. ?project=, ?awaiting_action=true|false, ?costs_not_returned=true|false; the
+         *     same rows as a PDF at /settlement-returns/pdf/. Read by the accounting or the
          *     settlements module; a return is entered at
          *     /settlements/{id}/shipments/{shipment}/return/.
          */
         get: operations["settlement_returns_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement-returns/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Every row the list's filters keep (?project=, ?awaiting_action=,
+         *     ?costs_not_returned=), unpaged, as a PDF to download: each shipment with its costs,
+         *     return and loss, and the totals; ?lang=fr prints it in French.
+         */
+        get: operations["settlement_returns_pdf_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16167,6 +16189,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedSettlementReturnListList"];
+                };
+            };
+        };
+    };
+    settlement_returns_pdf_retrieve: {
+        parameters: {
+            query?: {
+                awaiting_action?: boolean;
+                costs_not_returned?: boolean;
+                format?: "json" | "pdf";
+                /** @description Language of the PDF (`ar` by default; the letterhead stays Arabic). */
+                lang?: "ar" | "fr";
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

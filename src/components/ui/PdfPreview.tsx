@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { isLocale } from "@/i18n/locales";
 import type { Locale } from "@/i18n/locales";
+import { ActionButton } from "./ActionLink";
 import { Button } from "./Button";
 import { buttonClasses } from "./buttonClasses";
 import { useModalDialog } from "./Drawer";
@@ -115,5 +117,39 @@ export function PdfPreviewDialog({
         </div>
       )}
     </dialog>
+  );
+}
+
+type PdfButtonProps = {
+  load: (language: Locale) => Promise<PdfFile | undefined>;
+  label: string;
+  ariaLabel: string;
+  failedMessage: string;
+};
+
+export function PdfButton({ load, label, ariaLabel, failedMessage }: PdfButtonProps) {
+  const locale = useLocale();
+  const { loading, failed, preview, open, close } = usePdfPreview(load);
+
+  return (
+    <>
+      <ActionButton
+        icon="file-type-pdf"
+        variant="ghost"
+        busy={loading}
+        ariaLabel={ariaLabel}
+        onClick={() => {
+          if (isLocale(locale)) void open(locale);
+        }}
+      >
+        {label}
+      </ActionButton>
+      {failed ? (
+        <span role="alert" className="text-danger-700 self-center text-[12px] font-semibold">
+          {failedMessage}
+        </span>
+      ) : null}
+      <PdfPreviewDialog preview={preview} onClose={close} />
+    </>
   );
 }

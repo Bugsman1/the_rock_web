@@ -1,15 +1,14 @@
 import { useLocale, useTranslations } from "use-intl";
-import { ActionButton, ActionLink } from "@/components/ui/ActionLink";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailCard } from "@/components/ui/Cards";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { FilterMenu } from "@/components/ui/FilterMenu";
 import { Icon } from "@/components/ui/Icon";
-import { PdfPreviewDialog, usePdfPreview } from "@/components/ui/PdfPreview";
+import { PdfButton } from "@/components/ui/PdfPreview";
 import type { PdfFile } from "@/components/ui/PdfPreview";
 import { TablePanel } from "@/components/ui/TablePanel";
-import { isLocale } from "@/i18n/locales";
 import type { Locale } from "@/i18n/locales";
 import { useReplace } from "@/i18n/navigation";
 import type { Module } from "@/lib/access";
@@ -89,29 +88,14 @@ export function StatementPdf({
   load: (language: Locale) => Promise<PdfFile | undefined>;
 }) {
   const t = useTranslations("account.statement");
-  const locale = useLocale();
-  const { loading, failed, preview, open, close } = usePdfPreview(load);
 
   return (
-    <>
-      <ActionButton
-        icon="file-type-pdf"
-        variant="ghost"
-        busy={loading}
-        ariaLabel={t("pdfLabel")}
-        onClick={() => {
-          if (isLocale(locale)) void open(locale);
-        }}
-      >
-        {t("pdf")}
-      </ActionButton>
-      {failed ? (
-        <span role="alert" className="text-danger-700 self-center text-[12px] font-semibold">
-          {t("pdfFailed")}
-        </span>
-      ) : null}
-      <PdfPreviewDialog preview={preview} onClose={close} />
-    </>
+    <PdfButton
+      load={load}
+      label={t("pdf")}
+      ariaLabel={t("pdfLabel")}
+      failedMessage={t("pdfFailed")}
+    />
   );
 }
 

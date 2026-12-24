@@ -2171,7 +2171,11 @@
       "saving": "Enregistrement",
       "returnInvalid": "Saisissez un retour égal ou supérieur à 0.",
       "profit": "Bénéfice",
-      "profitStatus": "Statut du bénéfice"
+      "profitStatus": "Statut du bénéfice",
+      "pdf": "PDF",
+      "pdfLabel": "Télécharger les expéditions aux coûts non rendus en PDF",
+      "pdfFailed": "Impossible de télécharger la liste, réessayez.",
+      "pdfFileName": "expeditions-couts-non-rendus-{language}.pdf"
     },
     "receivables": {
       "title": "Ce que les clients doivent",

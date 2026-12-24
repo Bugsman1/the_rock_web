@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
-import { describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
 import { formatMoney } from "@/lib/format";
 import messages from "@/messages/fr.json";
 import {
@@ -77,6 +77,56 @@ describe("ReturnsPanel", () => {
     const rows = returns.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("SHP-00053");
+  });
+
+  it("previews the shipments that did not return their costs as a PDF", async () => {
+    let requested: URL | undefined;
+    server.use(
+      http.get(`${API}/settlement-returns/pdf/`, ({ request }) => {
+        requested = new URL(request.url);
+        return new HttpResponse("%PDF", { headers: { "Content-Type": "application/pdf" } });
+      }),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:returns");
+    URL.revokeObjectURL = vi.fn();
+    const user = userEvent.setup();
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    const returns = await openReturns();
+    const pdfLabel = text.shipmentReturns.pdfLabel;
+    expect(returns.queryByRole("button", { name: pdfLabel })).not.toBeInTheDocument();
+    await user.click(
+      returns.getByRole("button", {
+        name: new RegExp(text.shipmentReturns.filters.costsNotReturned),
+      }),
+    );
+    await user.click(returns.getByRole("button", { name: pdfLabel }));
+
+    expect(
+      await screen.findByRole("dialog", { name: messages.common.pdf.previewTitle }),
+    ).toBeVisible();
+    expect(requested?.searchParams.get("project")).toBe("3");
+    expect(requested?.searchParams.get("costs_not_returned")).toBe("true");
+    expect(requested?.searchParams.get("lang")).toBe("fr");
+    expect(requested?.searchParams.get("format")).toBe("pdf");
+  });
+
+  it("says when the PDF of the shipments that did not return their costs failed", async () => {
+    server.use(
+      http.get(`${API}/settlement-returns/pdf/`, () => new HttpResponse(null, { status: 500 })),
+    );
+    const user = userEvent.setup();
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    const returns = await openReturns();
+    await user.click(
+      returns.getByRole("button", {
+        name: new RegExp(text.shipmentReturns.filters.costsNotReturned),
+      }),
+    );
+    await user.click(returns.getByRole("button", { name: text.shipmentReturns.pdfLabel }));
+
+    expect(await returns.findByText(text.shipmentReturns.pdfFailed)).toBeVisible();
   });
 
   it("opens a return from the address even when it is not on the page shown", async () => {

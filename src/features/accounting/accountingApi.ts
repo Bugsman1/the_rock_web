@@ -269,6 +269,29 @@ export async function getCategoryStatementPdf(
     parseAs: "blob",
   });
 
+  return pdfFile(data, response, fallbackName);
+}
+
+export async function getCostsNotReturnedPdf(
+  project: ProjectId,
+  language: Locale,
+  fallbackName: string,
+): Promise<PdfFile | undefined> {
+  const { data, response } = await apiClient.GET("/api/v1/settlement-returns/pdf/", {
+    params: {
+      query: { project: Number(project), costs_not_returned: true, format: "pdf", lang: language },
+    },
+    parseAs: "blob",
+  });
+
+  return pdfFile(data, response, fallbackName);
+}
+
+function pdfFile(
+  data: Blob | undefined,
+  response: Response,
+  fallbackName: string,
+): PdfFile | undefined {
   return data === undefined
     ? undefined
     : {

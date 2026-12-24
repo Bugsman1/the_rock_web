@@ -7,6 +7,7 @@ import { ActionLink } from "@/components/ui/ActionLink";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
 import { DataTable } from "@/components/ui/DataTable";
 import { FilterChips } from "@/components/ui/FilterChips";
+import { PdfButton } from "@/components/ui/PdfPreview";
 import { TablePager, useTablePages } from "@/components/ui/Pagination";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer, DrawerActions } from "@/components/ui/Drawer";
@@ -20,7 +21,7 @@ import type { CashStatus } from "@/lib/cashTransactions";
 import { formatMoney } from "@/lib/format";
 import { createReturnSchema, isReturnEditable } from "./accounting";
 import type { AccountingDrawer, ReturnsFilter, ReturnValues, ShipmentReturn } from "./accounting";
-import { getReturnsPage, saveReturn } from "./accountingApi";
+import { getCostsNotReturnedPdf, getReturnsPage, saveReturn } from "./accountingApi";
 
 function ReturnStatus({ status }: { status: CashStatus | undefined }) {
   const t = useTranslations("accounting.shipmentReturns");
@@ -149,6 +150,18 @@ export function ReturnsPanel({ project, firstPages, hrefOf }: ReturnsPanelProps)
   return (
     <TablePanel
       title={t("title")}
+      action={
+        filter === "costsNotReturned" && first.total > 0 ? (
+          <PdfButton
+            load={(language) =>
+              getCostsNotReturnedPdf(project, language, t("pdfFileName", { language }))
+            }
+            label={t("pdf")}
+            ariaLabel={t("pdfLabel")}
+            failedMessage={t("pdfFailed")}
+          />
+        ) : null
+      }
       filter={
         <FilterChips
           label={t("filters.label")}
