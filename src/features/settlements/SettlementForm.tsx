@@ -21,6 +21,7 @@ const settlementFields: readonly (keyof NewSettlementValues)[] = [
   "refiningCostPerGram",
   "debt",
   "debtDescription",
+  "testGoldWeight",
   "includesPassengers",
   "includesDebts",
   "costsNotReturned",
@@ -38,6 +39,7 @@ type SettlementFormProps = {
   kind: SettlementKind;
   defaultValues: NewSettlementValues;
   shipments?: readonly ShipmentRecord[];
+  testBags?: number;
   submitLabel: string;
   savedMessage: string;
   sticky?: boolean;
@@ -52,6 +54,7 @@ export function SettlementForm({
   kind,
   defaultValues,
   shipments,
+  testBags = 0,
   submitLabel,
   savedMessage,
   sticky,
@@ -90,6 +93,10 @@ export function SettlementForm({
   const shipmentId = useWatch({ control, name: "shipmentId" });
   const refinings = useRefiningsToSettle(choosingRefinings ? shipmentId : "");
   const refiningCount = refinings.status === "ready" ? refinings.refinings.length : 0;
+  const shipmentTestBags =
+    shipments === undefined
+      ? testBags
+      : (shipments.find((shipment) => shipment.id === shipmentId)?.testBags ?? 0);
 
   async function onSubmit(values: NewSettlementValues) {
     if (saveFailure.unknown || (choosingRefinings && refinings.status !== "ready")) {
@@ -123,7 +130,9 @@ export function SettlementForm({
     saveFailure.report(result);
   }
 
-  function amountField(name: "grindingCostPerBag" | "refiningCostPerGram" | "debt") {
+  function amountField(
+    name: "grindingCostPerBag" | "refiningCostPerGram" | "testGoldWeight" | "debt",
+  ) {
     return (
       <TextField
         id={`settlement-${name}`}
@@ -172,7 +181,10 @@ export function SettlementForm({
             }))}
             error={errors.shipmentId?.message}
             {...register("shipmentId", {
-              onChange: () => setValue("refiningIds", []),
+              onChange: () => {
+                setValue("refiningIds", []);
+                setValue("testGoldWeight", Number.NaN);
+              },
             })}
           />
         </FormSection>
@@ -199,6 +211,7 @@ export function SettlementForm({
       <FormSection title={t("form.amountsTitle")}>
         {amountField("grindingCostPerBag")}
         {amountField("refiningCostPerGram")}
+        {kind === "final" && shipmentTestBags > 0 ? amountField("testGoldWeight") : null}
         {amountField("debt")}
         <TextField
           id="settlement-debtDescription"

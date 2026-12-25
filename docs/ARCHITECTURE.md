@@ -800,6 +800,16 @@ A final settlement (new or edited) shows "The shipment didn't return its costs",
 saved as partial because refinings are left unticked sends it as false (the backend refuses it on a
 partial one).
 
+**Test bags in the final settlement (backend change of 2026-12-25):** test bags are never ground
+here (grinding leaves them out), but the customer has them ground at another mill. A final
+settlement of a shipment with test bags (`ShipmentRecord.testBags` on create,
+`totals.testBags` on edit) asks "Gold from the test bags (g)" (`test_gold_weight`; cleared when
+the shipment changes; sent as 0 on a partial one, which the backend refuses otherwise). The
+backend shows the test bags (`totals.test_bags`, never charged grinding) and adds that gold to
+the customer's gold (`totals.total_gold` = `gold` + `test_gold`; refining is charged on `gold`
+only); the settlement page lists the three when there are test bags, and the invoice prints them
+with no amount.
+
 **Final settlement, refinings to tick (backend change of 2026-12-22):** the final form lists the
 same table of the chosen shipment's refinings weighed and not settled yet (`useRefiningsToSettle`
 in `SettlementRefinings.tsx`, read by the form). With every one ticked (or none listed) it saves a
@@ -1265,7 +1275,7 @@ project has none), then tabs (`Tabs`), each showing one thing, opening on "To ap
   (`createReturnSchema`; above the cost the backend counts a profit), `PATCH /settlements/{id}/shipments/{shipment}/return/`. A
   return above 0 is a pending income of the project's caisse; the loss is never a debt. Under "Costs not returned", when it
   lists any shipment, a "PDF" button previews in the page language (`PdfButton`, `getCostsNotReturnedPdf`:
-  `/settlement-returns/pdf/?project=&costs_not_returned=true`, uncommitted backend change of 2026-12-24) every one of them, unpaged:
+  `/settlement-returns/pdf/?project=&costs_not_returned=true`, backend change of 2026-12-24) every one of them, unpaged:
   settlement, shipment, arrival date, customer and phone, transport, debts, total cost, return, loss, and the totals.
 - **Receivables and payables** (tab): **what customers owe** (`/accounting/receivables/?project=`: the project's customer debts),
   **what the project owes its suppliers** and **the advances paid to them**
@@ -1340,8 +1350,10 @@ project's balance.
   find the project in it, instead of reading the project and then the list. Optional backend
   filters still missing: `transport_method__in`, `arrival_date__date__gte/lte`, and the shipment
   search on `customer__phone_digits`.
-- `schema.d.ts` was last regenerated (2026-12-24) from backend `main` `ab969f0` plus an uncommitted change:
-  `/settlement-returns/pdf/` (the list's filters and `?lang=`). Before that it was regenerated (2026-12-22) from backend `main` `77d058b` (supplier and
+- `schema.d.ts` was last regenerated (2026-12-25) from backend `main` `b328821`:
+  a settlement's `test_gold_weight` and its totals' `test_bags`, `test_gold` and `total_gold`
+  (migration shipments `0033`). Before that it was regenerated (2026-12-24) from backend `main` `ab969f0` plus
+  `/settlement-returns/pdf/` (the list's filters and `?lang=`), committed since as `a5e1070`. Before that it was regenerated (2026-12-22) from backend `main` `77d058b` (supplier and
   customer statements, the refining box: `mercury_from_box`, a mercury addition's `from_box`, the
   resource history's `funded_box`; only the new history label is used so far) plus an uncommitted
   change: shipment arrivals (`/shipment-arrivals/`, a shipment's `arrivals`, `total_bags_count`,

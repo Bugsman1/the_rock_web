@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
-import { amountOrZero, fromDecimal, toMoneyDecimal } from "@/lib/format";
+import { amountOrZero, fromDecimal, toDecimal, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { rowOfProject } from "@/lib/projects";
@@ -16,6 +16,9 @@ export type SettlementTotals = {
   unloading: number;
   taxes: number;
   gold: number;
+  testBags: number;
+  testGold: number;
+  totalGold: number;
   shipmentsDebt: number;
   grindingCost: number;
   refiningCost: number;
@@ -48,6 +51,7 @@ export type Settlement = {
   refiningCostPerGram: number;
   debt: number;
   debtDescription: string;
+  testGoldWeight: number;
   totals: SettlementTotals;
   createdByName: string;
   createdAt: IsoTimestamp;
@@ -73,6 +77,7 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
     refiningCostPerGram: fromDecimal(settlement.refining_cost_per_gram ?? "0"),
     debt: fromDecimal(settlement.debt ?? "0"),
     debtDescription: settlement.debt_description ?? "",
+    testGoldWeight: fromDecimal(settlement.test_gold_weight ?? "0"),
     totals: {
       bags: fromDecimal(totals.bags),
       bagsTransport: fromDecimal(totals.bags_transport),
@@ -80,6 +85,9 @@ export function settlementFromApi(settlement: ApiSchema<"Settlement">): Settleme
       unloading: fromDecimal(totals.unloading),
       taxes: fromDecimal(totals.taxes),
       gold: fromDecimal(totals.gold),
+      testBags: fromDecimal(totals.test_bags),
+      testGold: fromDecimal(totals.test_gold),
+      totalGold: fromDecimal(totals.total_gold),
       shipmentsDebt: fromDecimal(totals.debt),
       grindingCost: fromDecimal(totals.grinding_cost),
       refiningCost: fromDecimal(totals.refining_cost),
@@ -141,6 +149,7 @@ export function createSettlementAmountsSchema(messages: SettlementMessages) {
     grindingCostPerBag: optionalAmount(messages.amountInvalid),
     refiningCostPerGram: optionalAmount(messages.amountInvalid),
     debt: optionalAmount(messages.amountInvalid),
+    testGoldWeight: optionalAmount(messages.amountInvalid),
     debtDescription: z
       .string()
       .trim()
@@ -176,6 +185,7 @@ export function settlementAmountsToApi(values: SettlementAmountsValues) {
     refining_cost_per_gram: toMoneyDecimal(amountOrZero(values.refiningCostPerGram)),
     debt: toMoneyDecimal(amountOrZero(values.debt)),
     debt_description: values.debtDescription.trim(),
+    test_gold_weight: toDecimal(amountOrZero(values.testGoldWeight)),
     includes_passengers: values.includesPassengers,
     includes_debts: values.includesDebts,
     costs_not_returned: values.costsNotReturned,
@@ -201,6 +211,7 @@ export function newSettlementToApi(
     shipment: Number(values.shipmentId),
     ...settlementAmountsToApi(values),
     costs_not_returned: kind === "final" && values.costsNotReturned,
+    test_gold_weight: toDecimal(kind === "final" ? amountOrZero(values.testGoldWeight) : 0),
     ...(kind === "partial" ? { refining_operations: values.refiningIds.map(Number) } : {}),
   };
 }
@@ -211,6 +222,7 @@ export function settlementAmountsFromSettlement(settlement: Settlement): Settlem
     refiningCostPerGram: settlement.refiningCostPerGram,
     debt: settlement.debt,
     debtDescription: settlement.debtDescription,
+    testGoldWeight: settlement.testGoldWeight,
     includesPassengers: settlement.includesPassengers,
     includesDebts: settlement.includesDebts,
     costsNotReturned: settlement.costsNotReturned,
@@ -225,6 +237,7 @@ const fieldOfApi: Readonly<Record<string, keyof NewSettlementValues>> = {
   refining_cost_per_gram: "refiningCostPerGram",
   debt: "debt",
   debt_description: "debtDescription",
+  test_gold_weight: "testGoldWeight",
   refining_operations: "refiningIds",
 };
 

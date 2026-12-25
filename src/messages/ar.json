@@ -1624,7 +1624,10 @@
       "kind": "نوع التسوية",
       "includesPassengers": "احتساب نقل الركاب",
       "includesDebts": "احتساب ديون الشحنة",
-      "costsNotReturned": "الشحنة لم تُرجع تكاليفها"
+      "costsNotReturned": "الشحنة لم تُرجع تكاليفها",
+      "testBags": "أكياس التجربة (طُحنت خارج المطحنة)",
+      "testGoldWeight": "ذهب أكياس التجربة (غرام)",
+      "totalGold": "مجموع ذهب الزبون (غرام)"
     },
     "form": {
       "customerPlaceholder": "ابحث بالاسم أو الهاتف",

@@ -70,6 +70,42 @@ describe("SettlementScreen", () => {
     expect(row && cellsOf(row)).toEqual([text.totals.taxes, money(320)]);
   });
 
+  it("shows the test bags and their gold in the customer's gold, and changes that gold", async () => {
+    let sent: unknown;
+    const tested = {
+      ...apiSettlement,
+      test_gold_weight: "2.500",
+      totals: {
+        ...apiSettlement.totals,
+        test_bags: "2.0",
+        test_gold: "2.500",
+        total_gold: "14.750",
+      },
+    };
+    server.use(
+      http.get(`${API}/settlements/4/`, () => HttpResponse.json(tested)),
+      http.patch(`${API}/settlements/4/`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(tested);
+      }),
+    );
+    openAt("/fr/settlements/4?edit=1");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText(text.fields.testBags)).toBeVisible();
+    expect(screen.getByText(text.fields.testBags).nextElementSibling).toHaveTextContent("2");
+    expect(screen.getByText(text.fields.totalGold).nextElementSibling).toHaveTextContent("14,75");
+
+    const dialog = within(await screen.findByRole("dialog", { name: /STL-2026-00004/ }));
+    await user.clear(dialog.getByLabelText(text.fields.testGoldWeight));
+    await user.type(dialog.getByLabelText(text.fields.testGoldWeight), "3");
+    await user.click(dialog.getByRole("button", { name: text.form.saveChanges }));
+
+    await waitFor(() => {
+      expect(sent).toEqual(expect.objectContaining({ test_gold_weight: "3.000" }));
+    });
+  });
+
   it("changes the amounts entered for the settlement and marks its costs not returned", async () => {
     let sent: unknown;
     server.use(
@@ -99,6 +135,7 @@ describe("SettlementScreen", () => {
       includes_passengers: true,
       includes_debts: true,
       costs_not_returned: true,
+      test_gold_weight: "0.000",
     });
   });
 

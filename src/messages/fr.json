@@ -1624,7 +1624,10 @@
       "kind": "Type de règlement",
       "includesPassengers": "Compter le transport des passagers",
       "includesDebts": "Compter les dettes de l'expédition",
-      "costsNotReturned": "L'expédition n'a pas rendu ses coûts"
+      "costsNotReturned": "L'expédition n'a pas rendu ses coûts",
+      "testBags": "Sacs d'essai (broyés hors du moulin)",
+      "testGoldWeight": "Or des sacs d'essai (g)",
+      "totalGold": "Or total du client (g)"
     },
     "form": {
       "customerPlaceholder": "Rechercher par nom ou téléphone",

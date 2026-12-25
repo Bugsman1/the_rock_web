@@ -25,6 +25,7 @@ const values = {
   refiningCostPerGram: Number.NaN,
   debt: 2000.555,
   debtDescription: "  Avance  ",
+  testGoldWeight: 2.5,
   includesPassengers: true,
   includesDebts: false,
   costsNotReturned: true,
@@ -55,6 +56,9 @@ describe("settlementFromApi", () => {
       unloading: 400,
       taxes: 0,
       gold: 12.25,
+      testBags: 0,
+      testGold: 0,
+      totalGold: 12.25,
       shipmentsDebt: 250,
       grindingCost: 5000,
       refiningCost: 18375,
@@ -128,7 +132,7 @@ describe("savedSettlementKind", () => {
 });
 
 describe("newSettlementToApi", () => {
-  it("sends the customer, its kind, the shipment and every amount, empty ones as 0, and costs not returned only on a final settlement", () => {
+  it("sends the customer, its kind, the shipment and every amount, empty ones as 0, and costs not returned and the test bags' gold only on a final settlement", () => {
     expect(newSettlementToApi("7", "partial", values)).toEqual({
       customer: 7,
       kind: "partial",
@@ -140,11 +144,13 @@ describe("newSettlementToApi", () => {
       includes_passengers: true,
       includes_debts: false,
       costs_not_returned: false,
+      test_gold_weight: "0.000",
       refining_operations: [11, 12],
     });
     const final = newSettlementToApi("7", "final", values);
     expect(final).not.toHaveProperty("refining_operations");
     expect(final.costs_not_returned).toBe(true);
+    expect(final.test_gold_weight).toBe("2.500");
   });
 });
 
@@ -156,6 +162,7 @@ describe("settlementErrorsFromApi", () => {
         refining_cost_per_gram: "Négatif.",
         debt_description: "Trop long.",
         refining_operations: "Choisissez-en un.",
+        test_gold_weight: "Pas de sacs d'essai.",
         project: "ignoré",
       }),
     ).toEqual({
@@ -163,6 +170,7 @@ describe("settlementErrorsFromApi", () => {
       refiningCostPerGram: "Négatif.",
       debtDescription: "Trop long.",
       refiningIds: "Choisissez-en un.",
+      testGoldWeight: "Pas de sacs d'essai.",
     });
   });
 });

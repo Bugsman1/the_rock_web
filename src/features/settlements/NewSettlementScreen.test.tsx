@@ -80,6 +80,7 @@ describe("NewSettlementScreen", () => {
       includes_passengers: true,
       includes_debts: true,
       costs_not_returned: false,
+      test_gold_weight: "0.000",
     });
   });
 

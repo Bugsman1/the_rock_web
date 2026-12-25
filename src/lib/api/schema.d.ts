@@ -7515,6 +7515,8 @@ export interface components {
             /** تشمل الديون */
             includes_debts?: boolean;
             costs_not_returned?: boolean;
+            /** Format: decimal */
+            test_gold_weight?: string;
             refining_operations?: $Write<number[]>;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
             returns?: $Read<components["schemas"]["SettlementReturnRow"][]>;
@@ -8760,6 +8762,8 @@ export interface components {
             /** تشمل الديون */
             includes_debts?: boolean;
             costs_not_returned?: boolean;
+            /** Format: decimal */
+            test_gold_weight?: string;
             refining_operations?: $Write<number[]>;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
             returns: $Read<components["schemas"]["SettlementReturnRow"][]>;
@@ -8930,6 +8934,12 @@ export interface components {
             gold: string;
             /** Format: decimal */
             bags: string;
+            /** Format: decimal */
+            test_bags: string;
+            /** Format: decimal */
+            test_gold: string;
+            /** Format: decimal */
+            total_gold: string;
             /** Format: decimal */
             debt: string;
             /** Format: decimal */

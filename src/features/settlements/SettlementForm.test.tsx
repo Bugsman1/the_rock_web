@@ -32,6 +32,7 @@ const empty: NewSettlementValues = {
   refiningCostPerGram: Number.NaN,
   debt: Number.NaN,
   debtDescription: "",
+  testGoldWeight: Number.NaN,
   includesPassengers: true,
   includesDebts: true,
   costsNotReturned: false,
@@ -71,6 +72,7 @@ function renderForm(defaultValues: NewSettlementValues = empty, kind: Settlement
                     status: "grinding",
                     stage: "grinding",
                   }),
+                  shipmentRecord({ id: "3", shipmentNumber: "SHP-00003", testBags: 2 }),
                 ]}
                 submitLabel={text.form.submit}
                 savedMessage={messages.toasts.settlementAdded}
@@ -111,6 +113,7 @@ describe("SettlementForm", () => {
           refiningCostPerGram: 1500,
           debt: 2000,
           debtDescription: "Avance",
+          testGoldWeight: Number.NaN,
           includesPassengers: true,
           includesDebts: true,
           costsNotReturned: true,
@@ -230,6 +233,7 @@ describe("SettlementForm", () => {
           refiningCostPerGram: 1500,
           debt: Number.NaN,
           debtDescription: "",
+          testGoldWeight: Number.NaN,
           includesPassengers: true,
           includesDebts: false,
           costsNotReturned: false,
@@ -246,6 +250,36 @@ describe("SettlementForm", () => {
     expect(screen.queryByLabelText(text.fields.includesPassengers)).not.toBeInTheDocument();
     expect(screen.getByLabelText(text.fields.costsNotReturned)).not.toBeChecked();
     expect(screen.getByLabelText(text.fields.grindingCostPerBag)).toBeVisible();
+  });
+
+  it("asks the gold of the test bags only on a final settlement of a shipment that has some", async () => {
+    const user = renderForm();
+    const goldLabel = text.fields.testGoldWeight;
+
+    expect(screen.queryByLabelText(goldLabel)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(text.fields.shipment), "1");
+    expect(screen.queryByLabelText(goldLabel)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(text.fields.shipment), "3");
+    await user.type(screen.getByLabelText(goldLabel), "-1");
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    expect(await screen.findByText(text.errors.amountInvalid)).toBeVisible();
+
+    await user.clear(screen.getByLabelText(goldLabel));
+    await user.type(screen.getByLabelText(goldLabel), "2.5");
+    await screen.findByText(text.refinings.empty);
+    await user.click(screen.getByRole("button", { name: text.form.submit }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ shipmentId: "3", testGoldWeight: 2.5 }),
+        "final",
+      );
+    });
+  });
+
+  it("does not ask the gold of the test bags on a partial settlement", () => {
+    renderForm({ ...empty, shipmentId: "3" }, "partial");
+
+    expect(screen.queryByLabelText(text.fields.testGoldWeight)).not.toBeInTheDocument();
   });
 
   it("needs a shipment", async () => {

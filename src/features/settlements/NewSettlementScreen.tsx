@@ -56,6 +56,7 @@ function emptyValues(shipments: readonly ShipmentRecord[]): NewSettlementValues 
     refiningCostPerGram: Number.NaN,
     debt: Number.NaN,
     debtDescription: "",
+    testGoldWeight: Number.NaN,
     includesPassengers: true,
     includesDebts: true,
     costsNotReturned: false,

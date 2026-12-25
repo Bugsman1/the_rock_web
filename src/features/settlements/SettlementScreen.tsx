@@ -143,6 +143,7 @@ function EditSettlementDrawer({ settlement, open }: { settlement: Settlement; op
           shipmentId: settlement.shipmentId,
           refiningIds: [],
         }}
+        testBags={settlement.totals.testBags}
         savedMessage={toasts("settlementUpdated")}
         submitLabel={t("form.saveChanges")}
         onSave={save}
@@ -191,6 +192,22 @@ export function SettlementScreen() {
             { label: t("fields.project"), value: settlement.projectName },
             { label: t("fields.shipment"), value: settlement.shipmentNumber, dir: "ltr" },
             { label: t("fields.kind"), value: t(`kinds.${settlement.kind}`) },
+            ...(settlement.totals.testBags > 0
+              ? [
+                  {
+                    label: t("fields.testBags"),
+                    value: formatCount(settlement.totals.testBags, locale),
+                  },
+                  {
+                    label: t("fields.testGoldWeight"),
+                    value: formatQuantity(settlement.totals.testGold, locale),
+                  },
+                  {
+                    label: t("fields.totalGold"),
+                    value: formatQuantity(settlement.totals.totalGold, locale),
+                  },
+                ]
+              : []),
             {
               label: t("fields.createdBy"),
               value: settlement.createdByName === "" ? "—" : settlement.createdByName,
