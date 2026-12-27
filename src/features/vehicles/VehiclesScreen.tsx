@@ -37,6 +37,12 @@ function VehiclesTable({ vehicles }: { vehicles: readonly Vehicle[] }) {
       cell: (vehicle) => <span dir="auto">{vehicle.name}</span>,
     },
     {
+      key: "type",
+      header: t("fields.type"),
+      className: "text-ink font-semibold",
+      cell: (vehicle) => (vehicle.type === undefined ? "—" : t(`types.${vehicle.type}`)),
+    },
+    {
       key: "plate",
       header: t("fields.plate"),
       className: "text-ink font-semibold",
@@ -121,7 +127,7 @@ export function VehiclesSkeleton() {
       <SkeletonHeader>
         <SkeletonActions count={1} />
       </SkeletonHeader>
-      <SkeletonTable columns={5} />
+      <SkeletonTable columns={6} />
     </>
   );
 }

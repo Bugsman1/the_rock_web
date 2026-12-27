@@ -1414,12 +1414,18 @@
     "fields": {
       "name": "Nom",
       "plate": "Immatriculation",
+      "type": "Type",
       "openingBalance": "Solde d'ouverture",
       "income": "Recettes",
       "expense": "Dépenses",
       "balance": "Solde"
     },
+    "types": {
+      "hilux": "Hilux",
+      "truck": "Camion"
+    },
     "form": {
+      "typePlaceholder": "Choisir un type",
       "newTitle": "Nouveau véhicule ou outil",
       "editTitle": "Modifier le véhicule ou l'outil",
       "create": "Ajouter",

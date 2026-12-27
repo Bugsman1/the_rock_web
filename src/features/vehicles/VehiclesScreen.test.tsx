@@ -31,6 +31,7 @@ describe("VehiclesScreen", () => {
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
     await user.type(dialog.getByLabelText(text.fields.name), "Groupe électrogène");
     await user.type(dialog.getByLabelText(text.fields.plate), "GE-01");
+    await user.selectOptions(dialog.getByLabelText(text.fields.type), "truck");
     const openingBalance = dialog.getByLabelText(text.fields.openingBalance);
     expect(openingBalance).not.toHaveAttribute("inputmode", "decimal");
     await user.clear(openingBalance);
@@ -43,7 +44,12 @@ describe("VehiclesScreen", () => {
           method: "POST",
           path: "/vehicles/",
           query: "",
-          body: { name: "Groupe électrogène", plate_number: "GE-01", opening_balance: "-2500" },
+          body: {
+            name: "Groupe électrogène",
+            plate_number: "GE-01",
+            vehicle_type: "truck",
+            opening_balance: "-2500",
+          },
           key: expect.any(String),
         },
       ]),
@@ -58,26 +64,32 @@ describe("VehiclesScreen", () => {
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
     await user.type(dialog.getByLabelText(text.fields.name), "Hilux");
     await user.type(dialog.getByLabelText(text.fields.plate), "1234 AB 00");
+    await user.selectOptions(dialog.getByLabelText(text.fields.type), "hilux");
     await user.clear(dialog.getByLabelText(text.fields.openingBalance));
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
     await waitFor(() =>
       expect(sent).toEqual([
         expect.objectContaining({
-          body: { name: "Hilux", plate_number: "1234 AB 00", opening_balance: "0" },
+          body: {
+            name: "Hilux",
+            plate_number: "1234 AB 00",
+            vehicle_type: "hilux",
+            opening_balance: "0",
+          },
         }),
       ]),
     );
   });
 
-  it("requires a name and a plate", async () => {
+  it("requires a name, a plate and a type", async () => {
     const user = userEvent.setup();
     openAt("/fr/vehicles?add=1");
 
     const dialog = within(await screen.findByRole("dialog", { name: text.form.newTitle }));
     await user.click(dialog.getByRole("button", { name: text.form.create }));
 
-    expect(await dialog.findAllByText(common.validation.required)).toHaveLength(2);
+    expect(await dialog.findAllByText(common.validation.required)).toHaveLength(3);
     expect(sent).toEqual([]);
   });
 

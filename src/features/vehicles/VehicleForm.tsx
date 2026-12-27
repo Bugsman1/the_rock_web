@@ -4,9 +4,10 @@ import { useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
+import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { createVehicleSchema, isVehicleField } from "./vehicles";
+import { createVehicleSchema, isVehicleField, vehicleTypes } from "./vehicles";
 import type { Vehicle, VehicleValues } from "./vehicles";
 import { createVehicle, updateVehicle } from "./vehiclesApi";
 
@@ -38,6 +39,7 @@ export function VehicleForm({ vehicle, onSaved, onCancel }: VehicleFormProps) {
     defaultValues: {
       name: vehicle?.name ?? "",
       plate: vehicle?.plate ?? "",
+      type: vehicle?.type ?? "",
       openingBalance: vehicle?.openingBalance ?? 0,
     },
   });
@@ -89,6 +91,16 @@ export function VehicleForm({ vehicle, onSaved, onCancel }: VehicleFormProps) {
         dir="ltr"
         error={errors.plate?.message}
         {...register("plate")}
+      />
+
+      <Select
+        id="vehicle-type"
+        label={t("fields.type")}
+        required
+        placeholder={t("form.typePlaceholder")}
+        options={vehicleTypes.map((type) => ({ value: type, label: t(`types.${type}`) }))}
+        error={errors.type?.message}
+        {...register("type")}
       />
 
       <TextField

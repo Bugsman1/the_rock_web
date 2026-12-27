@@ -1414,12 +1414,18 @@
     "fields": {
       "name": "الاسم",
       "plate": "رقم اللوحة",
+      "type": "النوع",
       "openingBalance": "الرصيد الافتتاحي",
       "income": "الدخل",
       "expense": "المصاريف",
       "balance": "الرصيد"
     },
+    "types": {
+      "hilux": "هيلوكس",
+      "truck": "شاحنة"
+    },
     "form": {
+      "typePlaceholder": "اختر النوع",
       "newTitle": "مركبة أو معدّة جديدة",
       "editTitle": "تعديل المركبة أو المعدّة",
       "create": "إضافة",
