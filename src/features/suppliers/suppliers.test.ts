@@ -73,8 +73,8 @@ describe("supplierFromApi", () => {
       delivered: 1300,
       balance: -300,
       resources: [
-        { id: "2", kind: "mercury", name: "mercury", projectName: "Zouérat 1" },
-        { id: "8", kind: undefined, name: "Chaux", projectName: "Zouérat 1" },
+        { id: "2", kind: "mercury", name: "mercury", projectId: "3", projectName: "Zouérat 1" },
+        { id: "8", kind: undefined, name: "Chaux", projectId: "3", projectName: "Zouérat 1" },
       ],
     });
   });

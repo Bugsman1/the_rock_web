@@ -16,6 +16,7 @@ describe("vehicleFromApi", () => {
       id: "7",
       name: "Toyota Hilux",
       plate: "1234 AB 00",
+      type: "hilux",
       openingBalance: 10000,
       income: 20000,
       expense: 12000,
@@ -71,28 +72,39 @@ describe("createVehicleSchema", () => {
 
   it("accepts a named vehicle with a plate and an opening balance, even below 0", () => {
     expect(
-      schema.safeParse({ name: " Hilux ", plate: " 1234 AB 00 ", openingBalance: -500 }).data,
-    ).toEqual({ name: "Hilux", plate: "1234 AB 00", openingBalance: -500 });
+      schema.safeParse({
+        name: " Hilux ",
+        plate: " 1234 AB 00 ",
+        type: "truck",
+        openingBalance: -500,
+      }).data,
+    ).toEqual({ name: "Hilux", plate: "1234 AB 00", type: "truck", openingBalance: -500 });
   });
 
-  it("requires a name and a plate, not an opening balance", () => {
-    const issues = schema.safeParse({ name: " ", plate: "", openingBalance: Number.NaN }).error
-      ?.issues;
+  it("requires a name, a plate and a type, not an opening balance", () => {
+    const issues = schema.safeParse({ name: " ", plate: "", type: "", openingBalance: Number.NaN })
+      .error?.issues;
 
-    expect(issues?.map((issue) => issue.message)).toEqual(["required", "required"]);
+    expect(issues?.map((issue) => issue.message)).toEqual(["required", "required", "required"]);
   });
 });
 
 describe("vehicleToApi and vehicleErrorsFromApi", () => {
   it("sends the trimmed fields and the balance as typed", () => {
-    expect(vehicleToApi({ name: " Hilux ", plate: " 1234 ", openingBalance: -500 })).toEqual({
+    expect(
+      vehicleToApi({ name: " Hilux ", plate: " 1234 ", type: "truck", openingBalance: -500 }),
+    ).toEqual({
       name: "Hilux",
       plate_number: "1234",
+      vehicle_type: "truck",
       opening_balance: "-500",
     });
-    expect(vehicleToApi({ name: "Hilux", plate: "1234", openingBalance: Number.NaN })).toEqual({
+    expect(
+      vehicleToApi({ name: "Hilux", plate: "1234", type: "hilux", openingBalance: Number.NaN }),
+    ).toEqual({
       name: "Hilux",
       plate_number: "1234",
+      vehicle_type: "hilux",
       opening_balance: "0",
     });
   });

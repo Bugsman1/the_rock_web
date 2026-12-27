@@ -11,6 +11,7 @@ import { getProjects } from "@/lib/projectsApi";
 import { formatMoney } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import { SUPPLIERS_HREF, supplierHref, supplierStatementHref } from "@/lib/routes";
+import { withProjects } from "./supplierAccount";
 import type { AccountEntry } from "./supplierAccount";
 import { SupplierAccountTable } from "./SupplierAccountTable";
 import { SupplierDrawers } from "./SupplierDrawers";
@@ -155,7 +156,10 @@ export function SupplierScreen() {
         ]}
       />
 
-      <SupplierAccountTable supplierId={supplier.id} entries={account} />
+      <SupplierAccountTable
+        supplierId={supplier.id}
+        entries={withProjects(account, supplier.resources)}
+      />
 
       <SupplierDrawers
         supplier={supplier}

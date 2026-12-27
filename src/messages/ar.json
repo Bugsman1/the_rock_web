@@ -1356,7 +1356,13 @@
       "invoice": "الفاتورة",
       "invoiceLabel": "فاتورة توريد {date}",
       "invoiceFailed": "تعذّر تنزيل الفاتورة، حاول مجددًا.",
-      "invoiceFileName": "فاتورة-توريد-{id}-{language}.pdf"
+      "invoiceFileName": "فاتورة-توريد-{id}-{language}.pdf",
+      "selectedInvoice": "فاتورة المحدد ({count})",
+      "mixedProjects": "الفاتورة الواحدة تخص مشروعًا واحدًا فقط.",
+      "tooMany": "تشمل الفاتورة {max} تسليم كحد أقصى.",
+      "invoicesFileName": "فاتورة-التسليمات-{language}.pdf",
+      "invoiceDeliveries": "التوريدات المراد فوترتها",
+      "chooseDeliveries": "اختر التوريدات"
     },
     "statement": {
       "open": "كشف الحساب",
@@ -1385,7 +1391,14 @@
       "editTitle": "تعديل التوريد",
       "create": "تسجيل التوريد",
       "removeTitle": "حذف التوريد",
-      "removeQuestion": "حذف توريد {quantity} من {resource} بتاريخ {date}؟ تُسحب الكمية من المخزون."
+      "removeQuestion": "حذف توريد {quantity} من {resource} بتاريخ {date}؟ تُسحب الكمية من المخزون.",
+      "row": "المادة {number}",
+      "addRow": "إضافة مادة",
+      "removeRow": "إزالة السطر {number}",
+      "rowSaved": "تم الحفظ",
+      "rowUnknown": "لم يرد الخادم. أعد المحاولة: لن يُسجَّل شيء مرتين.",
+      "retry": "إعادة محاولة الأسطر المتبقية",
+      "downloadInvoice": "تنزيل الفاتورة"
     },
     "formFields": {
       "amount": "المبلغ",
@@ -1395,7 +1408,9 @@
       "resource": "المورد",
       "resourcePlaceholder": "اختر المورد",
       "quantity": "الكمية",
-      "price": "السعر الإجمالي"
+      "price": "السعر الإجمالي",
+      "project": "المشروع",
+      "projectPlaceholder": "اختر المشروع"
     },
     "errors": {
       "amountInvalid": "أدخل مبلغًا أكبر من 0",
@@ -1414,12 +1429,18 @@
     "fields": {
       "name": "الاسم",
       "plate": "رقم اللوحة",
+      "type": "النوع",
       "openingBalance": "الرصيد الافتتاحي",
       "income": "الدخل",
       "expense": "المصاريف",
       "balance": "الرصيد"
     },
+    "types": {
+      "hilux": "هيلوكس",
+      "truck": "شاحنة"
+    },
     "form": {
+      "typePlaceholder": "اختر النوع",
       "newTitle": "مركبة أو معدّة جديدة",
       "editTitle": "تعديل المركبة أو المعدّة",
       "create": "إضافة",
@@ -1795,7 +1816,8 @@
     "arrivalAdded": "تمت إضافة الحمولة",
     "arrivalUpdated": "تم حفظ تعديلات الحمولة",
     "arrivalDeleted": "تم حذف الحمولة",
-    "refiningBoxFunded": "تم تمويل صندوق التصفية"
+    "refiningBoxFunded": "تم تمويل صندوق التصفية",
+    "deliveriesAdded": "{count, plural, one {تم تسجيل التسليم} two {تم تسجيل تسليمين} few {تم تسجيل # تسليمات} other {تم تسجيل # تسليم}}"
   },
   "cash": {
     "title": "الصندوق",

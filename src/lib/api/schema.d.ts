@@ -3611,9 +3611,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The mill's active vehicles a shipment can name (`vehicle`, `passengers_vehicle`),
-         *     by name: id, name and plate number only. Read with the shipments' view right,
-         *     project-limited users included, unlike /vehicles/.
+         * @description The mill's active trucks a shipment can name (`vehicle`, `passengers_vehicle`),
+         *     by name (a Hilux or a vehicle with no type is not offered): id, name and plate number
+         *     only. Read with the shipments' view right, project-limited users included, unlike
+         *     /vehicles/.
          */
         get: operations["shipments_vehicle_choices_list"];
         put?: never;
@@ -3698,6 +3699,27 @@ export interface paths {
          *     mill's). The first download gives the delivery its invoice number.
          */
         get: operations["supplier_deliveries_invoice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-deliveries/invoice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description One invoice for several deliveries of one supplier in one project, of the same or
+         *     different resources, as a PDF. Each delivery not yet invoiced gets its invoice
+         *     number; nothing is numbered when the request is refused.
+         */
+        get: operations["supplier_deliveries_combined_invoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4304,7 +4326,10 @@ export interface components {
             id: $Read<number>;
             project: number;
             project_name: $Read<string>;
-            /** الصندوق */
+            /**
+             * الصندوق
+             * @default project
+             */
             cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display: $Read<string>;
             /** نوع العملية */
@@ -5743,7 +5768,7 @@ export interface components {
          *     * `dashboard` - لوحة التحكم
          *     * `vehicles` - المركبات والأدوات
          *     * `mines` - المناجم
-         *     * `refining_box` - Refining box
+         *     * `refining_box` - صندوق التصفية
          * @enum {string}
          */
         ModuleEnum: "accounts" | "locations" | "customers" | "shipments" | "grinding" | "refining" | "inventory" | "settlements" | "debts" | "employees" | "suppliers" | "audit" | "cash" | "daily_cash" | "accounting" | "report_schedules" | "dashboard" | "vehicles" | "mines" | "refining_box";
@@ -6470,8 +6495,11 @@ export interface components {
             id?: $Read<number>;
             project?: number;
             project_name?: $Read<string>;
-            /** الصندوق */
-            cash_box?: $Read<components["schemas"]["CashBoxEnum"]>;
+            /**
+             * الصندوق
+             * @default project
+             */
+            cash_box: $Read<components["schemas"]["CashBoxEnum"]>;
             cash_box_display?: $Read<string>;
             /** نوع العملية */
             transaction_type?: components["schemas"]["TransactionTypeEnum"];
@@ -7514,8 +7542,12 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            /** لم تُرجع الشحنة تكاليفها */
             costs_not_returned?: boolean;
-            /** Format: decimal */
+            /**
+             * وزن ذهب أكياس التجربة
+             * Format: decimal
+             */
             test_gold_weight?: string;
             refining_operations?: $Write<number[]>;
             totals?: $Read<components["schemas"]["SettlementTotals"]>;
@@ -7639,7 +7671,9 @@ export interface components {
             taxes_total?: $Read<string>;
             /** المنطقة */
             source?: string;
+            /** وكالة النقل */
             transport_agency?: string;
+            /** رقم هاتف السائق */
             driver_phone?: string;
             /** المشروع */
             project?: number;
@@ -7743,7 +7777,9 @@ export interface components {
              * Format: date-time
              */
             invoiced_at?: $Read<string | null>;
+            /** وكالة النقل */
             transport_agency?: string;
+            /** رقم هاتف السائق */
             driver_phone?: string;
             /** ملاحظات */
             notes?: string;
@@ -7966,6 +8002,8 @@ export interface components {
             name?: string;
             /** رقم اللوحة */
             plate_number?: string;
+            vehicle_type?: components["schemas"]["VehicleTypeEnum"];
+            vehicle_type_display?: $Read<string>;
             /**
              * الرصيد الافتتاحي
              * Format: decimal
@@ -8761,8 +8799,12 @@ export interface components {
             includes_passengers?: boolean;
             /** تشمل الديون */
             includes_debts?: boolean;
+            /** لم تُرجع الشحنة تكاليفها */
             costs_not_returned?: boolean;
-            /** Format: decimal */
+            /**
+             * وزن ذهب أكياس التجربة
+             * Format: decimal
+             */
             test_gold_weight?: string;
             refining_operations?: $Write<number[]>;
             totals: $Read<components["schemas"]["SettlementTotals"]>;
@@ -9062,7 +9104,9 @@ export interface components {
             taxes_total: $Read<string>;
             /** المنطقة */
             source: string;
+            /** وكالة النقل */
             transport_agency?: string;
+            /** رقم هاتف السائق */
             driver_phone?: string;
             /** المشروع */
             project: number;
@@ -9166,7 +9210,9 @@ export interface components {
              * Format: date-time
              */
             invoiced_at: $Read<string | null>;
+            /** وكالة النقل */
             transport_agency?: string;
+            /** رقم هاتف السائق */
             driver_phone?: string;
             /** ملاحظات */
             notes?: string;
@@ -9771,6 +9817,8 @@ export interface components {
             name: string;
             /** رقم اللوحة */
             plate_number: string;
+            vehicle_type: components["schemas"]["VehicleTypeEnum"];
+            vehicle_type_display: $Read<string>;
             /**
              * الرصيد الافتتاحي
              * Format: decimal
@@ -9891,6 +9939,12 @@ export interface components {
              */
             updated_at: $Read<string>;
         };
+        /**
+         * @description * `hilux` - هيلوكس
+         *     * `truck` - شاحنة
+         * @enum {string}
+         */
+        VehicleTypeEnum: "hilux" | "truck";
         /**
          * @description * `0` - الاثنين
          *     * `1` - الثلاثاء
@@ -15885,7 +15939,7 @@ export interface operations {
                  *     * `dashboard` - لوحة التحكم
                  *     * `vehicles` - المركبات والأدوات
                  *     * `mines` - المناجم
-                 *     * `refining_box` - Refining box
+                 *     * `refining_box` - صندوق التصفية
                  */
                 module?: "accounting" | "accounts" | "audit" | "cash" | "customers" | "daily_cash" | "dashboard" | "debts" | "employees" | "grinding" | "inventory" | "locations" | "mines" | "refining" | "refining_box" | "report_schedules" | "settlements" | "shipments" | "suppliers" | "vehicles";
                 /** @description Which field to use when ordering the results. */
@@ -17454,6 +17508,31 @@ export interface operations {
             };
         };
     };
+    supplier_deliveries_combined_invoice: {
+        parameters: {
+            query: {
+                format?: "json" | "pdf";
+                /** @description The deliveries' ids, comma-separated (at most 100). */
+                ids: string;
+                /** @description Language of the invoice (`ar` by default; the letterhead stays Arabic). */
+                lang?: "ar" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     supplier_payments_list: {
         parameters: {
             query?: {
@@ -18384,6 +18463,11 @@ export interface operations {
                 page_size?: number;
                 /** @description A search term. */
                 search?: string;
+                /**
+                 * @description * `hilux` - هيلوكس
+                 *     * `truck` - شاحنة
+                 */
+                vehicle_type?: "hilux" | "truck";
             };
             header?: never;
             path?: never;

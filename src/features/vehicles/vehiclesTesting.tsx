@@ -32,6 +32,8 @@ export const apiVehicle: ApiSchema<"Vehicle"> = {
   id: 7,
   name: "Toyota Hilux",
   plate_number: "1234 AB 00",
+  vehicle_type: "hilux",
+  vehicle_type_display: "Hilux",
   opening_balance: "10000.00",
   total_income: "20000.00",
   total_expense: "12000.00",

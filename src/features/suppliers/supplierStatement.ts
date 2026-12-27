@@ -37,6 +37,9 @@ export function supplierStatementFromApi(
       quantity: fromDecimal(row.quantity),
       amount: fromDecimal(row.amount),
     })),
-    entries: statement.transactions.map(accountEntryFromApi),
+    entries: statement.transactions.map((line) => ({
+      ...accountEntryFromApi(line),
+      projectId: line.project === null ? undefined : String(line.project),
+    })),
   };
 }

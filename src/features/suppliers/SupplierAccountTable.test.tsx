@@ -62,6 +62,6 @@ describe("SupplierAccountTable", () => {
     openAt("/fr/suppliers/5");
 
     await screen.findByRole("button", { name: /Facture de la livraison/ });
-    expect(screen.getAllByRole("button", { name: /Facture/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Facture de la livraison/ })).toHaveLength(1);
   });
 });
