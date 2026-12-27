@@ -1,11 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useController, useForm } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
-import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { combineDateAndTime } from "@/lib/datetime";
@@ -14,16 +13,15 @@ import { useDateTimeMessages, WhenAndNoteFields, whenOf } from "./AccountFields"
 import type { FormActions } from "./AccountFields";
 import { createDeliverySchema, isDeliveryField } from "./supplierAccount";
 import type { DeliveryValues, SupplierDelivery } from "./supplierAccount";
-import type { Supplier } from "./suppliers";
-import { addDelivery, updateDelivery } from "./suppliersApi";
+import { updateDelivery } from "./suppliersApi";
 import { useResourceLabel } from "./SupplierParts";
 
 type DeliveryFormProps = FormActions & {
-  supplier: Supplier;
-  delivery: SupplierDelivery | undefined;
+  delivery: SupplierDelivery;
 };
 
-export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: DeliveryFormProps) {
+/** Edits one delivery; new ones are recorded by NewDeliveriesForm. */
+export function DeliveryForm({ delivery, onSaved, onCancel }: DeliveryFormProps) {
   const t = useTranslations("suppliers");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
@@ -31,7 +29,6 @@ export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: Delivery
   const locale = useLocale();
   const resourceLabel = useResourceLabel();
   const saveFailure = useSaveFailure();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const messages = useDateTimeMessages();
   const schema = useMemo(
     () =>
@@ -47,11 +44,11 @@ export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: Delivery
     mode: "onTouched",
     resolver: zodResolver(schema),
     defaultValues: {
-      resource: delivery?.resource.id ?? "",
-      quantity: delivery?.quantity ?? Number.NaN,
-      price: delivery?.price ?? Number.NaN,
-      ...whenOf(delivery?.at),
-      note: delivery?.note ?? "",
+      resource: delivery.resource.id,
+      quantity: delivery.quantity,
+      price: delivery.price,
+      ...whenOf(delivery.at),
+      note: delivery.note,
     },
   });
   const { field: date } = useController({ control, name: "date" });
@@ -72,13 +69,10 @@ export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: Delivery
       return;
     }
 
-    const result =
-      delivery === undefined
-        ? await addDelivery(supplier.id, values, at, idempotencyKey)
-        : await updateDelivery(delivery, values, at);
+    const result = await updateDelivery(delivery, values, at);
 
     if (result.ok) {
-      toast(toasts(delivery === undefined ? "deliveryAdded" : "deliveryUpdated"));
+      toast(toasts("deliveryUpdated"));
       onSaved();
       return;
     }
@@ -96,28 +90,13 @@ export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: Delivery
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          {delivery === undefined ? (
-            <Select
-              id="delivery-resource"
-              label={t("formFields.resource")}
-              required
-              placeholder={t("formFields.resourcePlaceholder")}
-              options={supplier.resources.map((resource) => ({
-                value: resource.id,
-                label: resourceLabel(resource),
-              }))}
-              error={errors.resource?.message}
-              {...register("resource")}
-            />
-          ) : (
-            <ReadOnlyField
-              label={t("formFields.resource")}
-              value={resourceLabel(delivery.resource)}
-            />
-          )}
+          <ReadOnlyField
+            label={t("formFields.resource")}
+            value={resourceLabel(delivery.resource)}
+          />
         </div>
 
-        {delivery?.isInitial === true ? (
+        {delivery.isInitial ? (
           <ReadOnlyField
             label={t("formFields.quantity")}
             value={formatQuantity(delivery.quantity, locale)}
@@ -167,8 +146,8 @@ export function DeliveryForm({ supplier, delivery, onSaved, onCancel }: Delivery
         dirty={formState.isDirty}
         locked={saveFailure.unknown}
         submitting={formState.isSubmitting}
-        submitIcon={delivery === undefined ? "plus" : "circle-check"}
-        submitLabel={delivery === undefined ? t("deliveries.create") : t("form.save")}
+        submitIcon="circle-check"
+        submitLabel={t("form.save")}
         savingLabel={t("form.saving")}
         cancelLabel={common("cancel")}
         onCancel={onCancel}

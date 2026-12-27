@@ -1,6 +1,7 @@
 import {
   apiClient,
   attachmentFileName,
+  backendFieldErrors,
   deleteResult,
   idempotent,
   saveFailed,
@@ -211,18 +212,27 @@ export async function getDelivery(id: string): Promise<SupplierDelivery | undefi
   return result.response.status === 404 ? undefined : deliveryFromApi(unwrap(result));
 }
 
+type SavedDelivery =
+  { ok: true; id: string } | Extract<SaveResult<keyof DeliveryValues>, { ok: false }>;
+
 export async function addDelivery(
   supplierId: string,
   values: DeliveryValues,
   at: IsoTimestamp,
   key: string,
-): Promise<SaveResult<keyof DeliveryValues>> {
-  const { response, error } = await apiClient.POST("/api/v1/supplier-deliveries/", {
+): Promise<SavedDelivery> {
+  const { data, response, error } = await apiClient.POST("/api/v1/supplier-deliveries/", {
     params: idempotent(key),
     body: newDeliveryToApi(supplierId, values, at),
   });
 
-  return saveOutcome(response, error, deliveryErrorsFromApi);
+  if (data !== undefined) {
+    return { ok: true, id: String(data.id) };
+  }
+
+  const outcome = saveOutcome(response, error, deliveryErrorsFromApi);
+
+  return outcome.ok ? saveFailed : outcome;
 }
 
 export async function updateDelivery(
@@ -266,4 +276,33 @@ export async function getDeliveryInvoice(
         file: data,
         fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
       };
+}
+
+export type InvoiceResult = { ok: true; pdf: PdfFile } | { ok: false; reason: string | undefined };
+
+export async function getDeliveriesInvoice(
+  ids: readonly string[],
+  language: Locale,
+  fallbackName: string,
+): Promise<InvoiceResult> {
+  const { data, error, response } = await apiClient.GET("/api/v1/supplier-deliveries/invoice/", {
+    params: { query: { ids: ids.join(","), format: "pdf", lang: language } },
+    parseAs: "blob",
+  });
+
+  if (data === undefined) {
+    // A refusal is JSON, read as such whatever `parseAs` says.
+    const refused = response.status === 400 || response.status === 404;
+    const reason = refused ? Object.values(backendFieldErrors(error)).join(" ") : "";
+
+    return { ok: false, reason: reason === "" ? undefined : reason };
+  }
+
+  return {
+    ok: true,
+    pdf: {
+      file: data,
+      fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
+    },
+  };
 }

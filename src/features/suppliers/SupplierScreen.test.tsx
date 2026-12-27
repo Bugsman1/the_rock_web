@@ -124,6 +124,108 @@ describe("SupplierScreen", () => {
     );
   });
 
+  const refusal = "Stock refusé.";
+
+  async function fillTwoRows(user: ReturnType<typeof userEvent.setup>) {
+    openAt("/fr/suppliers/5?addDelivery=1");
+    const dialog = within(await screen.findByRole("dialog", { name: text.deliveries.newTitle }));
+    await user.click(dialog.getByRole("button", { name: text.deliveries.addRow }));
+
+    const resources = dialog.getAllByLabelText(text.formFields.resource, { exact: false });
+    const quantities = dialog.getAllByLabelText(text.formFields.quantity, { exact: false });
+
+    for (const select of resources) await user.selectOptions(select, "2");
+    for (const [index, input] of quantities.entries()) {
+      await user.type(input, index === 0 ? "50" : "7");
+    }
+
+    await user.click(dialog.getByRole("button", { name: text.deliveries.create }));
+
+    return dialog;
+  }
+
+  it("retries only the rows not saved, each with its own key, then offers their invoice", async () => {
+    const posts: { quantity: unknown; price: unknown; key: string | null }[] = [];
+    let ids = 10;
+    let refused = false;
+    let invoiced = "";
+    server.use(
+      http.post(`${API}/supplier-deliveries/`, async ({ request }) => {
+        const body = (await request.json()) as { quantity: string; price?: string };
+        posts.push({
+          quantity: body.quantity,
+          price: body.price,
+          key: request.headers.get("Idempotency-Key"),
+        });
+
+        if (body.quantity === "7.000" && !refused) {
+          refused = true;
+          return HttpResponse.json({ quantity: [refusal] }, { status: 400 });
+        }
+
+        ids += 1;
+        return HttpResponse.json({ ...apiDelivery, id: ids }, { status: 201 });
+      }),
+      http.get(`${API}/supplier-deliveries/invoice/`, ({ request }) => {
+        invoiced = new URL(request.url).search;
+        return HttpResponse.json({ ids: ["Refusée."] }, { status: 400 });
+      }),
+    );
+    const user = userEvent.setup();
+    const dialog = await fillTwoRows(user);
+
+    expect(await dialog.findByText(refusal)).toBeVisible();
+    expect(dialog.getByText(text.deliveries.rowSaved)).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: text.deliveries.retry }));
+    await waitFor(() => expect(dialog.getAllByText(text.deliveries.rowSaved)).toHaveLength(2));
+
+    expect(posts.map((post) => post.quantity)).toEqual(["50.000", "7.000", "7.000"]);
+    expect(posts[1]?.key).toBe(posts[2]?.key);
+    expect(posts[0]?.key).not.toBe(posts[1]?.key);
+    expect(posts[0]?.price).toBeUndefined();
+
+    await user.click(dialog.getByRole("button", { name: text.deliveries.downloadInvoice }));
+
+    expect(await dialog.findByText("Refusée.")).toBeVisible();
+    expect(invoiced).toBe("?ids=11%2C12&format=pdf&lang=fr");
+  });
+
+  it("locks a row the server did not answer for, so its retry is the same request", async () => {
+    server.use(http.post(`${API}/supplier-deliveries/`, () => HttpResponse.error()));
+    const user = userEvent.setup();
+    const dialog = await fillTwoRows(user);
+
+    expect(await dialog.findByText(text.deliveries.rowUnknown)).toBeVisible();
+    const [first, second] = dialog.getAllByLabelText(text.formFields.quantity, { exact: false });
+    expect(first).toBeDisabled();
+    expect(second).toBeEnabled();
+  });
+
+  it("asks one invoice for the deliveries chosen in the drop-down", async () => {
+    let invoiced: string | null = null;
+    server.use(
+      http.get(`${API}/supplier-deliveries/invoice/`, ({ request }) => {
+        invoiced = new URL(request.url).searchParams.get("ids");
+        return HttpResponse.json({ detail: "Introuvable." }, { status: 404 });
+      }),
+    );
+    const user = userEvent.setup();
+    openAt("/fr/suppliers/5");
+
+    const button = await screen.findByRole("button", {
+      name: text.account.selectedInvoice.replace("{count}", "0"),
+    });
+    expect(button).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: text.account.invoiceDeliveries }));
+    await user.click(screen.getByRole("checkbox", { name: /12\/10\/2026 10:00/ }));
+    await user.click(
+      screen.getByRole("button", { name: text.account.selectedInvoice.replace("{count}", "1") }),
+    );
+
+    expect(await screen.findByText("Introuvable.")).toBeVisible();
+    expect(invoiced).toBe("4");
+  });
+
   it("shows the backend's refusal on the delivery's quantity", async () => {
     server.use(
       http.patch(`${API}/supplier-deliveries/4/`, () =>

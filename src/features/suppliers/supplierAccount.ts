@@ -14,6 +14,9 @@ export type AccountEntry = {
   id: string;
   at: IsoTimestamp;
   amount: number;
+  resourceId: string | undefined;
+  /** A delivery's project, when known: it decides which deliveries fit on one invoice. */
+  projectId: string | undefined;
   resource: Pick<SuppliedResource, "kind" | "name"> | undefined;
   quantity: number | undefined;
   isInitial: boolean;
@@ -69,6 +72,41 @@ export function createDeliverySchema(
 
 export type DeliveryValues = z.infer<ReturnType<typeof createDeliverySchema>>;
 
+/** The most deliveries one invoice takes. */
+export const INVOICE_MAX_DELIVERIES = 100;
+
+/** The history gives a delivery's resource, not its project: read it from the supplier's. */
+export function withProjects(
+  entries: readonly AccountEntry[],
+  resources: readonly SuppliedResource[],
+): readonly AccountEntry[] {
+  return entries.map((entry) => ({
+    ...entry,
+    projectId: resources.find((resource) => resource.id === entry.resourceId)?.projectId,
+  }));
+}
+
+export function createDeliveriesSchema(
+  messages: DateTimeMessages & { quantityInvalid: string; priceInvalid: string },
+) {
+  const { resource, quantity, date, time, note } = createDeliverySchema(messages).shape;
+  const price = z.union([z.nan(), z.number().min(0, messages.priceInvalid)], {
+    error: messages.priceInvalid,
+  });
+
+  return z.object({
+    project: z.string(),
+    date,
+    time,
+    note,
+    rows: z.array(z.object({ key: z.string(), resource, quantity, price })),
+  });
+}
+
+export type DeliveriesValues = z.infer<ReturnType<typeof createDeliveriesSchema>>;
+
+export type DeliveryRow = DeliveriesValues["rows"][number];
+
 const paymentFields: readonly (keyof PaymentValues)[] = [
   "project",
   "amount",
@@ -101,6 +139,8 @@ export function accountEntryFromApi(entry: ApiSchema<"SupplierHistoryEntry">): A
     id: String(entry.id),
     at: entry.date,
     amount: fromDecimal(entry.amount),
+    resourceId: entry.resource === null ? undefined : String(entry.resource),
+    projectId: undefined,
     resource:
       entry.resource_name === null
         ? undefined
@@ -130,6 +170,7 @@ export function deliveryFromApi(delivery: ApiSchema<"SupplierDelivery">): Suppli
       id: String(delivery.resource),
       kind: kindNamed(delivery.resource_name),
       name: delivery.resource_name,
+      projectId: String(delivery.project),
       projectName: delivery.project_name,
     },
     quantity: fromDecimal(delivery.quantity),
@@ -160,7 +201,10 @@ export function deliveryChangesToApi(values: DeliveryValues, at: IsoTimestamp, i
 
 export function newDeliveryToApi(supplierId: string, values: DeliveryValues, at: IsoTimestamp) {
   return {
-    ...deliveryChangesToApi(values, at, false),
+    // The price is optional on a new delivery: left out when empty.
+    ...(Number.isNaN(values.price) ? {} : { price: toMoneyDecimal(values.price) }),
+    delivered_at: at,
+    notes: values.note,
     supplier: Number(supplierId),
     resource: Number(values.resource),
     quantity: toDecimal(values.quantity),

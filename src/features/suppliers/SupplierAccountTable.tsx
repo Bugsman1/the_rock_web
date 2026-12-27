@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ActionButton } from "@/components/ui/ActionLink";
@@ -7,11 +8,14 @@ import { useResourceName } from "@/components/resources/useResourceName";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
+import { MultiSelect } from "@/components/ui/MultiSelect";
 import { StatusBadge, TablePanel } from "@/components/ui/TablePanel";
 import { useCan } from "@/lib/accessContext";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { supplierHref } from "@/lib/routes";
 import type { SupplierDrawer } from "@/lib/routes";
+import { DeliveriesInvoice } from "./DeliveriesInvoice";
+import { INVOICE_MAX_DELIVERIES } from "./supplierAccount";
 import type { AccountEntry } from "./supplierAccount";
 import { BalanceAmount } from "./SupplierParts";
 import { getDeliveryInvoice } from "./suppliersApi";
@@ -109,6 +113,21 @@ export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAc
   const t = useTranslations("suppliers.account");
   const locale = useLocale();
   const resourceName = useResourceName();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const deliveries = entries.filter((entry) => entry.type === "delivery");
+  // Only those still listed: one deleted, or outside the period now shown, is dropped.
+  const chosen = deliveries.filter((entry) => selected.has(entry.id));
+  // An unknown project is left to the backend, which refuses a mix.
+  const chosenProjects = new Set(chosen.flatMap((entry) => entry.projectId ?? []));
+  const mixedProjects = chosenProjects.size > 1;
+  const tooMany = chosen.length > INVOICE_MAX_DELIVERIES;
+  const toggle = (id: string) => {
+    const next = new Set(selected);
+
+    if (!next.delete(id)) next.add(id);
+
+    setSelected(next);
+  };
   const columns: DataColumn<AccountEntry>[] = [
     {
       key: "date",
@@ -176,13 +195,50 @@ export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAc
   });
 
   return (
-    <TablePanel title={t("title")} filter={filter}>
-      <DataTable
-        columns={columns}
-        rows={entries}
-        rowKey={(entry) => entry.key}
-        empty={t("empty")}
-      />
-    </TablePanel>
+    <div className="flex flex-col gap-3">
+      {deliveries.length === 0 ? null : (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-96">
+            <MultiSelect
+              id="invoice-deliveries"
+              label={t("invoiceDeliveries")}
+              allLabel={t("chooseDeliveries")}
+              options={deliveries.map((entry) => ({
+                value: entry.id,
+                label: [
+                  formatDateTime(entry.at, locale),
+                  entry.resource === undefined ? undefined : resourceName(entry.resource),
+                  entry.quantity === undefined ? undefined : formatQuantity(entry.quantity, locale),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              }))}
+              chosen={chosen.map((entry) => entry.id)}
+              onToggle={toggle}
+            />
+          </div>
+          <DeliveriesInvoice
+            ids={chosen.map((entry) => entry.id)}
+            label={t("selectedInvoice", { count: chosen.length })}
+            disabled={chosen.length === 0 || mixedProjects || tooMany}
+          />
+          <p className="text-ink-muted text-[13px] font-semibold">
+            {mixedProjects
+              ? t("mixedProjects")
+              : tooMany
+                ? t("tooMany", { max: INVOICE_MAX_DELIVERIES })
+                : null}
+          </p>
+        </div>
+      )}
+      <TablePanel title={t("title")} filter={filter}>
+        <DataTable
+          columns={columns}
+          rows={entries}
+          rowKey={(entry) => entry.key}
+          empty={t("empty")}
+        />
+      </TablePanel>
+    </div>
   );
 }

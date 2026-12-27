@@ -90,6 +90,8 @@ describe("accountEntryFromApi", () => {
     ).toEqual({
       key: "delivery-4",
       type: "delivery",
+      resourceId: "2",
+      projectId: undefined,
       id: "4",
       at,
       amount: 300,
@@ -165,7 +167,13 @@ describe("deliveryFromApi", () => {
       }),
     ).toEqual({
       id: "4",
-      resource: { id: "2", kind: "mercury", name: "mercury", projectName: "Zouérat 1" },
+      resource: {
+        id: "2",
+        kind: "mercury",
+        name: "mercury",
+        projectId: "3",
+        projectName: "Zouérat 1",
+      },
       quantity: 100,
       price: 300,
       at,

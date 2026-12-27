@@ -1356,7 +1356,13 @@
       "invoice": "Facture",
       "invoiceLabel": "Facture de la livraison du {date}",
       "invoiceFailed": "La facture n'a pas pu être téléchargée, réessayez.",
-      "invoiceFileName": "facture-livraison-{id}-{language}.pdf"
+      "invoiceFileName": "facture-livraison-{id}-{language}.pdf",
+      "selectedInvoice": "Facture de la sélection ({count})",
+      "mixedProjects": "Une facture ne couvre qu'un seul projet.",
+      "tooMany": "Une facture prend au plus {max} livraisons.",
+      "invoicesFileName": "facture-livraisons-{language}.pdf",
+      "invoiceDeliveries": "Livraisons à facturer",
+      "chooseDeliveries": "Choisir les livraisons"
     },
     "statement": {
       "open": "Relevé de compte",
@@ -1385,7 +1391,14 @@
       "editTitle": "Modifier la livraison",
       "create": "Enregistrer la livraison",
       "removeTitle": "Supprimer la livraison",
-      "removeQuestion": "Supprimer la livraison de {quantity} de {resource} du {date} ? La quantité sera retirée du stock."
+      "removeQuestion": "Supprimer la livraison de {quantity} de {resource} du {date} ? La quantité sera retirée du stock.",
+      "row": "Ressource {number}",
+      "addRow": "Ajouter une ressource",
+      "removeRow": "Retirer la ligne {number}",
+      "rowSaved": "Enregistrée",
+      "rowUnknown": "Le serveur n'a pas répondu. Réessayez : rien ne sera créé deux fois.",
+      "retry": "Réessayer les lignes restantes",
+      "downloadInvoice": "Télécharger la facture"
     },
     "formFields": {
       "amount": "Montant",
@@ -1395,7 +1408,9 @@
       "resource": "Ressource",
       "resourcePlaceholder": "Choisir la ressource",
       "quantity": "Quantité",
-      "price": "Prix total"
+      "price": "Prix total",
+      "project": "Projet",
+      "projectPlaceholder": "Choisir le projet"
     },
     "errors": {
       "amountInvalid": "Saisissez un montant supérieur à 0",
@@ -1801,7 +1816,8 @@
     "arrivalAdded": "Arrivage ajouté",
     "arrivalUpdated": "Arrivage modifié",
     "arrivalDeleted": "Arrivage supprimé",
-    "refiningBoxFunded": "Caisse de raffinage alimentée"
+    "refiningBoxFunded": "Caisse de raffinage alimentée",
+    "deliveriesAdded": "{count, plural, one {Livraison enregistrée} other {# livraisons enregistrées}}"
   },
   "cash": {
     "title": "Caisse",

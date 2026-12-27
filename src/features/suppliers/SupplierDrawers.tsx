@@ -7,6 +7,7 @@ import { useCan } from "@/lib/accessContext";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
 import { SUPPLIERS_HREF, supplierHref } from "@/lib/routes";
 import { DeliveryForm } from "./DeliveryForm";
+import { NewDeliveriesForm } from "./NewDeliveriesForm";
 import { PaymentForm } from "./PaymentForm";
 import type { AccountEntry, SupplierDelivery, SupplierPayment } from "./supplierAccount";
 import { SupplierForm } from "./SupplierForm";
@@ -95,13 +96,11 @@ export function SupplierDrawers({ supplier, drawer, resources, projects }: Suppl
         closeLabel={common("close")}
         onClose={close}
       >
-        <DeliveryForm
-          key={delivery?.id ?? "new"}
-          supplier={supplier}
-          delivery={delivery}
-          onSaved={close}
-          onCancel={close}
-        />
+        {delivery === undefined ? (
+          <NewDeliveriesForm supplier={supplier} onClose={close} />
+        ) : (
+          <DeliveryForm key={delivery.id} delivery={delivery} onSaved={close} onCancel={close} />
+        )}
       </Drawer>
 
       <DeleteDrawer

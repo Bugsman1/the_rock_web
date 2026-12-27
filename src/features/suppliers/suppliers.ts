@@ -14,6 +14,7 @@ export type SuppliedResource = {
   id: string;
   kind: ResourceKind | undefined;
   name: string;
+  projectId: string;
   projectName: string;
 };
 
@@ -69,15 +70,19 @@ function suppliedResourceFromApi(resource: unknown): SuppliedResource[] {
     resource === null ||
     !("id" in resource) ||
     !("name" in resource) ||
+    !("project" in resource) ||
     !("project_name" in resource)
   ) {
     return [];
   }
 
-  const { id, name, project_name: projectName } = resource;
+  const { id, name, project, project_name: projectName } = resource;
 
-  return typeof id === "number" && typeof name === "string" && typeof projectName === "string"
-    ? [{ id: String(id), kind: kindNamed(name), name, projectName }]
+  return typeof id === "number" &&
+    typeof name === "string" &&
+    typeof project === "number" &&
+    typeof projectName === "string"
+    ? [{ id: String(id), kind: kindNamed(name), name, projectId: String(project), projectName }]
     : [];
 }
 
@@ -86,6 +91,7 @@ export function resourceChoiceFromApi(resource: ApiSchema<"Resource">): Supplied
     id: String(resource.id),
     kind: kindNamed(resource.name),
     name: resource.name,
+    projectId: String(resource.project),
     projectName: resource.project_name,
   };
 }

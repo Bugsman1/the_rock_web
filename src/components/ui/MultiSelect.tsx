@@ -71,7 +71,7 @@ export function MultiSelect({ id, label, allLabel, options, chosen, onToggle }: 
         <fieldset
           id={panelId}
           hidden={!open}
-          className="rounded-field border-line bg-surface shadow-card absolute inset-x-0 top-full z-20 mt-1.5 border-[1.5px] px-3 py-1"
+          className="rounded-field border-line bg-surface shadow-card absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto border-[1.5px] px-3 py-1"
         >
           <legend className="sr-only">{label}</legend>
           {options.map((option) => (
