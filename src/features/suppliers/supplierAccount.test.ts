@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   accountEntryFromApi,
+  accountRows,
+  bulkDeliveryErrorsFromApi,
   createDeliverySchema,
   createPaymentSchema,
   deliveryChangesToApi,
   deliveryErrorsFromApi,
   deliveryFromApi,
-  newDeliveryToApi,
+  newDeliveriesToApi,
   paymentErrorsFromApi,
   paymentFromApi,
   paymentToApi,
@@ -81,6 +83,7 @@ describe("accountEntryFromApi", () => {
         resource: 2,
         resource_name: "mercury",
         quantity: "100.000",
+        batch: null,
         is_initial: false,
         notes: "",
         created_by_name: "Aicha",
@@ -97,6 +100,7 @@ describe("accountEntryFromApi", () => {
       amount: 300,
       resource: { kind: "mercury", name: "mercury" },
       quantity: 100,
+      batch: null,
       isInitial: false,
       note: "",
       byName: "Aicha",
@@ -114,6 +118,7 @@ describe("accountEntryFromApi", () => {
         resource: null,
         resource_name: null,
         quantity: null,
+        batch: null,
         is_initial: false,
         notes: "Avance",
         created_by_name: null,
@@ -160,6 +165,7 @@ describe("deliveryFromApi", () => {
         delivered_at: at,
         notes: "",
         is_initial: true,
+        batch: null,
         invoice_number: null,
         invoiced_at: null,
         created_by_name: "Aicha",
@@ -194,16 +200,71 @@ describe("paymentToApi", () => {
   });
 });
 
-describe("newDeliveryToApi", () => {
-  it("sends the supplier, the resource, the quantity and the price of the whole delivery", () => {
-    expect(newDeliveryToApi("5", delivery, at)).toEqual({
+describe("newDeliveriesToApi", () => {
+  it("sends the supplier once, each row with the shared moment and notes", () => {
+    const values = {
+      project: "3",
+      date: "2026-10-12",
+      time: "10:00",
+      note: "Bidons",
+      rows: [
+        { resource: "2", quantity: 100, price: 300 },
+        { resource: "8", quantity: 5, price: Number.NaN },
+      ],
+    };
+
+    expect(newDeliveriesToApi("5", values, at)).toEqual({
       supplier: 5,
-      resource: 2,
-      quantity: "100.000",
-      price: "300",
-      delivered_at: at,
-      notes: "Bidons",
+      deliveries: [
+        { resource: 2, quantity: "100.000", price: "300", delivered_at: at, notes: "Bidons" },
+        { resource: 8, quantity: "5.000", delivered_at: at, notes: "Bidons" },
+      ],
     });
+  });
+});
+
+describe("bulkDeliveryErrorsFromApi", () => {
+  it("reads errors by row, or the message about them all", () => {
+    expect(bulkDeliveryErrorsFromApi({ deliveries: [{}, { resource: ["Non."] }] })).toEqual({
+      rows: [{}, { resource: "Non." }],
+      message: undefined,
+    });
+    expect(bulkDeliveryErrorsFromApi({ deliveries: ["Un seul projet."] })).toEqual({
+      rows: [],
+      message: "Un seul projet.",
+    });
+  });
+});
+
+describe("accountRows", () => {
+  const history = {
+    type: "delivery" as const,
+    date: at,
+    amount: "300.00",
+    resource: 2,
+    resource_name: "mercury",
+    quantity: "100.000",
+    is_initial: false,
+    notes: "",
+    created_by_name: "Aicha",
+    recorded_at: at,
+    balance: "700.00",
+  };
+
+  const line = (id: number, batch: string | null) => accountEntryFromApi({ ...history, id, batch });
+
+  it("gathers a batch's lines where its first stands, even when others lie between", () => {
+    const entries = [line(1, "a"), line(2, null), line(3, "a"), line(4, "b")];
+    const keys = (opened: string[]) => accountRows(entries, new Set(opened)).map((row) => row.key);
+
+    expect(keys([])).toEqual(["batch-a", "delivery-2", "delivery-4"]);
+    expect(keys(["a"])).toEqual([
+      "batch-a",
+      "delivery-1",
+      "delivery-3",
+      "delivery-2",
+      "delivery-4",
+    ]);
   });
 });
 

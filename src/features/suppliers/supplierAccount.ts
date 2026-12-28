@@ -19,6 +19,8 @@ export type AccountEntry = {
   projectId: string | undefined;
   resource: Pick<SuppliedResource, "kind" | "name"> | undefined;
   quantity: number | undefined;
+  /** Shared by the deliveries recorded together; null for one recorded alone and for payments. */
+  batch: string | null;
   isInitial: boolean;
   note: string;
   byName: string | null;
@@ -99,13 +101,66 @@ export function createDeliveriesSchema(
     date,
     time,
     note,
-    rows: z.array(z.object({ key: z.string(), resource, quantity, price })),
+    rows: z.array(z.object({ resource, quantity, price })),
   });
 }
 
 export type DeliveriesValues = z.infer<ReturnType<typeof createDeliveriesSchema>>;
 
 export type DeliveryRow = DeliveriesValues["rows"][number];
+
+export type AccountRow =
+  | { kind: "entry"; key: string; entry: AccountEntry; grouped: boolean }
+  | { kind: "group"; key: string; batch: string; entries: readonly AccountEntry[] };
+
+/** A batch's deliveries from the first counted to the last, whichever way they are listed:
+ * the history comes newest first, the statement oldest first. */
+export function oldestFirst(lines: readonly AccountEntry[]): readonly AccountEntry[] {
+  return lines.toSorted(
+    (one, other) => Date.parse(one.at) - Date.parse(other.at) || Number(one.id) - Number(other.id),
+  );
+}
+
+/** The lines of a batch become one row where its first line stands, followed by them when it
+ * is open. Read by batch, not by neighbours: dates can set its lines apart. A batch with one
+ * line listed stays a plain row. */
+export function accountRows(
+  entries: readonly AccountEntry[],
+  opened: ReadonlySet<string>,
+): readonly AccountRow[] {
+  const batches = new Map<string, AccountEntry[]>();
+
+  for (const entry of entries) {
+    if (entry.batch === null) continue;
+
+    batches.set(entry.batch, [...(batches.get(entry.batch) ?? []), entry]);
+  }
+
+  return entries.flatMap((entry): AccountRow[] => {
+    const { batch } = entry;
+    const lines = batch === null ? undefined : batches.get(batch);
+
+    if (batch === null || lines === undefined || lines.length < 2) {
+      return [{ kind: "entry", key: entry.key, entry, grouped: false }];
+    }
+
+    if (lines[0] !== entry) return [];
+
+    const group: AccountRow = { kind: "group", key: `batch-${batch}`, batch, entries: lines };
+
+    return opened.has(batch)
+      ? [
+          group,
+          ...lines.map((line): AccountRow => ({
+            kind: "entry",
+            key: line.key,
+            entry: line,
+            grouped: true,
+          })),
+        ]
+      : [group];
+  });
+}
 
 const paymentFields: readonly (keyof PaymentValues)[] = [
   "project",
@@ -146,6 +201,7 @@ export function accountEntryFromApi(entry: ApiSchema<"SupplierHistoryEntry">): A
         ? undefined
         : { kind: kindNamed(entry.resource_name), name: entry.resource_name },
     quantity: entry.quantity === null ? undefined : fromDecimal(entry.quantity),
+    batch: entry.batch,
     isInitial: entry.is_initial,
     note: entry.notes,
     byName: entry.created_by_name,
@@ -199,15 +255,21 @@ export function deliveryChangesToApi(values: DeliveryValues, at: IsoTimestamp, i
   };
 }
 
-export function newDeliveryToApi(supplierId: string, values: DeliveryValues, at: IsoTimestamp) {
+export function newDeliveriesToApi(
+  supplierId: string,
+  { rows, note }: DeliveriesValues,
+  at: IsoTimestamp,
+) {
   return {
-    // The price is optional on a new delivery: left out when empty.
-    ...(Number.isNaN(values.price) ? {} : { price: toMoneyDecimal(values.price) }),
-    delivered_at: at,
-    notes: values.note,
     supplier: Number(supplierId),
-    resource: Number(values.resource),
-    quantity: toDecimal(values.quantity),
+    deliveries: rows.map((row) => ({
+      // The price is optional on a new delivery: left out when empty.
+      ...(Number.isNaN(row.price) ? {} : { price: toMoneyDecimal(row.price) }),
+      delivered_at: at,
+      notes: note,
+      resource: Number(row.resource),
+      quantity: toDecimal(row.quantity),
+    })),
   };
 }
 
@@ -230,4 +292,39 @@ export function deliveryErrorsFromApi(
     ...(errors.delivered_at === undefined ? {} : { date: errors.delivered_at }),
     ...(errors.notes === undefined ? {} : { note: errors.notes }),
   };
+}
+
+const fieldErrorsSchema = z.record(z.string(), z.array(z.string()));
+
+/** A refused bulk create: {"deliveries": [{}, {"resource": ["..."]}]} by row, or messages
+ * about them all under "deliveries". */
+const bulkErrorsSchema = z.object({
+  deliveries: z.union([
+    z.array(z.string()),
+    z.array(fieldErrorsSchema),
+    z.object({ non_field_errors: z.array(z.string()) }),
+  ]),
+});
+
+export function bulkDeliveryErrorsFromApi(body: unknown): {
+  rows: readonly FieldErrors<keyof DeliveryValues>[];
+  message: string | undefined;
+} {
+  const parsed = bulkErrorsSchema.safeParse(body);
+  const errors = parsed.success ? parsed.data.deliveries : [];
+  const list = Array.isArray(errors) ? errors : errors.non_field_errors;
+  const messages = list.filter((item) => typeof item === "string");
+  const rows = list
+    .filter((item) => typeof item !== "string")
+    .map((row) =>
+      deliveryErrorsFromApi(
+        Object.fromEntries(
+          Object.entries(row).flatMap(([field, [message]]) =>
+            message === undefined ? [] : [[field, message]],
+          ),
+        ),
+      ),
+    );
+
+  return { rows, message: messages.length === 0 ? undefined : messages.join(" ") };
 }

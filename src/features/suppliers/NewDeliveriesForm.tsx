@@ -4,7 +4,7 @@ import { useController, useFieldArray, useForm, useWatch } from "react-hook-form
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/Button";
 import { DrawerActions } from "@/components/ui/Drawer";
-import { FormError } from "@/components/ui/FieldError";
+import { FormError, useSaveFailure } from "@/components/ui/FieldError";
 import { Icon } from "@/components/ui/Icon";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
@@ -12,17 +12,14 @@ import { useToast } from "@/components/ui/Toast";
 import { combineDateAndTime } from "@/lib/datetime";
 import { useDateTimeMessages, WhenAndNoteFields, whenOf } from "./AccountFields";
 import { DeliveriesInvoice } from "./DeliveriesInvoice";
-import { createDeliveriesSchema, INVOICE_MAX_DELIVERIES, isDeliveryField } from "./supplierAccount";
+import { createDeliveriesSchema, INVOICE_MAX_DELIVERIES } from "./supplierAccount";
 import type { DeliveriesValues, DeliveryRow } from "./supplierAccount";
 import { useResourceLabel } from "./SupplierParts";
 import type { Supplier } from "./suppliers";
-import { addDelivery } from "./suppliersApi";
-
-/** A row's last refused or unanswered save. */
-type Failure = { message: string | undefined; unknown: boolean };
+import { addDeliveries } from "./suppliersApi";
 
 function emptyRow(): DeliveryRow {
-  return { key: crypto.randomUUID(), resource: "", quantity: Number.NaN, price: Number.NaN };
+  return { resource: "", quantity: Number.NaN, price: Number.NaN };
 }
 
 type NewDeliveriesFormProps = {
@@ -30,8 +27,8 @@ type NewDeliveriesFormProps = {
   onClose: () => void;
 };
 
-/** Several resources received at once: the API takes one delivery per request, so each row is
- * sent on its own, with its own Idempotency-Key, and a saved row is never sent again. */
+/** Several resources received at once, saved together or not at all. One Idempotency-Key for
+ * the form: a retry after no answer sends the same request again and creates nothing twice. */
 export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps) {
   const t = useTranslations("suppliers");
   const common = useTranslations("common");
@@ -68,8 +65,9 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
   const { fields, append, remove } = useFieldArray({ control, name: "rows" });
   const { field: date } = useController({ control, name: "date" });
   const { field: time } = useController({ control, name: "time" });
-  const [saved, setSaved] = useState<Readonly<Record<string, string>>>({});
-  const [failures, setFailures] = useState<Readonly<Record<string, Failure>>>({});
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [savedIds, setSavedIds] = useState<readonly string[]>();
+  const saveFailure = useSaveFailure();
   const { errors, isSubmitting } = formState;
 
   const project = useWatch({ control, name: "project" });
@@ -80,58 +78,48 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
   const roomForRow =
     fields.length < INVOICE_MAX_DELIVERIES &&
     (resources.length === 0 || fields.length < resources.length);
-  const savedIds = fields.flatMap((row) => saved[row.key] ?? []);
-  const done = savedIds.length === fields.length;
-  const unanswered = fields.some((row) => failures[row.key]?.unknown === true);
-  // What every delivery shares stays as sent once one was, or may have been, saved.
-  const sharedLocked = savedIds.length > 0 || unanswered || isSubmitting;
+  const done = savedIds !== undefined;
+  // What may have been saved is sent again as it was.
+  const locked = done || saveFailure.unknown || isSubmitting;
 
   async function onSubmit(values: DeliveriesValues) {
+    saveFailure.clear();
+
     const at = combineDateAndTime(values.date, values.time);
 
-    if (at === undefined) return;
-
-    const ids: Record<string, string> = { ...saved };
-    const failed: Record<string, Failure> = {};
-
-    for (const [index, row] of values.rows.entries()) {
-      if (ids[row.key] !== undefined) continue;
-
-      const result = await addDelivery(supplier.id, { ...values, ...row }, at, row.key);
-
-      if (result.ok) {
-        ids[row.key] = result.id;
-        setSaved({ ...ids });
-        continue;
-      }
-
-      for (const [field, message] of Object.entries(result.fieldErrors)) {
-        if (!isDeliveryField(field)) continue;
-
-        if (field === "date" || field === "time" || field === "note") {
-          setError(field, { message });
-        } else {
-          setError(`rows.${index}.${field}`, { message });
-        }
-      }
-
-      const unknown = result.unknown === true;
-      failed[row.key] = { message: result.message, unknown };
-
-      // The server does not answer: the next rows would not be saved either.
-      if (unknown) break;
+    if (at === undefined) {
+      saveFailure.fail();
+      return;
     }
 
-    setFailures(failed);
+    const result = await addDeliveries(supplier.id, values, at, idempotencyKey);
 
-    if (values.rows.every((row) => ids[row.key] !== undefined)) {
-      toast(toasts("deliveriesAdded", { count: values.rows.length }));
+    if (result.ok) {
+      setSavedIds(result.ids);
+      toast(toasts("deliveriesAdded", { count: result.ids.length }));
+      return;
     }
+
+    // The date and the note are every row's: a refusal of either is shown on the shared field.
+    for (const errorsOfRow of [result.fieldErrors, ...result.rowErrors]) {
+      if (errorsOfRow.date !== undefined) setError("date", { message: errorsOfRow.date });
+      if (errorsOfRow.note !== undefined) setError("note", { message: errorsOfRow.note });
+    }
+
+    result.rowErrors.forEach((errorsOfRow, index) => {
+      for (const field of ["resource", "quantity", "price"] as const) {
+        const message = errorsOfRow[field];
+
+        if (message !== undefined) setError(`rows.${index}.${field}`, { message });
+      }
+    });
+
+    saveFailure.report(result);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      <fieldset disabled={sharedLocked} className="grid gap-4 sm:grid-cols-2">
+      <fieldset disabled={locked} className="grid gap-4 sm:grid-cols-2">
         {projects.length > 1 ? (
           <div className="sm:col-span-2">
             <Select
@@ -163,15 +151,13 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
       </fieldset>
 
       {fields.map((field, index) => {
-        const isSaved = saved[field.key] !== undefined;
-        const failure = failures[field.key];
         const rowErrors = errors.rows?.[index];
         const number = index + 1;
 
         return (
           <fieldset
             key={field.id}
-            disabled={isSaved || failure?.unknown === true || isSubmitting}
+            disabled={locked}
             className="border-line rounded-card grid gap-4 border-[1.5px] p-4 sm:grid-cols-2"
           >
             <legend className="text-ink px-1 text-[14px] font-bold">
@@ -217,23 +203,12 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
               {...register(`rows.${index}.price`, { valueAsNumber: true })}
             />
 
-            {isSaved ? (
+            {done ? (
               <p className="text-success-700 text-[14px] font-bold sm:col-span-2">
                 {t("deliveries.rowSaved")}
               </p>
             ) : null}
-            {!isSaved && failure !== undefined ? (
-              <div className="sm:col-span-2">
-                <FormError
-                  message={
-                    failure.unknown
-                      ? t("deliveries.rowUnknown")
-                      : (failure.message ?? common("saveFailed"))
-                  }
-                />
-              </div>
-            ) : null}
-            {!isSaved && failure?.unknown !== true && fields.length > 1 ? (
+            {!done && !saveFailure.unknown && fields.length > 1 ? (
               <div className="sm:col-span-2">
                 <Button
                   variant="secondary"
@@ -250,7 +225,7 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
         );
       })}
 
-      {roomForRow && !sharedLocked ? (
+      {roomForRow && !locked ? (
         <div>
           <Button variant="secondary" width="auto" onClick={() => append(emptyRow())}>
             <Icon name="plus" />
@@ -259,9 +234,15 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
         </div>
       ) : null}
 
-      {!done && savedIds.length > 0 && !isSubmitting ? (
-        <DeliveriesInvoice ids={savedIds} label={t("deliveries.downloadInvoice")} />
-      ) : null}
+      {saveFailure.failure === undefined ? null : (
+        <FormError
+          message={
+            saveFailure.unknown
+              ? t("deliveries.unknown")
+              : (saveFailure.failure.message ?? common("saveFailed"))
+          }
+        />
+      )}
 
       {done ? (
         <div className="border-line bg-surface -mx-6 -mb-6 flex flex-wrap items-center gap-3 border-t-[1.5px] px-6 py-4">
@@ -276,9 +257,7 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
           dirty={formState.isDirty}
           submitting={isSubmitting}
           submitIcon="plus"
-          submitLabel={
-            Object.keys(failures).length > 0 ? t("deliveries.retry") : t("deliveries.create")
-          }
+          submitLabel={saveFailure.unknown ? t("deliveries.retry") : t("deliveries.create")}
           savingLabel={t("form.saving")}
           cancelLabel={common("cancel")}
           onCancel={onClose}

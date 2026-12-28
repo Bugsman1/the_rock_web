@@ -7,18 +7,20 @@ import { isLocale } from "@/i18n/locales";
 import { useResourceName } from "@/components/resources/useResourceName";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { DataTable } from "@/components/ui/DataTable";
+import { Icon } from "@/components/ui/Icon";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { StatusBadge, TablePanel } from "@/components/ui/TablePanel";
 import { useCan } from "@/lib/accessContext";
 import { formatDateTime, formatMoney, formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import { supplierHref } from "@/lib/routes";
 import type { SupplierDrawer } from "@/lib/routes";
 import { DeliveriesInvoice } from "./DeliveriesInvoice";
-import { INVOICE_MAX_DELIVERIES } from "./supplierAccount";
-import type { AccountEntry } from "./supplierAccount";
+import { accountRows, INVOICE_MAX_DELIVERIES, oldestFirst } from "./supplierAccount";
+import type { AccountEntry, AccountRow } from "./supplierAccount";
 import { BalanceAmount } from "./SupplierParts";
-import { getDeliveryInvoice } from "./suppliersApi";
+import { getBatchDeliveryIds, getDeliveriesInvoice, getDeliveryInvoice } from "./suppliersApi";
 
 function editDrawerOf(entry: AccountEntry): SupplierDrawer {
   return entry.type === "payment" ? { payment: entry.id } : { delivery: entry.id };
@@ -97,6 +99,48 @@ function EntryActions({
   );
 }
 
+/** One invoice for the whole batch, whatever part of it is listed. */
+function BatchInvoice({ batch, date }: { batch: string; date: string }) {
+  const t = useTranslations("suppliers.account");
+  const locale = useLocale();
+  const [reason, setReason] = useState<string>();
+  const { loading, failed, preview, open, close } = usePdfPreview(async (language) => {
+    setReason(undefined);
+    const ids = await getBatchDeliveryIds(batch);
+
+    if (ids === undefined || ids.length === 0) return undefined;
+
+    const result = await getDeliveriesInvoice(ids, language, t("invoicesFileName", { language }));
+
+    if (result.ok) return result.pdf;
+
+    setReason(result.reason);
+    return undefined;
+  });
+
+  return (
+    <div className="flex justify-end gap-1">
+      <ActionButton
+        icon="file-type-pdf"
+        variant="ghost"
+        busy={loading}
+        ariaLabel={t("batchInvoiceLabel", { date })}
+        onClick={() => {
+          if (isLocale(locale)) void open(locale);
+        }}
+      >
+        {t("batchInvoice")}
+      </ActionButton>
+      {failed ? (
+        <span role="alert" className="text-danger-700 self-center text-[12px] font-semibold">
+          {reason ?? t("invoiceFailed")}
+        </span>
+      ) : null}
+      <PdfPreviewDialog preview={preview} onClose={close} />
+    </div>
+  );
+}
+
 function typeLabelKey(entry: AccountEntry) {
   if (entry.isInitial) return "initial";
 
@@ -128,60 +172,127 @@ export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAc
 
     setSelected(next);
   };
-  const columns: DataColumn<AccountEntry>[] = [
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleBatch = (batch: string) => {
+    const next = new Set(opened);
+
+    if (!next.delete(batch)) next.add(batch);
+
+    setOpened(next);
+  };
+  // A group reads "first – last" when its dates differ.
+  const datesOf = (lines: readonly AccountEntry[]) =>
+    [...new Set(oldestFirst(lines).map((line) => formatDateTime(line.at, locale)))]
+      .filter((_, index, all) => index === 0 || index === all.length - 1)
+      .join(" – ");
+  const sharedBy = (lines: readonly AccountEntry[], read: (line: AccountEntry) => string) => {
+    const values = new Set(lines.map(read));
+
+    return values.size === 1 ? [...values][0] : undefined;
+  };
+  const amountOf = (entry: AccountEntry) =>
+    entry.type === "delivery" ? -entry.amount : entry.amount;
+  const note = (text: string | undefined) =>
+    text === undefined || text === "" ? (
+      "—"
+    ) : (
+      <span dir="auto" title={text} className="block truncate">
+        {text}
+      </span>
+    );
+  const columns: DataColumn<AccountRow>[] = [
     {
       key: "date",
       header: t("columns.date"),
       className: "text-ink-muted font-semibold",
-      cell: (entry) => formatDateTime(entry.at, locale),
+      cell: (row) =>
+        row.kind === "entry" ? (
+          <span className={cn(row.grouped && "ps-6")}>{formatDateTime(row.entry.at, locale)}</span>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={opened.has(row.batch)}
+            onClick={() => toggleBatch(row.batch)}
+            className="text-ink flex cursor-pointer items-center gap-1.5 font-bold"
+          >
+            <Icon
+              name="chevron-down"
+              className={cn("h-4 w-4", !opened.has(row.batch) && "-rotate-90 rtl:rotate-90")}
+            />
+            {datesOf(row.entries)}
+          </button>
+        ),
     },
     {
       key: "type",
       header: t("columns.type"),
-      cell: (entry) => <StatusBadge label={t(`types.${typeLabelKey(entry)}`)} />,
+      cell: (row) => (
+        <StatusBadge
+          label={t(row.kind === "entry" ? `types.${typeLabelKey(row.entry)}` : "types.delivery")}
+        />
+      ),
     },
     {
       key: "resource",
       header: t("columns.resource"),
       className: "text-ink font-semibold",
-      cell: ({ resource, quantity }) =>
-        resource === undefined || quantity === undefined
+      cell: (row) => {
+        if (row.kind === "group") return t("batchCount", { count: row.entries.length });
+
+        const { resource, quantity } = row.entry;
+
+        return resource === undefined || quantity === undefined
           ? "—"
-          : `${resourceName(resource)} · ${formatQuantity(quantity, locale)}`,
+          : `${resourceName(resource)} · ${formatQuantity(quantity, locale)}`;
+      },
     },
     {
       key: "amount",
       header: t("columns.amount"),
       align: "end",
       className: "text-ink font-bold",
-      cell: (entry) =>
-        formatMoney(entry.type === "delivery" ? -entry.amount : entry.amount, locale),
+      cell: (row) =>
+        formatMoney(
+          row.kind === "entry"
+            ? amountOf(row.entry)
+            : row.entries.reduce((total, line) => total + amountOf(line), 0),
+          locale,
+        ),
     },
     {
       key: "balance",
       header: t("columns.balance"),
       align: "end",
       className: "text-ink font-bold",
-      cell: (entry) => <BalanceAmount balance={entry.balance} />,
+      // A group's is the balance after all of it, with any line counted in between.
+      cell: (row) => (
+        <BalanceAmount
+          balance={
+            row.kind === "entry"
+              ? row.entry.balance
+              : (oldestFirst(row.entries).at(-1)?.balance ?? 0)
+          }
+        />
+      ),
     },
     {
       key: "note",
       header: t("columns.note"),
       className: "text-ink-muted max-w-60 font-semibold",
-      cell: (entry) =>
-        entry.note === "" ? (
-          "—"
-        ) : (
-          <span dir="auto" title={entry.note} className="block truncate">
-            {entry.note}
-          </span>
-        ),
+      cell: (row) =>
+        note(row.kind === "entry" ? row.entry.note : sharedBy(row.entries, (line) => line.note)),
     },
     {
       key: "by",
       header: t("columns.by"),
       className: "text-ink font-semibold",
-      cell: (entry) => <span dir="auto">{entry.byName ?? "—"}</span>,
+      cell: (row) => (
+        <span dir="auto">
+          {(row.kind === "entry"
+            ? row.entry.byName
+            : sharedBy(row.entries, (line) => line.byName ?? "")) || "—"}
+        </span>
+      ),
     },
   ];
 
@@ -191,7 +302,12 @@ export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAc
     hideHeader: true,
     align: "end",
     interactive: true,
-    cell: (entry) => <EntryActions supplierId={supplierId} entry={entry} />,
+    cell: (row) =>
+      row.kind === "entry" ? (
+        <EntryActions supplierId={supplierId} entry={row.entry} />
+      ) : (
+        <BatchInvoice batch={row.batch} date={datesOf(row.entries)} />
+      ),
   });
 
   return (
@@ -234,8 +350,8 @@ export function SupplierAccountTable({ supplierId, entries, filter }: SupplierAc
       <TablePanel title={t("title")} filter={filter}>
         <DataTable
           columns={columns}
-          rows={entries}
-          rowKey={(entry) => entry.key}
+          rows={accountRows(entries, opened)}
+          rowKey={(row) => row.key}
           empty={t("empty")}
         />
       </TablePanel>

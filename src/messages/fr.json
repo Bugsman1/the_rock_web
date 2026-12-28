@@ -1375,7 +1375,10 @@
       "tooMany": "Une facture prend au plus {max} livraisons.",
       "invoicesFileName": "facture-livraisons-{language}.pdf",
       "invoiceDeliveries": "Livraisons à facturer",
-      "chooseDeliveries": "Choisir les livraisons"
+      "chooseDeliveries": "Choisir les livraisons",
+      "batchCount": "{count, plural, one {# livraison} other {# livraisons}}",
+      "batchInvoice": "Télécharger la facture",
+      "batchInvoiceLabel": "Facture groupée des livraisons du {date}"
     },
     "statement": {
       "open": "Relevé de compte",
@@ -1409,9 +1412,9 @@
       "addRow": "Ajouter une ressource",
       "removeRow": "Retirer la ligne {number}",
       "rowSaved": "Enregistrée",
-      "rowUnknown": "Le serveur n'a pas répondu. Réessayez : rien ne sera créé deux fois.",
-      "retry": "Réessayer les lignes restantes",
-      "downloadInvoice": "Télécharger la facture"
+      "retry": "Réessayer",
+      "downloadInvoice": "Télécharger la facture",
+      "unknown": "Le serveur n'a pas répondu. Réessayez : rien ne sera créé deux fois."
     },
     "formFields": {
       "amount": "Montant",
