@@ -74,6 +74,12 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
 
   const project = useWatch({ control, name: "project" });
   const resources = supplier.resources.filter((resource) => resource.projectId === project);
+  const rows = useWatch({ control, name: "rows" });
+  const chosen = new Set(rows.map((row) => row.resource));
+  // Each resource goes in one row: no row is offered once every resource has one.
+  const roomForRow =
+    fields.length < INVOICE_MAX_DELIVERIES &&
+    (resources.length === 0 || fields.length < resources.length);
   const savedIds = fields.flatMap((row) => saved[row.key] ?? []);
   const done = savedIds.length === fields.length;
   const unanswered = fields.some((row) => failures[row.key]?.unknown === true);
@@ -178,10 +184,11 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
                 label={t("formFields.resource")}
                 required
                 placeholder={t("formFields.resourcePlaceholder")}
-                options={resources.map((resource) => ({
-                  value: resource.id,
-                  label: resourceLabel(resource),
-                }))}
+                options={resources
+                  .filter(
+                    (resource) => resource.id === rows[index]?.resource || !chosen.has(resource.id),
+                  )
+                  .map((resource) => ({ value: resource.id, label: resourceLabel(resource) }))}
                 error={rowErrors?.resource?.message}
                 {...register(`rows.${index}.resource`)}
               />
@@ -243,30 +250,26 @@ export function NewDeliveriesForm({ supplier, onClose }: NewDeliveriesFormProps)
         );
       })}
 
-      {fields.length < INVOICE_MAX_DELIVERIES ? (
+      {roomForRow && !sharedLocked ? (
         <div>
-          <Button
-            variant="secondary"
-            width="auto"
-            disabled={isSubmitting}
-            onClick={() => append(emptyRow())}
-          >
+          <Button variant="secondary" width="auto" onClick={() => append(emptyRow())}>
             <Icon name="plus" />
             {t("deliveries.addRow")}
           </Button>
         </div>
       ) : null}
 
-      {savedIds.length > 0 && !isSubmitting ? (
+      {!done && savedIds.length > 0 && !isSubmitting ? (
         <DeliveriesInvoice ids={savedIds} label={t("deliveries.downloadInvoice")} />
       ) : null}
 
       {done ? (
-        <div className="border-line bg-surface -mx-6 -mb-6 border-t-[1.5px] px-6 py-4">
+        <div className="border-line bg-surface -mx-6 -mb-6 flex flex-wrap items-center gap-3 border-t-[1.5px] px-6 py-4">
           <Button variant="primary" width="auto" onClick={onClose}>
             <Icon name="circle-check" />
             {common("close")}
           </Button>
+          <DeliveriesInvoice ids={savedIds} label={t("deliveries.downloadInvoice")} />
         </div>
       ) : (
         <DrawerActions

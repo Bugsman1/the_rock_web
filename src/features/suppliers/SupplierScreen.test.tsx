@@ -127,6 +127,12 @@ describe("SupplierScreen", () => {
   const refusal = "Stock refusé.";
 
   async function fillTwoRows(user: ReturnType<typeof userEvent.setup>) {
+    const lime = { ...apiSupplier.resources[0], id: 8, name: "Chaux" };
+    server.use(
+      http.get(`${API}/suppliers/5/`, () =>
+        HttpResponse.json({ ...apiSupplier, resources: [...apiSupplier.resources, lime] }),
+      ),
+    );
     openAt("/fr/suppliers/5?addDelivery=1");
     const dialog = within(await screen.findByRole("dialog", { name: text.deliveries.newTitle }));
     await user.click(dialog.getByRole("button", { name: text.deliveries.addRow }));
@@ -134,7 +140,9 @@ describe("SupplierScreen", () => {
     const resources = dialog.getAllByLabelText(text.formFields.resource, { exact: false });
     const quantities = dialog.getAllByLabelText(text.formFields.quantity, { exact: false });
 
-    for (const select of resources) await user.selectOptions(select, "2");
+    for (const [index, select] of resources.entries()) {
+      await user.selectOptions(select, index === 0 ? "2" : "8");
+    }
     for (const [index, input] of quantities.entries()) {
       await user.type(input, index === 0 ? "50" : "7");
     }
@@ -143,6 +151,22 @@ describe("SupplierScreen", () => {
 
     return dialog;
   }
+
+  it("hides a chosen resource from the other rows, and the add button once creating", async () => {
+    server.use(
+      http.post(`${API}/supplier-deliveries/`, () =>
+        HttpResponse.json(apiDelivery, { status: 201 }),
+      ),
+    );
+    const user = userEvent.setup();
+    const dialog = await fillTwoRows(user);
+    const [first, second] = dialog.getAllByLabelText(text.formFields.resource, { exact: false });
+
+    expect(first?.querySelector('option[value="8"]')).toBeNull();
+    expect(second?.querySelector('option[value="2"]')).toBeNull();
+    await waitFor(() => expect(dialog.getAllByText(text.deliveries.rowSaved)).toHaveLength(2));
+    expect(dialog.queryByRole("button", { name: text.deliveries.addRow })).toBeNull();
+  });
 
   it("retries only the rows not saved, each with its own key, then offers their invoice", async () => {
     const posts: { quantity: unknown; price: unknown; key: string | null }[] = [];
