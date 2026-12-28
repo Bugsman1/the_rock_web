@@ -79,6 +79,7 @@ export function apiEmployee(
     end_date: null,
     accrued_until: "2026-10-28",
     absent_days: 0,
+    suspended_since: null,
     accrued_salary: "395860.2903225806451612903226",
     withdrawn_amount: "60000.00",
     debts_amount: "0.00",

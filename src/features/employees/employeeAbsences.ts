@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
-import { isIsoDate, requiredIsoDate } from "@/lib/datetime";
+import { dayBefore, isIsoDate, requiredIsoDate } from "@/lib/datetime";
 
 export type Absence = {
   id: string;
   from: string;
-  to: string;
+  to: string | undefined;
   days: number;
   reason: string;
   byName: string | null;
@@ -42,19 +42,47 @@ export function absenceFromApi(absence: ApiSchema<"EmployeeAbsence">): Absence {
   return {
     id: String(absence.id),
     from: absence.start_date,
-    to: absence.end_date ?? absence.start_date,
+    to: absence.end_date ?? undefined,
     days: absence.days,
     reason: absence.reason ?? "",
     byName: absence.created_by_name,
   };
 }
 
-export function absenceToApi(values: AbsenceValues) {
+export function suspensionOf(absences: readonly Absence[]): Absence | undefined {
+  return absences.find((absence) => absence.to === undefined);
+}
+
+export function absenceToApi(values: AbsenceValues, ongoing: boolean) {
   return {
     start_date: values.from,
-    end_date: values.to === "" ? values.from : values.to,
+    end_date: ongoing ? null : values.to === "" ? values.from : values.to,
     reason: values.reason,
   };
+}
+
+export function createResumeSchema(
+  suspension: Absence,
+  messages: { required: string; dateInvalid: string; returnBeforeStart: string },
+) {
+  return z.object({
+    returnOn: requiredIsoDate(messages).refine(
+      (value) => value > suspension.from,
+      messages.returnBeforeStart,
+    ),
+  });
+}
+
+export type ResumeValues = z.infer<ReturnType<typeof createResumeSchema>>;
+
+export function resumeToApi(values: ResumeValues) {
+  return { end_date: dayBefore(values.returnOn) };
+}
+
+export function resumeErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof ResumeValues> {
+  const message = errors.end_date ?? errors.start_date;
+
+  return message === undefined ? {} : { returnOn: message };
 }
 
 export function absenceErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof AbsenceValues> {

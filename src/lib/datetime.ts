@@ -49,6 +49,13 @@ export function isIsoDate(value: string): boolean {
   return match !== null && isCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
+export function dayBefore(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) - 1));
+
+  return date.toISOString().slice(0, 10);
+}
+
 export function isoDateToDisplay(value: string): string {
   const match = ISO_DATE_PATTERN.exec(value);
 

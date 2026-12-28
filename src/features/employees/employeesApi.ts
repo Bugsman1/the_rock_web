@@ -12,8 +12,14 @@ import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import type { JobTitle } from "./employeeJobs";
-import { absenceErrorsFromApi, absenceFromApi, absenceToApi } from "./employeeAbsences";
-import type { Absence, AbsenceValues } from "./employeeAbsences";
+import {
+  absenceErrorsFromApi,
+  absenceFromApi,
+  absenceToApi,
+  resumeErrorsFromApi,
+  resumeToApi,
+} from "./employeeAbsences";
+import type { Absence, AbsenceValues, ResumeValues } from "./employeeAbsences";
 import {
   employeeCountsFromApi,
   employeeErrorsFromApi,
@@ -229,11 +235,12 @@ export async function getAbsences(employee: string): Promise<readonly Absence[]>
 export async function addAbsence(
   employee: string,
   values: AbsenceValues,
+  ongoing: boolean,
   key: string,
 ): Promise<SaveResult<keyof AbsenceValues>> {
   const { response, error } = await apiClient.POST("/api/v1/employee-absences/", {
     params: idempotent(key),
-    body: { ...absenceToApi(values), employee: Number(employee) },
+    body: { ...absenceToApi(values, ongoing), employee: Number(employee) },
   });
 
   return saveOutcome(response, error, absenceErrorsFromApi);
@@ -242,13 +249,26 @@ export async function addAbsence(
 export async function updateAbsence(
   id: string,
   values: AbsenceValues,
+  ongoing: boolean,
 ): Promise<SaveResult<keyof AbsenceValues>> {
   const { response, error } = await apiClient.PATCH("/api/v1/employee-absences/{id}/", {
     params: { path: { id: Number(id) } },
-    body: absenceToApi(values),
+    body: absenceToApi(values, ongoing),
   });
 
   return saveOutcome(response, error, absenceErrorsFromApi);
+}
+
+export async function resumeAbsence(
+  id: string,
+  values: ResumeValues,
+): Promise<SaveResult<keyof ResumeValues>> {
+  const { response, error } = await apiClient.PATCH("/api/v1/employee-absences/{id}/", {
+    params: { path: { id: Number(id) } },
+    body: resumeToApi(values),
+  });
+
+  return saveOutcome(response, error, resumeErrorsFromApi);
 }
 
 export async function deleteAbsence(id: string): Promise<DeleteResult> {

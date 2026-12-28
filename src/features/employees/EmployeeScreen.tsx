@@ -15,6 +15,7 @@ import { DebtDrawers } from "./DebtsTab";
 import { DeleteDrawer } from "@/components/ui/DeleteDrawer";
 import { EmployeeForm } from "./EmployeeForm";
 import { EmployeeActions, EmployeeDetails, EmployeeTabs } from "./EmployeeSections";
+import { suspensionOf } from "./employeeAbsences";
 import { isEnteredByHand } from "./employeeDebts";
 import { getDebtPayments, getDebts } from "./employeeDebtsApi";
 import {
@@ -51,7 +52,7 @@ export async function employeeLoader({ params, request }: LoaderFunctionArgs) {
   const employee = (await getEmployee(params.employee ?? "")) ?? notFound();
   const [withdrawals, absences, debts, payments, monthlySalaries, refinings] = await Promise.all([
     getWithdrawals(employee.id),
-    employee.paidPerGram ? [] : getAbsences(employee.id),
+    getAbsences(employee.id),
     getDebts(employee.id),
     getDebtPayments(employee.id),
     employee.paidPerGram ? [] : getMonthlySalaries(employee.id),
@@ -80,6 +81,9 @@ export async function employeeLoader({ params, request }: LoaderFunctionArgs) {
       edit: "absence",
       remove: "deleteAbsence",
     }),
+    suspension: suspensionOf(absences),
+    suspending: search.get("suspend") === "1",
+    resuming: search.get("resume") === "1",
     debtDrawers: recordDrawers(debts, search, {
       add: "addDebt",
       edit: "debt",
@@ -109,6 +113,9 @@ export function EmployeeScreen() {
     editingWithdrawal,
     removingWithdrawal,
     absenceDrawers,
+    suspension,
+    suspending,
+    resuming,
     debtDrawers,
     paymentDrawers,
   } = useLoaderData<typeof employeeLoader>();
@@ -142,9 +149,13 @@ export function EmployeeScreen() {
         refinings={refinings}
       />
 
-      {employee.paidPerGram ? null : (
-        <AbsenceDrawers employee={employee} drawers={absenceDrawers} />
-      )}
+      <AbsenceDrawers
+        employee={employee}
+        drawers={absenceDrawers}
+        suspension={suspension}
+        suspending={suspending}
+        resuming={resuming}
+      />
 
       <DebtDrawers employee={employee} debtDrawers={debtDrawers} paymentDrawers={paymentDrawers} />
 

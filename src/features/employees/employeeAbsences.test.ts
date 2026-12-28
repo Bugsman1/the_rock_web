@@ -4,7 +4,11 @@ import {
   absenceFromApi,
   absenceToApi,
   createAbsenceSchema,
+  createResumeSchema,
   isAbsenceField,
+  resumeErrorsFromApi,
+  resumeToApi,
+  suspensionOf,
 } from "./employeeAbsences";
 import { apiAbsence } from "./employeesTesting";
 
@@ -59,19 +63,60 @@ describe("absences from and to the backend", () => {
   });
 
   it("sends one day when no end date is typed", () => {
-    expect(absenceToApi({ from: "2026-10-05", to: "", reason: "" })).toEqual({
+    expect(absenceToApi({ from: "2026-10-05", to: "", reason: "" }, false)).toEqual({
       start_date: "2026-10-05",
       end_date: "2026-10-05",
       reason: "",
     });
-    expect(absenceToApi({ from: "2026-10-05", to: "2026-10-09", reason: "Congé" })).toMatchObject({
-      end_date: "2026-10-09",
+    expect(
+      absenceToApi({ from: "2026-10-05", to: "2026-10-09", reason: "Congé" }, false),
+    ).toMatchObject({ end_date: "2026-10-09" });
+  });
+
+  it("sends no end date for a suspension", () => {
+    expect(absenceToApi({ from: "2026-10-05", to: "", reason: "Congé" }, true)).toEqual({
+      start_date: "2026-10-05",
+      end_date: null,
+      reason: "Congé",
     });
+  });
+
+  it("reads a suspension as an absence with no end date", () => {
+    const suspension = absenceFromApi(apiAbsence(5, { end_date: null }));
+    expect(suspension.to).toBeUndefined();
+    expect(suspensionOf([absenceFromApi(apiAbsence(4)), suspension])).toBe(suspension);
+    expect(suspensionOf([absenceFromApi(apiAbsence(4))])).toBeUndefined();
   });
 
   it("puts the backend's messages on the form's fields", () => {
     expect(
       absenceErrorsFromApi({ start_date: "Déjà absent", end_date: "Après la fin", employee: "x" }),
     ).toEqual({ from: "Déjà absent", to: "Après la fin" });
+  });
+});
+
+describe("coming back from a suspension", () => {
+  const suspension = absenceFromApi(apiAbsence(5, { end_date: null }));
+  const resume = createResumeSchema(suspension, {
+    required: "required",
+    dateInvalid: "date",
+    returnBeforeStart: "returnBeforeStart",
+  });
+
+  it("needs a return date after the suspension's first day", () => {
+    expect(issues(resume.safeParse({ returnOn: "" }))).toEqual([["returnOn", "required"]]);
+    expect(issues(resume.safeParse({ returnOn: "2026-10-05" }))).toEqual([
+      ["returnOn", "returnBeforeStart"],
+    ]);
+    expect(resume.safeParse({ returnOn: "2026-10-06" }).success).toBe(true);
+  });
+
+  it("ends the suspension the day before the return", () => {
+    expect(resumeToApi({ returnOn: "2026-11-01" })).toEqual({ end_date: "2026-10-31" });
+  });
+
+  it("puts the backend's message on the return date", () => {
+    expect(resumeErrorsFromApi({ end_date: "Trop tôt" })).toEqual({ returnOn: "Trop tôt" });
+    expect(resumeErrorsFromApi({ reason: "x" })).toEqual({});
   });
 });

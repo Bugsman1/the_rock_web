@@ -1063,6 +1063,8 @@
       "by": "Par",
       "action": "Action",
       "absentDays": "Jours retenus",
+      "suspendedSince": "Suspendu depuis le",
+      "returnOn": "Date de retour",
       "salaryDebtLeft": "Dette sur salaire restante",
       "otherDebtLeft": "Autre dette restante",
       "description": "Description",
@@ -1088,6 +1090,7 @@
       "amountInvalid": "Saisissez un montant supérieur à zéro",
       "endBeforeStart": "La date de fin ne peut pas précéder la date d'embauche",
       "absenceEndBeforeStart": "La date de fin ne peut pas précéder la date de début",
+      "returnBeforeSuspension": "La date de retour doit suivre le début de la suspension",
       "costInvalid": "Saisissez un coût supérieur à zéro",
       "openingBalanceInvalid": "Saisissez un montant positif ou nul"
     },
@@ -1130,6 +1133,16 @@
       "title": "Affinages",
       "earned": "Gagné",
       "empty": "Aucun affinage"
+    },
+    "suspension": {
+      "suspend": "Suspendre",
+      "title": "Suspendre l'employé",
+      "submit": "Suspendre",
+      "suspended": "Suspendu",
+      "ongoing": "Jusqu'au retour",
+      "resume": "Enregistrer le retour",
+      "resumeTitle": "Retour de l'employé",
+      "resumeSubmit": "Enregistrer le retour"
     },
     "absences": {
       "title": "Jours retenus",
@@ -1771,6 +1784,8 @@
     "absenceAdded": "Retenue enregistrée",
     "absenceUpdated": "Retenue modifiée",
     "absenceDeleted": "Retenue supprimée",
+    "employeeSuspended": "Employé suspendu",
+    "employeeResumed": "Retour enregistré",
     "employeeDebtAdded": "Dette enregistrée",
     "employeeDebtUpdated": "Dette modifiée",
     "employeeDebtDeleted": "Dette supprimée",

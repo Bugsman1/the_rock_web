@@ -5015,6 +5015,8 @@ export interface components {
             /** Format: date */
             accrued_until: $Read<string>;
             absent_days: $Read<number>;
+            /** Format: date */
+            suspended_since: $Read<string | null>;
             /** Format: decimal */
             accrued_salary: $Read<string>;
             /** Format: decimal */
@@ -5071,8 +5073,9 @@ export interface components {
             updated_at: $Read<string>;
         };
         /**
-         * @description Days of unpaid absence, deducted from the salary at the day's rate. Dates within the
-         *     employment and no day twice are checked by the view, under the employee's lock.
+         * @description Days of unpaid absence, deducted from the salary at the day's rate; a null end date
+         *     suspends the employee until it is given. Dates within the employment and no day twice are
+         *     checked by the view, under the employee's lock.
          */
         EmployeeAbsence: {
             id: $Read<number>;
@@ -5085,8 +5088,8 @@ export interface components {
              */
             start_date: string;
             /** Format: date */
-            end_date?: string;
-            /** @description The days deducted: each calendar day but the 31st. */
+            end_date?: string | null;
+            /** @description The days deducted: each calendar day but the 31st; a suspension's, up to yesterday. */
             days: $Read<number>;
             /** السبب */
             reason?: string;
@@ -6855,6 +6858,8 @@ export interface components {
             /** Format: date */
             accrued_until?: $Read<string>;
             absent_days?: $Read<number>;
+            /** Format: date */
+            suspended_since?: $Read<string | null>;
             /** Format: decimal */
             accrued_salary?: $Read<string>;
             /** Format: decimal */
@@ -6911,8 +6916,9 @@ export interface components {
             updated_at?: $Read<string>;
         };
         /**
-         * @description Days of unpaid absence, deducted from the salary at the day's rate. Dates within the
-         *     employment and no day twice are checked by the view, under the employee's lock.
+         * @description Days of unpaid absence, deducted from the salary at the day's rate; a null end date
+         *     suspends the employee until it is given. Dates within the employment and no day twice are
+         *     checked by the view, under the employee's lock.
          */
         PatchedEmployeeAbsence: {
             id?: $Read<number>;
@@ -6925,8 +6931,8 @@ export interface components {
              */
             start_date?: string;
             /** Format: date */
-            end_date?: string;
-            /** @description The days deducted: each calendar day but the 31st. */
+            end_date?: string | null;
+            /** @description The days deducted: each calendar day but the 31st; a suspension's, up to yesterday. */
             days?: $Read<number>;
             /** السبب */
             reason?: string;

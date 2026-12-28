@@ -34,6 +34,14 @@ export function EmployeeDetails({ employee }: { employee: Employee }) {
           { label: t("fields.matricule"), value: employee.matricule },
           { label: t("fields.job"), value: t(`jobTitles.${employee.job}`) },
           { label: t("fields.phone"), value: employee.phone, dir: "ltr" },
+          ...(employee.suspendedSince === undefined
+            ? []
+            : [
+                {
+                  label: t("fields.suspendedSince"),
+                  value: formatDate(employee.suspendedSince, locale),
+                },
+              ]),
           {
             label: employee.paidPerGram ? t("fields.costPerGram") : t("fields.monthlySalary"),
             value: formatMoney(currentPay(employee), locale),
@@ -55,8 +63,8 @@ export function EmployeeDetails({ employee }: { employee: Employee }) {
                   label: t("fields.accruedUntil"),
                   value: formatDate(employee.accruedUntil, locale),
                 },
-                { label: t("fields.absentDays"), value: formatCount(employee.absentDays, locale) },
               ]),
+          { label: t("fields.absentDays"), value: formatCount(employee.absentDays, locale) },
           ...(employee.openingBalance === undefined
             ? []
             : [
@@ -95,17 +103,27 @@ export function EmployeeActions({ employee }: { employee: Employee }) {
             <Icon name="plus" />
             {t("withdrawals.new")}
           </ButtonLink>
-          {employee.paidPerGram ? null : (
-            <ButtonLink href={employeeHref(employee.id, "addAbsence")} variant="secondary">
-              <Icon name="plus" />
-              {t("absences.new")}
+          <ButtonLink href={employeeHref(employee.id, "addAbsence")} variant="secondary">
+            <Icon name="plus" />
+            {t("absences.new")}
+          </ButtonLink>
+          {employee.suspendedSince === undefined ? (
+            <ButtonLink href={employeeHref(employee.id, "suspend")} variant="secondary">
+              <Icon name="cancel" />
+              {t("suspension.suspend")}
             </ButtonLink>
-          )}
+          ) : null}
           <ButtonLink href={employeeHref(employee.id, "addDebt")} variant="secondary">
             <Icon name="plus" />
             {t("debts.new")}
           </ButtonLink>
         </>
+      ) : null}
+      {can("employees", "edit") && employee.suspendedSince !== undefined ? (
+        <ButtonLink href={employeeHref(employee.id, "resume")} variant="primary">
+          <Icon name="player-play" />
+          {t("suspension.resume")}
+        </ButtonLink>
       ) : null}
       {can("employees", "edit") ? (
         <ButtonLink href={employeeHref(employee.id, "edit")} variant="secondary">
@@ -159,6 +177,11 @@ export function EmployeeTabs({
       label: t("tabs.debts"),
       content: <DebtsLedger employee={employee} debts={debts} payments={payments} />,
     },
+    {
+      id: "deductions",
+      label: t("tabs.deductions"),
+      content: <AbsencesTab employee={employee} absences={absences} />,
+    },
   ];
   const pay = employee.paidPerGram
     ? [
@@ -193,11 +216,6 @@ export function EmployeeTabs({
         },
       ]
     : [
-        {
-          id: "deductions",
-          label: t("tabs.deductions"),
-          content: <AbsencesTab employee={employee} absences={absences} />,
-        },
         {
           id: "salaries",
           label: t("tabs.salaries"),

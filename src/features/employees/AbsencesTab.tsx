@@ -1,11 +1,12 @@
 import { useLocale, useTranslations } from "use-intl";
+import { useCan } from "@/lib/accessContext";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { TablePanel } from "@/components/ui/TablePanel";
 import { formatCount, formatDate } from "@/lib/format";
 import { employeeHref } from "@/lib/routes";
-import { AbsenceForm } from "./AbsenceForm";
+import { AbsenceForm, ResumeForm } from "./AbsenceForm";
 import { DeleteDrawer } from "@/components/ui/DeleteDrawer";
 import type { Absence } from "./employeeAbsences";
 import type { Employee } from "./employees";
@@ -51,7 +52,8 @@ function AbsencesTable({
       key: "to",
       header: t("fields.to"),
       className: "text-ink-muted font-semibold",
-      cell: (absence) => formatDate(absence.to, locale),
+      cell: (absence) =>
+        absence.to === undefined ? t("suspension.ongoing") : formatDate(absence.to, locale),
     },
     {
       key: "days",
@@ -98,31 +100,66 @@ export function AbsencesTab({ employee, absences }: AbsencesTabProps) {
 type AbsenceDrawersProps = {
   employee: Employee;
   drawers: RecordDrawers<Absence>;
+  suspension: Absence | undefined;
+  suspending: boolean;
+  resuming: boolean;
 };
 
-export function AbsenceDrawers({ employee, drawers }: AbsenceDrawersProps) {
+function formTitle(absence: Absence | undefined, ongoing: boolean) {
+  if (absence !== undefined) return "absences.editTitle";
+
+  return ongoing ? "suspension.title" : "absences.newTitle";
+}
+
+export function AbsenceDrawers({
+  employee,
+  drawers,
+  suspension,
+  suspending,
+  resuming,
+}: AbsenceDrawersProps) {
   const t = useTranslations("employees");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const locale = useLocale();
+  const can = useCan();
   const { close, formOpen, formRecord, removeOpen } = useRecordDrawers(employee, drawers);
   const { removing } = drawers;
+  const suspendOpen = suspending && suspension === undefined && can("employees", "add");
+  const ongoing = formRecord === undefined ? suspendOpen : formRecord.to === undefined;
 
   return (
     <>
       <Drawer
-        open={formOpen}
-        title={formRecord === undefined ? t("absences.newTitle") : t("absences.editTitle")}
+        open={formOpen || suspendOpen}
+        title={t(formTitle(formRecord, ongoing))}
         closeLabel={common("close")}
         onClose={close}
       >
         <AbsenceForm
-          key={formRecord?.id ?? "new"}
+          key={formRecord?.id ?? (ongoing ? "suspend" : "new")}
           employee={employee}
           absence={formRecord}
+          ongoing={ongoing}
           onCancel={close}
           onSaved={close}
         />
+      </Drawer>
+
+      <Drawer
+        open={resuming && suspension !== undefined && can("employees", "edit")}
+        title={t("suspension.resumeTitle")}
+        closeLabel={common("close")}
+        onClose={close}
+      >
+        {suspension === undefined ? null : (
+          <ResumeForm
+            employee={employee}
+            suspension={suspension}
+            onCancel={close}
+            onSaved={close}
+          />
+        )}
       </Drawer>
 
       <DeleteDrawer
@@ -131,7 +168,8 @@ export function AbsenceDrawers({ employee, drawers }: AbsenceDrawersProps) {
         title={t("absences.removeTitle")}
         question={t("absences.removeQuestion", {
           from: removing === undefined ? "" : formatDate(removing.from, locale),
-          to: removing === undefined ? "" : formatDate(removing.to, locale),
+          to:
+            removing?.to === undefined ? t("suspension.ongoing") : formatDate(removing.to, locale),
         })}
         deletedMessage={toasts("absenceDeleted")}
         onDelete={() =>

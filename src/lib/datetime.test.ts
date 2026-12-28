@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addHours,
   combineDateAndTime,
+  dayBefore,
   durationParts,
   hoursBetween,
   isSameDay,
@@ -33,6 +34,14 @@ describe("isIsoDate", () => {
   it("rejects an impossible day or another format", () => {
     expect(isIsoDate("2026-02-30")).toBe(false);
     expect(isIsoDate("08/10/2026")).toBe(false);
+  });
+});
+
+describe("dayBefore", () => {
+  it("gives the previous calendar day, across months and years", () => {
+    expect(dayBefore("2026-10-08")).toBe("2026-10-07");
+    expect(dayBefore("2026-03-01")).toBe("2026-02-28");
+    expect(dayBefore("2027-01-01")).toBe("2026-12-31");
   });
 });
 

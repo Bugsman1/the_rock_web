@@ -418,6 +418,8 @@ export type EmployeeDrawer =
   | "withdraw"
   | "raise"
   | "addAbsence"
+  | "suspend"
+  | "resume"
   | "addDebt"
   | "addPayment"
   | Partial<Record<EmployeeRecordAction, string>>;

@@ -140,3 +140,76 @@ describe("an employee's days deducted", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+function serveSuspension() {
+  serveProjects([11]);
+  serveEmployeeData([apiEmployee(7, { suspended_since: "2026-10-05" })]);
+  serveEmployeeRecords({
+    absences: [apiAbsence(4, { end_date: null, days: 20, reason: "Congé" })],
+  });
+}
+
+describe("a suspended employee", () => {
+  it("is suspended from a start date, with no end date sent", async () => {
+    serveAbsences();
+    const sent = capture("post", "/employee-absences/");
+    const user = userEvent.setup();
+    openAt("/fr/employees/7");
+
+    await user.click(await screen.findByRole("link", { name: text.suspension.suspend }));
+
+    const drawer = within(await screen.findByRole("dialog", { name: text.suspension.title }));
+    expect(drawer.queryByLabelText(text.fields.to)).toBeNull();
+    await user.type(drawer.getByLabelText(text.fields.from), "12/10/2026");
+    await user.type(drawer.getByLabelText(text.fields.reason), "Congé");
+    await user.click(drawer.getByRole("button", { name: text.suspension.submit }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sent).toEqual([
+      { employee: 7, start_date: "2026-10-12", end_date: null, reason: "Congé" },
+    ]);
+  });
+
+  it("shows the suspension as running until the return", async () => {
+    serveSuspension();
+    openAt("/fr/employees/7");
+
+    expect(await screen.findByText(text.fields.suspendedSince)).toBeVisible();
+    expect(screen.queryByRole("link", { name: text.suspension.suspend })).toBeNull();
+    await openTab(text.tabs.deductions);
+    expect(rowsOf(text.absences.title).map((row) => cellsOf(row).slice(0, 4))).toEqual([
+      ["05/10/2026", text.suspension.ongoing, "20", "Congé"],
+    ]);
+  });
+
+  it("comes back on a return date after the suspension's start", async () => {
+    serveSuspension();
+    const sent = capture("patch", "/employee-absences/4/");
+    const user = userEvent.setup();
+    openAt("/fr/employees/7");
+
+    await user.click(await screen.findByRole("link", { name: text.suspension.resume }));
+
+    const drawer = within(await screen.findByRole("dialog", { name: text.suspension.resumeTitle }));
+    await user.type(drawer.getByLabelText(text.fields.returnOn), "05/10/2026");
+    await user.click(drawer.getByRole("button", { name: text.suspension.resumeSubmit }));
+    expect(await drawer.findByText(text.errors.returnBeforeSuspension)).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await user.clear(drawer.getByLabelText(text.fields.returnOn));
+    await user.type(drawer.getByLabelText(text.fields.returnOn), "01/11/2026");
+    await user.click(drawer.getByRole("button", { name: text.suspension.resumeSubmit }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sent).toEqual([{ end_date: "2026-10-31" }]);
+  });
+
+  it("offers neither suspending nor coming back to a role that can only view", async () => {
+    serveSuspension();
+    openAt("/fr/employees/7?resume=1", viewOnly);
+
+    expect(await screen.findByText(text.fields.suspendedSince)).toBeVisible();
+    expect(screen.queryByRole("link", { name: text.suspension.resume })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

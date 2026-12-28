@@ -1063,6 +1063,8 @@
       "by": "بواسطة",
       "action": "إجراء",
       "absentDays": "الأيام المخصومة",
+      "suspendedSince": "موقوف منذ",
+      "returnOn": "تاريخ العودة",
       "salaryDebtLeft": "دين الراتب المتبقي",
       "otherDebtLeft": "الدين الآخر المتبقي",
       "description": "الوصف",
@@ -1088,6 +1090,7 @@
       "amountInvalid": "أدخل مبلغًا أكبر من صفر",
       "endBeforeStart": "تاريخ النهاية لا يمكن أن يسبق تاريخ البدء",
       "absenceEndBeforeStart": "تاريخ النهاية لا يمكن أن يسبق تاريخ البداية",
+      "returnBeforeSuspension": "تاريخ العودة يجب أن يكون بعد بداية الإيقاف",
       "costInvalid": "أدخل سعرًا أكبر من صفر",
       "openingBalanceInvalid": "أدخل مبلغًا موجبًا أو صفرًا"
     },
@@ -1130,6 +1133,16 @@
       "title": "التصفيات",
       "earned": "المستحق",
       "empty": "لا توجد تصفية"
+    },
+    "suspension": {
+      "suspend": "إيقاف الحساب",
+      "title": "إيقاف حساب الموظف",
+      "submit": "إيقاف الحساب",
+      "suspended": "موقوف",
+      "ongoing": "حتى العودة",
+      "resume": "تسجيل العودة",
+      "resumeTitle": "عودة الموظف",
+      "resumeSubmit": "تسجيل العودة"
     },
     "absences": {
       "title": "الأيام المخصومة",
@@ -1771,6 +1784,8 @@
     "absenceAdded": "تم تسجيل الخصم",
     "absenceUpdated": "تم حفظ الخصم",
     "absenceDeleted": "تم حذف الخصم",
+    "employeeSuspended": "تم إيقاف حساب الموظف",
+    "employeeResumed": "تم تسجيل عودة الموظف",
     "employeeDebtAdded": "تم تسجيل الدين",
     "employeeDebtUpdated": "تم حفظ الدين",
     "employeeDebtDeleted": "تم حذف الدين",

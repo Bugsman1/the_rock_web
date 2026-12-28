@@ -229,6 +229,16 @@ describe("a project's employees", () => {
     expect(drawer.getByText(text.fields.costPerGram).nextSibling).toHaveTextContent(money(40));
   });
 
+  it("keeps a suspended employee in the list, marked suspended", async () => {
+    serveProjects([11]);
+    serveEmployeeData([apiEmployee(7), apiEmployee(8, { suspended_since: "2026-10-05" })]);
+    openAt("/fr/employees/projects/11");
+
+    await screen.findByRole("cell", { name: "EMP-8" });
+    expect(within(rowOf("EMP-8")).getByText(text.suspension.suspended)).toBeVisible();
+    expect(within(rowOf("EMP-7")).queryByText(text.suspension.suspended)).toBeNull();
+  });
+
   it("shows a gold refiner's pay per gram in the list", async () => {
     serveProjects([11]);
     serveEmployeeData([apiRefiner(9, { project: 11 })]);

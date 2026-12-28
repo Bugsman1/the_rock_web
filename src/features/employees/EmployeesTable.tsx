@@ -4,6 +4,7 @@ import { ActionLink } from "@/components/ui/ActionLink";
 import { DataTable } from "@/components/ui/DataTable";
 import type { DataColumn } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/Select";
+import { StatusBadge } from "@/components/ui/TablePanel";
 import { useCan } from "@/lib/accessContext";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatMoney } from "@/lib/format";
@@ -62,7 +63,14 @@ export function EmployeesTable({
       key: "name",
       header: t("fields.name"),
       className: "text-ink font-semibold",
-      cell: (employee) => <span dir="auto">{employee.name}</span>,
+      cell: (employee) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <span dir="auto">{employee.name}</span>
+          {employee.suspendedSince === undefined ? null : (
+            <StatusBadge label={t("suspension.suspended")} tone="warning" />
+          )}
+        </span>
+      ),
     },
     {
       key: "job",

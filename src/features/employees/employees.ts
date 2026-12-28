@@ -32,6 +32,7 @@ export type Employee = {
   endedOn: string | undefined;
   accruedUntil: string;
   absentDays: number;
+  suspendedSince: string | undefined;
   earned: number;
   withdrawn: number;
   balance: number;
@@ -174,6 +175,7 @@ export function employeeFromApi(employee: ApiSchema<"Employee">): Employee {
     endedOn: employee.end_date ?? undefined,
     accruedUntil: employee.accrued_until,
     absentDays: employee.absent_days,
+    suspendedSince: employee.suspended_since ?? undefined,
     earned: fromDecimal(employee.accrued_salary),
     withdrawn: fromDecimal(employee.withdrawn_amount),
     balance: fromDecimal(employee.balance),
