@@ -18,16 +18,19 @@ import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import {
   accountEntryFromApi,
+  bulkDeliveryErrorsFromApi,
   deliveryChangesToApi,
   deliveryErrorsFromApi,
   deliveryFromApi,
-  newDeliveryToApi,
+  INVOICE_MAX_DELIVERIES,
+  newDeliveriesToApi,
   paymentErrorsFromApi,
   paymentFromApi,
   paymentToApi,
 } from "./supplierAccount";
 import type {
   AccountEntry,
+  DeliveriesValues,
   DeliveryValues,
   PaymentValues,
   SupplierDelivery,
@@ -212,27 +215,53 @@ export async function getDelivery(id: string): Promise<SupplierDelivery | undefi
   return result.response.status === 404 ? undefined : deliveryFromApi(unwrap(result));
 }
 
-type SavedDelivery =
-  { ok: true; id: string } | Extract<SaveResult<keyof DeliveryValues>, { ok: false }>;
+type SavedDeliveries =
+  | { ok: true; ids: readonly string[] }
+  | (Extract<SaveResult<keyof DeliveryValues>, { ok: false }> & {
+      rowErrors: ReturnType<typeof bulkDeliveryErrorsFromApi>["rows"];
+    });
 
-export async function addDelivery(
+/** All the rows are saved, as one batch, or none is. */
+export async function addDeliveries(
   supplierId: string,
-  values: DeliveryValues,
+  values: DeliveriesValues,
   at: IsoTimestamp,
   key: string,
-): Promise<SavedDelivery> {
-  const { data, response, error } = await apiClient.POST("/api/v1/supplier-deliveries/", {
+): Promise<SavedDeliveries> {
+  const { data, response, error } = await apiClient.POST("/api/v1/supplier-deliveries/bulk/", {
     params: idempotent(key),
-    body: newDeliveryToApi(supplierId, values, at),
+    body: newDeliveriesToApi(supplierId, values, at),
   });
 
   if (data !== undefined) {
-    return { ok: true, id: String(data.id) };
+    return { ok: true, ids: data.map((delivery) => String(delivery.id)) };
   }
 
   const outcome = saveOutcome(response, error, deliveryErrorsFromApi);
 
-  return outcome.ok ? saveFailed : outcome;
+  if (outcome.ok) return { ...saveFailed, rowErrors: [] };
+  if (response.status !== 400) return { ...outcome, rowErrors: [] };
+
+  const { rows, message } = bulkDeliveryErrorsFromApi(error);
+  const messages = [outcome.message, message].filter((part) => part !== undefined);
+  const inFields = rows.some((row) => Object.keys(row).length > 0);
+
+  return {
+    ok: false,
+    fieldErrors: outcome.fieldErrors,
+    failed: messages.length > 0 || !inFields,
+    ...(messages.length === 0 ? {} : { message: messages.join(" ") }),
+    rowErrors: rows,
+  };
+}
+
+/** Every delivery of a batch, even those a period or a project filter leaves out. */
+export async function getBatchDeliveryIds(batch: string): Promise<readonly string[] | undefined> {
+  const { data } = await apiClient.GET("/api/v1/supplier-deliveries/", {
+    params: { query: { batch, page_size: INVOICE_MAX_DELIVERIES } },
+  });
+
+  return data?.results.map((delivery) => String(delivery.id));
 }
 
 export async function updateDelivery(

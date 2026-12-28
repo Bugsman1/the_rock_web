@@ -3707,6 +3707,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-deliveries/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Several deliveries of one supplier to one project at once ({"supplier",
+         *     "deliveries": [{"resource", "quantity", "price", "delivered_at", "notes"}]}, up to
+         *     MAX_BULK_DELIVERIES): all recorded, or none when one is refused. Each is
+         *     audit-logged and moves the stock like a single create. They share a `batch`, and one
+         *     `delivered_at` (now) where none is given, to be shown together. Their ids, given to
+         *     /supplier-deliveries/invoice/?ids=, print them on one invoice.
+         */
+        post: operations["supplier_deliveries_bulk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier-deliveries/invoice/": {
         parameters: {
             query?: never;
@@ -4274,6 +4298,27 @@ export interface components {
         BalanceStatusEnum: "advance" | "owed" | "settled";
         /** @enum {unknown} */
         BlankEnum: "";
+        /** @description One of several deliveries recorded at once: what differs between them. */
+        BulkDeliveryItem: {
+            resource: number;
+            /**
+             * الكمية
+             * Format: decimal
+             */
+            quantity: string;
+            /**
+             * السعر
+             * Format: decimal
+             */
+            price?: string;
+            /**
+             * تاريخ التوريد
+             * Format: date-time
+             */
+            delivered_at?: string;
+            /** ملاحظات */
+            notes?: string;
+        };
         /**
          * @description One grinder of a bulk create: its code (unique, soft-deleted grinders' too) and
          *     status (active by default).
@@ -4974,6 +5019,11 @@ export interface components {
          * @enum {string}
          */
         DebtStatusEnum: "open" | "partially_paid" | "paid";
+        /** @description Several deliveries of one supplier to one project: all recorded, or none. */
+        DeliveryBulkCreate: {
+            supplier: number;
+            deliveries: components["schemas"]["BulkDeliveryItem"][];
+        };
         /**
          * @description ModelSerializer whose generated unique checks (unique=True fields) also see soft-deleted
          *     rows: they keep their value in the database's unique index, so missing them would turn a
@@ -7923,6 +7973,11 @@ export interface components {
             notes?: string;
             /** الكمية الأولية */
             is_initial?: $Read<boolean>;
+            /**
+             * دفعة التوريد
+             * Format: uuid
+             */
+            batch?: $Read<string | null>;
             /** رقم الفاتورة */
             invoice_number?: $Read<string | null>;
             /**
@@ -9485,6 +9540,11 @@ export interface components {
             notes?: string;
             /** الكمية الأولية */
             is_initial: $Read<boolean>;
+            /**
+             * دفعة التوريد
+             * Format: uuid
+             */
+            batch: $Read<string | null>;
             /** رقم الفاتورة */
             invoice_number: $Read<string | null>;
             /**
@@ -9516,6 +9576,8 @@ export interface components {
             resource_name: string | null;
             /** Format: decimal */
             quantity: string | null;
+            /** Format: uuid */
+            batch: string | null;
             is_initial: boolean;
             notes: string;
             created_by_name: string | null;
@@ -9611,6 +9673,8 @@ export interface components {
             resource_name: string | null;
             /** Format: decimal */
             quantity: string | null;
+            /** Format: uuid */
+            batch: string | null;
             is_initial: boolean;
             notes: string;
             created_by_name: string | null;
@@ -17325,6 +17389,7 @@ export interface operations {
     supplier_deliveries_list: {
         parameters: {
             query?: {
+                batch?: string;
                 delivered_at__date__gte?: string;
                 delivered_at__date__lte?: string;
                 /** @description Which field to use when ordering the results. */
@@ -17504,6 +17569,34 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    supplier_deliveries_bulk_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryBulkCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeliveryBulkCreate"];
+                "multipart/form-data": components["schemas"]["DeliveryBulkCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDelivery"][];
                 };
             };
         };

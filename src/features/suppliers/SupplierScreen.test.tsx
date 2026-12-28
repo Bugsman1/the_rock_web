@@ -109,14 +109,18 @@ describe("SupplierScreen", () => {
       expect(sent).toEqual([
         {
           method: "POST",
-          path: "/supplier-deliveries/",
+          path: "/supplier-deliveries/bulk/",
           body: {
             supplier: 5,
-            resource: 2,
-            quantity: "50.000",
-            price: "200",
-            delivered_at: expect.any(String),
-            notes: "",
+            deliveries: [
+              {
+                resource: 2,
+                quantity: "50.000",
+                price: "200",
+                delivered_at: expect.any(String),
+                notes: "",
+              },
+            ],
           },
           key: expect.any(String),
         },
@@ -152,10 +156,10 @@ describe("SupplierScreen", () => {
     return dialog;
   }
 
-  it("hides a chosen resource from the other rows, and the add button once creating", async () => {
+  it("hides a chosen resource from the other rows, and the add button once saved", async () => {
     server.use(
-      http.post(`${API}/supplier-deliveries/`, () =>
-        HttpResponse.json(apiDelivery, { status: 201 }),
+      http.post(`${API}/supplier-deliveries/bulk/`, () =>
+        HttpResponse.json([apiDelivery, { ...apiDelivery, id: 5 }], { status: 201 }),
       ),
     );
     const user = userEvent.setup();
@@ -168,27 +172,26 @@ describe("SupplierScreen", () => {
     expect(dialog.queryByRole("button", { name: text.deliveries.addRow })).toBeNull();
   });
 
-  it("retries only the rows not saved, each with its own key, then offers their invoice", async () => {
-    const posts: { quantity: unknown; price: unknown; key: string | null }[] = [];
-    let ids = 10;
-    let refused = false;
+  it("shows a refused row's error, sends all rows again, then offers their invoice", async () => {
+    const posts: { quantities: string[]; key: string | null }[] = [];
     let invoiced = "";
     server.use(
-      http.post(`${API}/supplier-deliveries/`, async ({ request }) => {
-        const body = (await request.json()) as { quantity: string; price?: string };
+      http.post(`${API}/supplier-deliveries/bulk/`, async ({ request }) => {
+        const body = (await request.json()) as { deliveries: { quantity: string }[] };
         posts.push({
-          quantity: body.quantity,
-          price: body.price,
+          quantities: body.deliveries.map((delivery) => delivery.quantity),
           key: request.headers.get("Idempotency-Key"),
         });
 
-        if (body.quantity === "7.000" && !refused) {
-          refused = true;
-          return HttpResponse.json({ quantity: [refusal] }, { status: 400 });
-        }
-
-        ids += 1;
-        return HttpResponse.json({ ...apiDelivery, id: ids }, { status: 201 });
+        return posts.length === 1
+          ? HttpResponse.json({ deliveries: [{}, { quantity: [refusal] }] }, { status: 400 })
+          : HttpResponse.json(
+              [
+                { ...apiDelivery, id: 11 },
+                { ...apiDelivery, id: 12 },
+              ],
+              { status: 201 },
+            );
       }),
       http.get(`${API}/supplier-deliveries/invoice/`, ({ request }) => {
         invoiced = new URL(request.url).search;
@@ -199,14 +202,15 @@ describe("SupplierScreen", () => {
     const dialog = await fillTwoRows(user);
 
     expect(await dialog.findByText(refusal)).toBeVisible();
-    expect(dialog.getByText(text.deliveries.rowSaved)).toBeVisible();
-    await user.click(dialog.getByRole("button", { name: text.deliveries.retry }));
+    expect(dialog.queryByText(text.deliveries.rowSaved)).toBeNull();
+    await user.click(dialog.getByRole("button", { name: text.deliveries.create }));
     await waitFor(() => expect(dialog.getAllByText(text.deliveries.rowSaved)).toHaveLength(2));
 
-    expect(posts.map((post) => post.quantity)).toEqual(["50.000", "7.000", "7.000"]);
-    expect(posts[1]?.key).toBe(posts[2]?.key);
-    expect(posts[0]?.key).not.toBe(posts[1]?.key);
-    expect(posts[0]?.price).toBeUndefined();
+    expect(posts.map((post) => post.quantities)).toEqual([
+      ["50.000", "7.000"],
+      ["50.000", "7.000"],
+    ]);
+    expect(posts[1]?.key).toBe(posts[0]?.key);
 
     await user.click(dialog.getByRole("button", { name: text.deliveries.downloadInvoice }));
 
@@ -214,15 +218,16 @@ describe("SupplierScreen", () => {
     expect(invoiced).toBe("?ids=11%2C12&format=pdf&lang=fr");
   });
 
-  it("locks a row the server did not answer for, so its retry is the same request", async () => {
-    server.use(http.post(`${API}/supplier-deliveries/`, () => HttpResponse.error()));
+  it("locks the rows the server did not answer for, so the retry is the same request", async () => {
+    server.use(http.post(`${API}/supplier-deliveries/bulk/`, () => HttpResponse.error()));
     const user = userEvent.setup();
     const dialog = await fillTwoRows(user);
 
-    expect(await dialog.findByText(text.deliveries.rowUnknown)).toBeVisible();
-    const [first, second] = dialog.getAllByLabelText(text.formFields.quantity, { exact: false });
-    expect(first).toBeDisabled();
-    expect(second).toBeEnabled();
+    expect(await dialog.findByText(text.deliveries.unknown)).toBeVisible();
+    for (const input of dialog.getAllByLabelText(text.formFields.quantity, { exact: false })) {
+      expect(input).toBeDisabled();
+    }
+    expect(dialog.getByRole("button", { name: text.deliveries.retry })).toBeEnabled();
   });
 
   it("asks one invoice for the deliveries chosen in the drop-down", async () => {

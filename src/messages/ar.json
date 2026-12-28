@@ -1362,7 +1362,10 @@
       "tooMany": "تشمل الفاتورة {max} تسليم كحد أقصى.",
       "invoicesFileName": "فاتورة-التسليمات-{language}.pdf",
       "invoiceDeliveries": "التوريدات المراد فوترتها",
-      "chooseDeliveries": "اختر التوريدات"
+      "chooseDeliveries": "اختر التوريدات",
+      "batchCount": "{count, plural, one {توريد واحد} two {توريدان} few {# توريدات} other {# توريد}}",
+      "batchInvoice": "تنزيل الفاتورة",
+      "batchInvoiceLabel": "فاتورة مجمّعة لتوريدات {date}"
     },
     "statement": {
       "open": "كشف الحساب",
@@ -1396,9 +1399,9 @@
       "addRow": "إضافة مادة",
       "removeRow": "إزالة السطر {number}",
       "rowSaved": "تم الحفظ",
-      "rowUnknown": "لم يرد الخادم. أعد المحاولة: لن يُسجَّل شيء مرتين.",
-      "retry": "إعادة محاولة الأسطر المتبقية",
-      "downloadInvoice": "تنزيل الفاتورة"
+      "retry": "إعادة المحاولة",
+      "downloadInvoice": "تنزيل الفاتورة",
+      "unknown": "لم يُجب الخادم. أعد المحاولة: لن يُنشأ شيء مرتين."
     },
     "formFields": {
       "amount": "المبلغ",
