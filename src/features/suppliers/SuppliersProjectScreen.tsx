@@ -71,6 +71,7 @@ function SupplierTable({
   const columns: DataColumn<Supplier>[] = [
     {
       key: "name",
+      width: "16%",
       header: t("fields.name"),
       rowLink: true,
       className: "text-ink font-bold",
@@ -78,39 +79,45 @@ function SupplierTable({
     },
     {
       key: "phone",
+      width: "16%",
       header: t("fields.phone"),
-      className: "text-ink font-semibold",
+      className: "text-ink font-semibold whitespace-nowrap",
       cell: (supplier) => (supplier.phone === "" ? "—" : <span dir="ltr">{supplier.phone}</span>),
     },
     {
       key: "resources",
+      width: "21%",
       header: t("fields.resources"),
       className: "text-ink-muted font-semibold",
       cell: (supplier) => resourceList(supplier.resources),
     },
     {
       key: "paid",
+      width: "11.5%",
       header: t("fields.paid"),
       align: "end",
-      className: "text-ink font-semibold",
+      className: "text-ink font-semibold whitespace-nowrap",
       cell: (supplier) => money(supplier.paid),
     },
     {
       key: "delivered",
+      width: "11.5%",
       header: t("fields.delivered"),
       align: "end",
-      className: "text-ink font-semibold",
+      className: "text-ink font-semibold whitespace-nowrap",
       cell: (supplier) => money(supplier.delivered),
     },
     {
       key: "balance",
+      width: "11.5%",
       header: t("fields.balance"),
       align: "end",
-      className: "text-ink font-bold",
+      className: "text-ink font-bold whitespace-nowrap",
       cell: (supplier) => <BalanceAmount balance={supplier.balance} />,
     },
     {
       key: "status",
+      width: "12.5%",
       header: t("fields.status"),
       cell: (supplier) => <BalanceStatusBadge balance={supplier.balance} />,
     },
@@ -119,6 +126,7 @@ function SupplierTable({
   return (
     <DataTable
       columns={columns}
+      minWidth="60rem"
       rows={suppliers}
       rowKey={(supplier) => supplier.id}
       empty={filtered ? t("noResults") : t("empty")}
