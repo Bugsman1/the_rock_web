@@ -79,6 +79,8 @@ export function createEmployeeSchema(
     openingBalanceInvalid: string;
   },
   paidPerGram: boolean,
+  /** False for an employee with no salary in force, who has none to change. */
+  salaried = !paidPerGram,
 ) {
   return z
     .object({
@@ -89,7 +91,7 @@ export function createEmployeeSchema(
         .trim()
         .min(1, { message: messages.required, abort: true })
         .refine(isValidPhone, messages.phoneInvalid),
-      monthlySalary: pay(!paidPerGram, messages.salaryInvalid),
+      monthlySalary: pay(salaried, messages.salaryInvalid),
       costPerGram: pay(paidPerGram, messages.costInvalid),
       openingBalance: z.union([z.nan(), z.number().min(0, messages.openingBalanceInvalid)]),
       startedOn: requiredIsoDate(messages),

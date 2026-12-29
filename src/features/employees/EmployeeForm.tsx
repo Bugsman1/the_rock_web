@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 import { DateField } from "@/components/ui/DateField";
+import { Button } from "@/components/ui/Button";
 import { DrawerActions } from "@/components/ui/Drawer";
 import { SaveFailureMessage, useSaveFailure } from "@/components/ui/FieldError";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField";
@@ -60,6 +61,9 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
   const locale = useLocale();
   const saveFailure = useSaveFailure();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [confirmingSalary, setConfirmingSalary] = useState(false);
+  // A gold refiner is paid per gram: there is no salary to change.
+  const currentSalary = employee?.paidPerGram === false ? employee.monthlySalary : undefined;
 
   const resolvers = useMemo(() => {
     const messages = {
@@ -74,10 +78,16 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
     };
 
     return {
-      monthly: zodResolver(createEmployeeSchema(messages, false)),
+      monthly: zodResolver(
+        createEmployeeSchema(
+          messages,
+          false,
+          employee === undefined || currentSalary !== undefined,
+        ),
+      ),
       perGram: zodResolver(createEmployeeSchema(messages, true)),
     };
-  }, [t, common]);
+  }, [t, common, employee, currentSalary]);
 
   const { control, register, handleSubmit, formState, setError } = useForm<
     EmployeeInput,
@@ -95,7 +105,22 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
   const paidPerGram = isPaidPerGram(job);
   const nextMatricule = useNextMatricule(project, job, employee === undefined);
 
-  async function onSubmit(values: EmployeeValues) {
+  const changedSalary = (salary: number) =>
+    currentSalary === undefined || salary === currentSalary ? undefined : salary;
+
+  // A new salary also counts for the days already past: asked before it is saved.
+  function onSubmit(values: EmployeeValues) {
+    if (changedSalary(values.monthlySalary) !== undefined) {
+      setConfirmingSalary(true);
+      return undefined;
+    }
+
+    return save(values);
+  }
+
+  async function save(values: EmployeeValues) {
+    setConfirmingSalary(false);
+
     if (saveFailure.unknown) {
       return;
     }
@@ -112,7 +137,7 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
     const result =
       employee === undefined
         ? await createEmployee(project, values, startedAt, idempotencyKey)
-        : await updateEmployee(employee.id, values, startedAt);
+        : await updateEmployee(employee.id, values, startedAt, changedSalary(values.monthlySalary));
 
     if (result.ok) {
       toast(toasts(employee === undefined ? "employeeAdded" : "employeeUpdated"));
@@ -209,6 +234,18 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
               {...register("monthlySalary", { valueAsNumber: true })}
             />
           )
+        ) : currentSalary !== undefined ? (
+          <TextField
+            id="employee-salary"
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            label={t("fields.monthlySalary")}
+            required
+            error={errors.monthlySalary?.message}
+            {...register("monthlySalary", { valueAsNumber: true })}
+          />
         ) : (
           <ReadOnlyField
             label={employee.paidPerGram ? t("fields.costPerGram") : t("fields.monthlySalary")}
@@ -276,16 +313,32 @@ export function EmployeeForm({ project, employee, onSaved, onCancel }: EmployeeF
 
       <SaveFailureMessage failure={saveFailure.failure} />
 
-      <DrawerActions
-        dirty={formState.isDirty}
-        locked={saveFailure.unknown}
-        submitting={formState.isSubmitting}
-        submitIcon={employee === undefined ? "plus" : "circle-check"}
-        submitLabel={employee === undefined ? t("form.create") : t("form.save")}
-        savingLabel={t("form.saving")}
-        cancelLabel={common("cancel")}
-        onCancel={onCancel}
-      />
+      {confirmingSalary ? (
+        <div
+          role="alertdialog"
+          aria-label={t("form.salaryQuestion")}
+          className="border-line bg-surface sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-3 border-t-[1.5px] px-6 py-4"
+        >
+          <p className="text-ink w-full text-[15px] font-semibold">{t("form.salaryQuestion")}</p>
+          <Button variant="primary" width="auto" onClick={() => void handleSubmit(save)()}>
+            {t("form.salaryConfirm")}
+          </Button>
+          <Button variant="secondary" width="auto" onClick={() => setConfirmingSalary(false)}>
+            {t("form.salaryBack")}
+          </Button>
+        </div>
+      ) : (
+        <DrawerActions
+          dirty={formState.isDirty}
+          locked={saveFailure.unknown}
+          submitting={formState.isSubmitting}
+          submitIcon={employee === undefined ? "plus" : "circle-check"}
+          submitLabel={employee === undefined ? t("form.create") : t("form.save")}
+          savingLabel={t("form.saving")}
+          cancelLabel={common("cancel")}
+          onCancel={onCancel}
+        />
+      )}
     </form>
   );
 }
