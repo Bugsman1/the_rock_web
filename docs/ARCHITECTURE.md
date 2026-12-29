@@ -689,7 +689,7 @@ it from the Mercury stock and keeps each addition apart (who, when); a refusal (
 refined, cancelled shipment) shows on the quantity. There is no edit or delete in the app. The
 grinding carries `mercury.total` (`total_mercury_quantity`) and `mercury.additions`; the machine page
 shows the total with the first quantity, then each addition ("+grams · date · who", its note). Operators offered:
-users whose role can view grinding (refining for the refining worker), on the project when the role is project-scoped. Only an admin (`superuser`) sees the operator (grinding start and edit) and the refining worker (new and edit); anyone else does not, and the record is saved under the signed-in user (`userId`). Estimated end: 2 bags per 6 hours.
+users whose role can view grinding (refining for the refining worker), on the project when the role is project-scoped. Only an admin (`superuser`) sees the operator (grinding start and edit) and the refining worker (new and edit); anyone else does not, and the record is saved under the signed-in user (`userId`). A grinding takes at most 3 bags; estimated end at 2 bags per 6 hours.
 A shipment arrives in whole or half bags (12, 12.5: `isHalfBagCount`, step 0.5 in the form). A machine takes 0.5, 1, 1.5 or 2 bags: the form says so as soon as more than 2 is typed (`isHalfBagCount`), and as soon as more bags are typed than the shipment still has, or a shipment with fewer bags left is chosen after them, it says the bags cannot be more than what is left (the note under the field keeps showing what is left, never a negative count),
 and the refining takes exactly the bags of the grinding. The backend stores shipment, grinding and refining bags in half bags and refuses more than 2 per grinding.
 

@@ -11,7 +11,7 @@ import { TextArea, TextField } from "@/components/ui/TextField";
 import { useAccess } from "@/lib/accessContext";
 import { combineDateAndTime } from "@/lib/datetime";
 import { formatCount } from "@/lib/format";
-import { BAG_STEP, CAPACITY_BAGS, createNewOperationSchema, estimatedEnd } from "@/lib/grinding";
+import { BAG_STEP, createNewOperationSchema, estimatedEnd, MAX_BAGS } from "@/lib/grinding";
 import type {
   Machine,
   MillingOperation,
@@ -89,7 +89,7 @@ export function OperationForm({
           required: common("validation.required"),
           bagsInvalid: t("errors.bagsInvalid"),
           bagsOverCapacity: t("errors.bagsOverCapacity", {
-            max: formatCount(CAPACITY_BAGS, locale),
+            max: formatCount(MAX_BAGS, locale),
           }),
           bagsTooMany: t("errors.bagsTooMany"),
           machineUnavailable: t("errors.machineUnavailable"),
@@ -228,7 +228,7 @@ export function OperationForm({
             id="operation-bags"
             type="number"
             min={BAG_STEP}
-            max={Math.min(CAPACITY_BAGS, shipment?.remainingBags ?? CAPACITY_BAGS)}
+            max={Math.min(MAX_BAGS, shipment?.remainingBags ?? MAX_BAGS)}
             step={BAG_STEP}
             inputMode="decimal"
             label={t("bags")}

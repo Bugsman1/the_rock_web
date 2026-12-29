@@ -144,16 +144,16 @@ describe("OperationForm", () => {
     expect(api.startOperation).not.toHaveBeenCalled();
   });
 
-  it("takes at most 2 bags on a machine, by half bags", async () => {
+  it("takes at most 3 bags on a machine, by half bags", async () => {
     const user = userEvent.setup();
     renderNewOperation({ shipment: "SH-1052", machine: 7 });
 
     const bags = screen.getByLabelText(form.bags);
     await user.selectOptions(screen.getByLabelText(form.operator), "emp-1");
-    await user.type(bags, "3");
+    await user.type(bags, "3.5");
 
     expect(
-      await screen.findByText(form.errors.bagsOverCapacity.replace("{max}", "2")),
+      await screen.findByText(form.errors.bagsOverCapacity.replace("{max}", "3")),
     ).toBeVisible();
 
     for (const value of ["0.7", "0"]) {
@@ -223,14 +223,14 @@ describe("OperationForm", () => {
     expect(await screen.findByText(messages.common.validation.required)).toBeVisible();
   });
 
-  it("still says a machine takes at most 2 bags at a time", async () => {
+  it("still says a machine takes at most 3 bags at a time", async () => {
     const user = userEvent.setup();
     renderNewOperation({ shipment: "SH-1052", machine: 7 });
 
-    await user.type(screen.getByLabelText(form.bags), "3");
+    await user.type(screen.getByLabelText(form.bags), "3.5");
 
     expect(
-      await screen.findByText(form.errors.bagsOverCapacity.replace("{max}", "2")),
+      await screen.findByText(form.errors.bagsOverCapacity.replace("{max}", "3")),
     ).toBeVisible();
   });
 

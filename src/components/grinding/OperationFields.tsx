@@ -6,7 +6,7 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { CAPACITY_BAGS, CAPACITY_HOURS } from "@/lib/grinding";
+import { PACE_BAGS, PACE_HOURS } from "@/lib/grinding";
 import type { IsoTimestamp } from "@/lib/format";
 import type { NewOperationValues, OperationShipment } from "@/lib/grinding";
 
@@ -83,7 +83,7 @@ export function EstimatedEnd({ estimate }: { estimate: IsoTimestamp | undefined 
         </span>
       </div>
       <p className="text-ink-muted text-[13px] font-semibold">
-        {t("capacity", { bags: count(CAPACITY_BAGS), hours: count(CAPACITY_HOURS) })}
+        {t("pace", { bags: count(PACE_BAGS), hours: count(PACE_HOURS) })}
       </p>
     </div>
   );

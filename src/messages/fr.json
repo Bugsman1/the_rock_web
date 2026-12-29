@@ -851,11 +851,11 @@
       "notes": "Notes",
       "estimatedEnd": "Fin estimée",
       "estimatedEndPending": "Renseignez les sacs et l'heure de début",
-      "capacity": "Capacité : {bags} sacs par machine toutes les {hours} heures",
+      "pace": "Rythme d'une machine : environ {bags} sacs toutes les {hours} heures",
       "submit": "Démarrer le broyage",
       "saving": "Démarrage du broyage",
       "errors": {
-        "bagsInvalid": "Saisissez des sacs par demi-sac : 0,5, 1, 1,5 ou 2",
+        "bagsInvalid": "Saisissez des sacs par demi-sac : 0,5, 1, 1,5, 2…",
         "bagsTooMany": "Le nombre de sacs ne peut pas dépasser ce qui reste dans l'expédition",
         "machineUnavailable": "Cette machine n'est plus disponible",
         "bagsOverCapacity": "Une machine ne peut pas broyer plus de {max} sacs à la fois",
