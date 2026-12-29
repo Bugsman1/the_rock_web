@@ -61,8 +61,11 @@ export type OperationShipment = {
   arrivedAt: IsoTimestamp;
 };
 
-export const CAPACITY_BAGS = 2;
-export const CAPACITY_HOURS = 6;
+/** The most bags one grinding takes. */
+export const MAX_BAGS = 3;
+/** A machine's pace, which the estimated end is read from: about 2 bags every 6 hours. */
+export const PACE_BAGS = 2;
+export const PACE_HOURS = 6;
 export const BAG_STEP = 0.5;
 
 export function isHalfBagCount(bags: number): boolean {
@@ -88,7 +91,7 @@ export function machinesOfProject(
 }
 
 export function estimatedEnd(startedAt: IsoTimestamp, bags: number): IsoTimestamp {
-  return addHours(startedAt, (bags * CAPACITY_HOURS) / CAPACITY_BAGS);
+  return addHours(startedAt, (bags * PACE_HOURS) / PACE_BAGS);
 }
 
 export function isRunning(operation: MillingOperation): boolean {
@@ -206,7 +209,7 @@ export function createNewOperationSchema(
       bags: z
         .number({ error: messages.required })
         .refine(isHalfBagCount, messages.bagsInvalid)
-        .refine((bags) => bags <= CAPACITY_BAGS, messages.bagsOverCapacity),
+        .refine((bags) => bags <= MAX_BAGS, messages.bagsOverCapacity),
       startDate: z
         .string()
         .min(1, { message: messages.required, abort: true })
