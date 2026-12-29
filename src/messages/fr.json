@@ -1083,7 +1083,10 @@
       "create": "Ajouter l'employé",
       "save": "Enregistrer",
       "saving": "Enregistrement...",
-      "jobPlaceholder": "Choisir le poste"
+      "jobPlaceholder": "Choisir le poste",
+      "salaryQuestion": "Ce changement modifie le salaire pour toute la période en cours, y compris les jours passés. Pour commencer un nouveau salaire à partir d'une date, ajoutez plutôt une augmentation.",
+      "salaryConfirm": "Changer le salaire",
+      "salaryBack": "Revenir"
     },
     "errors": {
       "salaryInvalid": "Saisissez un salaire supérieur à zéro",

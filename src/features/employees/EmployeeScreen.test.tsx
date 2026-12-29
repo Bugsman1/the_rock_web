@@ -127,6 +127,50 @@ describe("one employee", () => {
     expect(sent).toEqual([{ employee: 7, monthly_salary: "45000", effective_from: "2026-01-01" }]);
   });
 
+  it("changes the salary in force only once confirmed", async () => {
+    serveSeven();
+    const sent = capture("patch", "/employees/7/");
+    const user = userEvent.setup();
+    openAt("/fr/employees/7?edit=1");
+
+    const drawer = within(await screen.findByRole("dialog", { name: text.form.editTitle }));
+    const salary = drawer.getByLabelText(text.fields.monthlySalary, { exact: false });
+    expect(salary).toHaveValue(40000);
+    await user.clear(salary);
+    await user.type(salary, "45000");
+    await user.click(drawer.getByRole("button", { name: text.form.save }));
+
+    const question = await drawer.findByRole("alertdialog", { name: text.form.salaryQuestion });
+    expect(sent).toEqual([]);
+    await user.click(within(question).getByRole("button", { name: text.form.salaryConfirm }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([expect.objectContaining({ monthly_salary: "45000" })]),
+    );
+  });
+
+  it("leaves the salary out when it was not changed", async () => {
+    serveSeven();
+    const sent = capture("patch", "/employees/7/");
+    const user = userEvent.setup();
+    openAt("/fr/employees/7?edit=1");
+
+    const drawer = within(await screen.findByRole("dialog", { name: text.form.editTitle }));
+    await user.click(drawer.getByRole("button", { name: text.form.save }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).not.toHaveProperty("monthly_salary");
+  });
+
+  it("offers a gold refiner no salary field", async () => {
+    serveProjects([11]);
+    serveEmployeeData([apiRefiner(9)]);
+    openAt("/fr/employees/9?edit=1");
+
+    const drawer = within(await screen.findByRole("dialog", { name: text.form.editTitle }));
+    expect(drawer.queryByLabelText(text.fields.monthlySalary, { exact: false })).toBeNull();
+  });
+
   it("records a withdrawal on a date, after refusing an amount of zero", async () => {
     serveSeven();
     const sent = capture("post", "/employee-withdrawals/");

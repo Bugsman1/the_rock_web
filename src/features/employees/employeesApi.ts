@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/client";
 import type { DeleteResult, SaveResult } from "@/lib/api/client";
 import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pagination";
+import { toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
@@ -126,6 +127,8 @@ export async function updateEmployee(
   id: string,
   values: EmployeeValues,
   startedAt: IsoTimestamp,
+  /** A new amount for the salary in force, from the same date: given only when changed. */
+  salary?: number,
 ): Promise<SaveResult<keyof EmployeeValues>> {
   if (!isRecordId(id)) {
     return saveFailed;
@@ -133,7 +136,10 @@ export async function updateEmployee(
 
   const { response, error } = await apiClient.PATCH("/api/v1/employees/{id}/", {
     params: { path: { id: Number(id) } },
-    body: employeeToApi(values, startedAt),
+    body: {
+      ...employeeToApi(values, startedAt),
+      ...(salary === undefined ? {} : { monthly_salary: toMoneyDecimal(salary) }),
+    },
   });
 
   return saveOutcome(response, error, employeeErrorsFromApi);

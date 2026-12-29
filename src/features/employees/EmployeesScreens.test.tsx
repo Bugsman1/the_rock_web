@@ -247,14 +247,13 @@ describe("a project's employees", () => {
     expect(await screen.findByText(text.perGram.replace("{amount}", money(40)))).toBeVisible();
   });
 
-  it("shows the salary and matricule read-only when changing an employee", async () => {
+  it("fills the salary in, with the matricule read-only, when changing an employee", async () => {
     serveProjects([11, 12]);
     serveEmployeeData([apiEmployee(7)]);
     openAt("/fr/employees/projects/11?edit=7");
 
     const drawer = within(await screen.findByRole("dialog", { name: text.form.editTitle }));
-    expect(drawer.getByText(money(40000))).toBeVisible();
-    expect(drawer.queryByRole("spinbutton", { name: text.fields.monthlySalary })).toBeNull();
+    expect(drawer.getByLabelText(text.fields.monthlySalary, { exact: false })).toHaveValue(40000);
     expect(drawer.getByText("EMP-7")).toBeVisible();
     expect(drawer.getByLabelText(text.fields.job)).toHaveValue("CHF");
     expect(drawer.getByLabelText(text.fields.startedOn)).toHaveValue("01/01/2026");
