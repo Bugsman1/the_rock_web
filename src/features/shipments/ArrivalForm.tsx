@@ -26,6 +26,7 @@ const arrivalFields: readonly (keyof ArrivalValues)[] = [
   "bagFare",
   "passengerCount",
   "passengerFare",
+  "unloadingFare",
   "transportAgency",
   "driverPhone",
   "notes",
@@ -38,6 +39,8 @@ function isArrivalField(value: string): value is keyof ArrivalValues {
 type ArrivalFormProps = {
   shipmentId: string;
   arrival: ShipmentArrival | undefined;
+  /** The shipment's unloading price per bag, charged when the arrival has none of its own. */
+  shipmentUnloadingFare: number | undefined;
   vehicles: readonly VehicleChoice[];
   onSaved: () => void;
   onCancel: () => void;
@@ -46,6 +49,7 @@ type ArrivalFormProps = {
 export function ArrivalForm({
   shipmentId,
   arrival,
+  shipmentUnloadingFare,
   vehicles,
   onSaved,
   onCancel,
@@ -95,6 +99,10 @@ export function ArrivalForm({
     passengerFare: values.passengerFare ?? Number.NaN,
   };
   const vehicle = values.vehicle ?? "";
+  const ownUnloadingFare = values.unloadingFare ?? Number.NaN;
+  const unloadingFare = Number.isNaN(ownUnloadingFare)
+    ? (shipmentUnloadingFare ?? Number.NaN)
+    : ownUnloadingFare;
 
   async function onSubmit(submitted: ArrivalValues) {
     if (saveFailure.unknown) {
@@ -230,6 +238,23 @@ export function ArrivalForm({
             emphasis
           />
         </div>
+
+        <TextField
+          id="arrival-unloadingFare"
+          type="number"
+          min={0}
+          step="any"
+          inputMode="decimal"
+          label={t("unloadingFare")}
+          placeholder={shipmentUnloadingFare?.toString()}
+          error={errors.unloadingFare?.message}
+          {...register("unloadingFare", { valueAsNumber: true })}
+        />
+
+        <ReadOnlyField
+          label={t("unloadingTotal")}
+          value={money(bagsCost(costs.bagCount, unloadingFare))}
+        />
 
         <div className="sm:col-span-2">
           <TextArea

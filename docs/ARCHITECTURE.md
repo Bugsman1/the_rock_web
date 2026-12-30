@@ -611,7 +611,9 @@ while in progress) opens a drawer (`ArrivalForm`): bags (whole or half, optional
 so an arrival may bring only passengers; sent as 0), transport method, driver
 (outside or the mill's vehicle, read-only once the arrival is paid), price per bag (required once
 bags are typed), tax per bag on
-the mill's vehicle, passengers and their price (they ride with that arrival's vehicle), notes; the
+the mill's vehicle, passengers and their price (they ride with that arrival's vehicle), its unloading
+cost per bag (`unloading_cost_per_bag`; empty is sent as `null` and charges the shipment's cost, shown
+as the placeholder; 0 charges none) with its total, notes; the
 backend dates it now (`arrival_date` must be today) and refuses it on a cancelled or settled
 shipment. Its total cannot drop below what its driver was paid (`totalBelowPaid`). With later
 arrivals the page shows "Arrivals" (`ArrivalsPanel`): one row per arrival, first one included
@@ -622,8 +624,8 @@ drivers are paid from the Caisse. The record's `bagCount` and `takenBackBags` ar
 over every arrival (`total_bags_count`, `total_taken_back_bags_count`), so lists, grinding,
 settlements and the header count every bag; the edit form keeps the first arrival's `bags_count`,
 its check against the test bags adds the later arrivals' bags, and its "not below what was paid"
-uses `first_current_payment`. Test bags and unloading count the shipment's bags whatever the
-arrival. Bags taken back are per arrival: with later arrivals the popup asks the arrival, at most
+uses `first_current_payment`. Test bags count the shipment's bags whatever the arrival; unloading
+is priced per arrival, and the header's total is the backend's over all of them. Bags taken back are per arrival: with later arrivals the popup asks the arrival, at most
 its own bags (`mostBagsOf` with `ArrivalBags`), and a later arrival's go to its own `PATCH`. A debt
 may name its arrival (`arrival`, asked only when there are several; the debts table then shows it).
 Partial settlements and cancellations price the ground bags from the first arrival on (backend).

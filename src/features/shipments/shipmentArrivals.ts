@@ -30,6 +30,7 @@ export type ShipmentArrival = {
   passengerCount: number;
   passengerFare: number;
   taxPerBag: number;
+  unloadingFare: number | undefined;
   transportTotal: number;
   paid: number;
   transportAgency: string;
@@ -56,6 +57,10 @@ export function arrivalFromApi(
     passengerCount: arrival.passengers_count ?? 0,
     passengerFare: fromDecimal(arrival.passenger_transport_cost_per_person ?? "0"),
     taxPerBag: fromDecimal(arrival.tax_per_bag ?? "0"),
+    unloadingFare:
+      arrival.unloading_cost_per_bag === null || arrival.unloading_cost_per_bag === undefined
+        ? undefined
+        : fromDecimal(arrival.unloading_cost_per_bag),
     transportTotal: fromDecimal(arrival.transport_total),
     paid: fromDecimal(arrival.current_payment),
     transportAgency: arrival.transport_agency ?? "",
@@ -96,6 +101,7 @@ export function createArrivalSchema(messages: ArrivalMessages, alreadyPaid = 0) 
         { error: messages.passengerCountInvalid },
       ),
       passengerFare: amount(messages.amountInvalid),
+      unloadingFare: amount(messages.amountInvalid),
       ...transportContactShape(messages.phoneInvalid),
       notes: z.string().max(NOTES_MAX_LENGTH),
     })
@@ -132,6 +138,7 @@ export function arrivalFormValues(arrival: ShipmentArrival | undefined): Arrival
         bagFare: Number.NaN,
         passengerCount: Number.NaN,
         passengerFare: Number.NaN,
+        unloadingFare: Number.NaN,
         transportAgency: "",
         driverPhone: "",
         notes: "",
@@ -144,6 +151,7 @@ export function arrivalFormValues(arrival: ShipmentArrival | undefined): Arrival
         bagFare: arrival.bagFare,
         passengerCount: arrival.passengerCount,
         passengerFare: arrival.passengerFare,
+        unloadingFare: arrival.unloadingFare ?? Number.NaN,
         transportAgency: arrival.transportAgency,
         driverPhone: arrival.driverPhone,
         notes: arrival.notes,
@@ -159,6 +167,9 @@ export function arrivalToApi(values: ArrivalValues) {
     bag_transport_cost_per_bag: toMoneyDecimal(amountOrZero(values.bagFare)),
     passengers_count: amountOrZero(values.passengerCount),
     passenger_transport_cost_per_person: toMoneyDecimal(amountOrZero(values.passengerFare)),
+    unloading_cost_per_bag: Number.isNaN(values.unloadingFare)
+      ? null
+      : toMoneyDecimal(values.unloadingFare),
     ...transportContactToApi(values),
     notes: values.notes.trim(),
   };
@@ -176,6 +187,7 @@ const arrivalFieldOfApi: Readonly<Record<string, keyof ArrivalValues>> = {
   bag_transport_cost_per_bag: "bagFare",
   passengers_count: "passengerCount",
   passenger_transport_cost_per_person: "passengerFare",
+  unloading_cost_per_bag: "unloadingFare",
   transport_agency: "transportAgency",
   driver_phone: "driverPhone",
   notes: "notes",

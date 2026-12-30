@@ -206,6 +206,7 @@ export function ShipmentScreen() {
             key={arrivalDrawer.arrival?.id ?? "new"}
             shipmentId={shipment.id}
             arrival={arrivalDrawer.arrival}
+            shipmentUnloadingFare={shipment.unloadingFare}
             vehicles={vehicles}
             onCancel={() => setArrivalDrawer({ ...arrivalDrawer, open: false })}
             onSaved={() => {

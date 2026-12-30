@@ -7816,6 +7816,11 @@ export interface components {
             tax_per_bag?: string;
             /** Format: decimal */
             taxes_total?: $Read<string>;
+            /**
+             * تكلفة حط الدبش للكيس
+             * Format: decimal
+             */
+            unloading_cost_per_bag?: string | null;
             /** Format: decimal */
             unloading_total?: $Read<string>;
             /** Format: decimal */
@@ -9254,6 +9259,11 @@ export interface components {
             tax_per_bag?: string;
             /** Format: decimal */
             taxes_total: $Read<string>;
+            /**
+             * تكلفة حط الدبش للكيس
+             * Format: decimal
+             */
+            unloading_cost_per_bag?: string | null;
             /** Format: decimal */
             unloading_total: $Read<string>;
             /** Format: decimal */

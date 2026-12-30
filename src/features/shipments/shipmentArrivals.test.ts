@@ -31,6 +31,7 @@ const hilux: ArrivalValues = {
   bagFare: 500,
   passengerCount: Number.NaN,
   passengerFare: Number.NaN,
+  unloadingFare: Number.NaN,
   transportAgency: " Nord Express ",
   driverPhone: "36 52 07 14",
   notes: " Deuxième voyage ",
@@ -97,6 +98,7 @@ describe("shipment arrivals", () => {
       bag_transport_cost_per_bag: "500",
       passengers_count: 0,
       passenger_transport_cost_per_person: "0",
+      unloading_cost_per_bag: null,
       transport_agency: "Nord Express",
       driver_phone: "+22236520714",
       notes: "Deuxième voyage",
@@ -105,6 +107,16 @@ describe("shipment arrivals", () => {
       vehicle: 3,
       tax_per_bag: "50",
     });
+  });
+
+  it("sends and reads the arrival's own unloading price, empty when it has none", () => {
+    expect(arrivalToApi({ ...hilux, unloadingFare: 0 }).unloading_cost_per_bag).toBe("0");
+    expect(errorsOf({ unloadingFare: -1 })).toEqual(["amount"]);
+    expect(
+      arrivalFormValues(arrivalFromApi(apiArrival({ unloading_cost_per_bag: "70.00" }), 0))
+        .unloadingFare,
+    ).toBe(70);
+    expect(arrivalFormValues(arrivalFromApi(apiArrival(), 0)).unloadingFare).toBeNaN();
   });
 
   it("fills the form from an arrival, and leaves it empty for a new one", () => {

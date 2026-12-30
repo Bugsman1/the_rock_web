@@ -58,8 +58,10 @@ export function ShipmentDetails({
             : [{ label: t("driverPhone"), value: shipment.driverPhone }]),
           ...(shipment.unloadingFare === undefined
             ? []
+            : [{ label: t("unloadingFare"), value: formatMoney(shipment.unloadingFare, locale) }]),
+          ...(shipment.unloadingFare === undefined && shipment.unloadingTotal === 0
+            ? []
             : [
-                { label: t("unloadingFare"), value: formatMoney(shipment.unloadingFare, locale) },
                 { label: t("unloadingTotal"), value: formatMoney(shipment.unloadingTotal, locale) },
               ]),
           { label: t("mill"), value: projectName },

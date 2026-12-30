@@ -138,6 +138,31 @@ describe("shipment arrivals", () => {
     expect(await screen.findByText(arrivals.title, { selector: "h2" })).toBeVisible();
   });
 
+  it("charges an arrival's unloading at the shipment's price until it has its own", async () => {
+    answer({ unloading_cost_per_bag: "40.00", unloading_total: "400.00" });
+    let sent: unknown;
+    server.use(
+      http.post(`${API}/shipment-arrivals/`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    openShipment();
+
+    await user.click(await screen.findByRole("button", { name: arrivals.add }));
+    const drawer = within(screen.getByRole("dialog"));
+    const total = () => drawer.getByText(form.unloadingTotal).nextElementSibling;
+    await user.type(drawer.getByLabelText(form.bagCount), "4");
+    await user.type(drawer.getByLabelText(form.bagFare), "500");
+    expect(total()).toHaveTextContent("160");
+    await user.type(drawer.getByLabelText(form.unloadingFare), "70");
+    expect(total()).toHaveTextContent("280");
+    await user.click(drawer.getByRole("button", { name: arrivals.submit }));
+
+    await waitFor(() => expect(sent).toMatchObject({ unloading_cost_per_bag: "70" }));
+  });
+
   it("adds an arrival of passengers only, with no bags", async () => {
     answer({});
     let sent: unknown;
