@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRevalidator } from "react-router";
 import { useLocale, useTranslations } from "use-intl";
 import { SignedAmount } from "@/components/cash/SignedAmount";
@@ -8,6 +8,7 @@ import type { DataColumn } from "@/components/ui/DataTable";
 import { Drawer, DrawerDeleteActions } from "@/components/ui/Drawer";
 import { FormError } from "@/components/ui/FieldError";
 import { TablePager, useTablePages } from "@/components/ui/Pagination";
+import { DelayedSearchField } from "@/components/ui/SearchField";
 import { TablePanel } from "@/components/ui/TablePanel";
 import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/lib/accessContext";
@@ -65,15 +66,19 @@ function ApproveButton({ transaction }: { transaction: CashTransaction }) {
 type ApprovalPanelProps = {
   project: string;
   first: Page<CashTransaction>;
+  search: string;
+  searchHref: (search: string) => string;
   hrefOf: (drawer: AccountingDrawer) => string;
 };
 
-export function ApprovalPanel({ project, first, hrefOf }: ApprovalPanelProps) {
+export function ApprovalPanel({ project, first, search, searchHref, hrefOf }: ApprovalPanelProps) {
   const t = useTranslations("accounting");
+  const common = useTranslations("common");
   const locale = useLocale();
+  const searchId = useId();
   const canReview = useCan()("accounting", "edit");
-  const pages = useTablePages(first.items, first.total, project, (page) =>
-    getPendingPage(project, page).then((next) => next.items),
+  const pages = useTablePages(first.items, first.total, { project, search }, (page) =>
+    getPendingPage(project, search, page).then((next) => next.items),
   );
   const text = (value: string) => (value === "" ? "—" : <span dir="auto">{value}</span>);
   const columns: DataColumn<CashTransaction>[] = [
@@ -139,12 +144,25 @@ export function ApprovalPanel({ project, first, hrefOf }: ApprovalPanelProps) {
   }
 
   return (
-    <TablePanel title={t("approval.title")}>
+    <TablePanel
+      title={t("approval.title")}
+      search={{
+        field: (
+          <DelayedSearchField
+            id={searchId}
+            label={common("searchIn", { list: t("approval.title") })}
+            placeholder={t("approval.searchPlaceholder")}
+            query={search}
+            hrefFor={searchHref}
+          />
+        ),
+      }}
+    >
       <DataTable
         columns={columns}
         rows={pages.rows}
         rowKey={(row) => row.id}
-        empty={t("approval.empty")}
+        empty={search === "" ? t("approval.empty") : common("noMatch")}
       />
       <TablePager control={pages} />
     </TablePanel>

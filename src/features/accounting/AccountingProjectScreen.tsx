@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { useTranslations } from "use-intl";
@@ -13,11 +14,13 @@ import {
   accountingProjectHref,
 } from "@/lib/routes";
 import {
+  approvalSearchFromParams,
   drawerFromParams,
   drawerParams,
   isReturnEditable,
   periodFromParams,
   periodParams,
+  projectParams,
 } from "./accounting";
 import type { AccountingDrawer } from "./accounting";
 import {
@@ -48,6 +51,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
   const project = findProject(projects, params.project ?? "") ?? notFound();
   const search = new URL(request.url).searchParams;
   const period = periodFromParams(search, new Date());
+  const approvalSearch = approvalSearchFromParams(search);
   const drawer = drawerFromParams(search);
   const [
     summary,
@@ -63,7 +67,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
   ] = await Promise.all([
     getSummary(project.id, period, signal),
     getProfitAndLoss(project.id, period, signal),
-    getPendingPage(project.id, 1, signal),
+    getPendingPage(project.id, approvalSearch, 1, signal),
     getReturnsPage(project.id, 1, "all", signal),
     getReturnsPage(project.id, 1, "waiting", signal),
     getReturnsPage(project.id, 1, "costsNotReturned", signal),
@@ -80,6 +84,7 @@ export async function accountingProjectLoader({ params, request }: LoaderFunctio
     project,
     hasOtherProjects: projects.filter(isInService).length > 1,
     period,
+    approvalSearch,
     summary,
     profitLoss,
     pending,
@@ -96,6 +101,7 @@ export function AccountingProjectScreen() {
     project,
     hasOtherProjects,
     period,
+    approvalSearch,
     summary,
     profitLoss,
     pending,
@@ -107,10 +113,14 @@ export function AccountingProjectScreen() {
   } = useLoaderData<typeof accountingProjectLoader>();
   const t = useTranslations("accounting");
   const common = useTranslations("common");
-  const pageHref = accountingProjectHref(project.id, periodParams(period));
+  const pageHref = accountingProjectHref(project.id, projectParams(period, approvalSearch));
   const { close } = useRouteDrawer(pageHref);
+  const searchHref = useCallback(
+    (next: string) => accountingProjectHref(project.id, projectParams(period, next.trim())),
+    [project.id, period],
+  );
   const hrefOf = (drawer: AccountingDrawer) =>
-    accountingProjectHref(project.id, drawerParams(period, drawer));
+    accountingProjectHref(project.id, drawerParams(period, approvalSearch, drawer));
 
   return (
     <PageLayout
@@ -121,7 +131,7 @@ export function AccountingProjectScreen() {
       action={
         <PeriodFilter
           period={period}
-          hrefFor={(next) => accountingProjectHref(project.id, periodParams(next))}
+          hrefFor={(next) => accountingProjectHref(project.id, projectParams(next, approvalSearch))}
         />
       }
     >
@@ -132,7 +142,15 @@ export function AccountingProjectScreen() {
           {
             id: "approval",
             label: t("approval.title"),
-            content: <ApprovalPanel project={project.id} first={pending} hrefOf={hrefOf} />,
+            content: (
+              <ApprovalPanel
+                project={project.id}
+                first={pending}
+                search={approvalSearch}
+                searchHref={searchHref}
+                hrefOf={hrefOf}
+              />
+            ),
           },
           {
             id: "profitLoss",

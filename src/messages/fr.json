@@ -2181,6 +2181,7 @@
     "approval": {
       "title": "À approuver",
       "empty": "Aucun mouvement en attente.",
+      "searchPlaceholder": "Client, expédition ou affineur",
       "approve": "Approuver",
       "reject": "Rejeter",
       "approveLabel": "Approuver le mouvement du {date}",

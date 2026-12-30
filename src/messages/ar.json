@@ -2181,6 +2181,7 @@
     "approval": {
       "title": "بانتظار الاعتماد",
       "empty": "لا توجد حركات بانتظار الاعتماد.",
+      "searchPlaceholder": "الزبون أو الشحنة أو الصفّاي",
       "approve": "اعتماد",
       "reject": "رفض",
       "approveLabel": "اعتماد حركة {date}",

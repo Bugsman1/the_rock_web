@@ -225,8 +225,24 @@ export function drawerFromParams(params: URLSearchParams): AccountingDrawer | un
   return undefined;
 }
 
-export function drawerParams(period: Period, drawer: AccountingDrawer): URLSearchParams {
+export function approvalSearchFromParams(params: URLSearchParams): string {
+  return (params.get("q") ?? "").trim();
+}
+
+export function projectParams(period: Period, search: string): URLSearchParams {
   const params = periodParams(period);
+
+  if (search !== "") params.set("q", search);
+
+  return params;
+}
+
+export function drawerParams(
+  period: Period,
+  search: string,
+  drawer: AccountingDrawer,
+): URLSearchParams {
+  const params = projectParams(period, search);
 
   if (drawer.kind === "reject") params.set("reject", drawer.id);
   else params.set("return", `${drawer.settlement}:${drawer.shipment}`);

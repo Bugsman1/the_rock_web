@@ -107,11 +107,20 @@ export async function getPayables(project: ProjectId, signal: AbortSignal): Prom
 
 export async function getPendingPage(
   project: ProjectId,
+  search: string,
   page: number,
   signal?: AbortSignal,
 ): Promise<Page<CashTransaction>> {
   const result = await apiClient.GET("/api/v1/cash-transactions/", {
-    params: { query: { project: Number(project), status: "pending", page, page_size: PAGE_SIZE } },
+    params: {
+      query: {
+        project: Number(project),
+        status: "pending",
+        ...(search === "" ? {} : { search }),
+        page,
+        page_size: PAGE_SIZE,
+      },
+    },
     signal,
   });
 

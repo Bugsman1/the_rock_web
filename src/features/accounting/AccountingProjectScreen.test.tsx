@@ -11,6 +11,7 @@ import {
   page,
   pendingExpense,
   profitLoss,
+  common,
   server,
   serveAccounting,
   text,
@@ -164,6 +165,28 @@ describe("AccountingProjectScreen review", () => {
     const headers = summary.getAllByRole("columnheader").map((cell) => cell.textContent);
     const cells = summary.getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells[headers.indexOf(text.netLoss)]).toBe(formatMoney(3000, "fr"));
+  });
+
+  it("searches the movements to approve by client, shipment or refiner", async () => {
+    const user = userEvent.setup();
+    openAt(`/fr/accounting/projects/3?${period}`);
+
+    const search = await screen.findByRole("searchbox", {
+      name: common.searchIn.replace("{list}", text.approval.title),
+    });
+    await user.type(search, "SHP-12");
+
+    await waitFor(() => expect(asked.pending?.get("search")).toBe("SHP-12"));
+    expect(asked.pending?.get("status")).toBe("pending");
+    expect(asked.pending?.get("project")).toBe("3");
+  });
+
+  it("says when no movement to approve matches the search", async () => {
+    server.use(http.get(`${API}/cash-transactions/`, () => page([])));
+    openAt(`/fr/accounting/projects/3?${period}&q=Inconnu`);
+
+    expect(await screen.findByText(common.noMatch)).toBeVisible();
+    expect(screen.getByRole("searchbox")).toHaveValue("Inconnu");
   });
 
   it("rejects a movement only once confirmed", async () => {

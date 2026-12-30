@@ -3,7 +3,9 @@ import { transactionFromApi } from "@/lib/cashTransactions";
 import type { CashStatus } from "@/lib/cashTransactions";
 import { listedReturns, pendingExpense } from "./accountingTesting";
 import {
+  approvalSearchFromParams,
   currentMonth,
+  drawerParams,
   isRefinersHalfOfPay,
   isReturnEditable,
   listedReturnFromApi,
@@ -11,6 +13,7 @@ import {
   periodFromParams,
   periodParams,
   profitAndLossFromApi,
+  projectParams,
   projectProfitFromApi,
   summaryFromApi,
 } from "./accounting";
@@ -45,6 +48,28 @@ describe("periodParams", () => {
   it("writes the period in the address", () => {
     expect(periodParams({ from: "2026-11-01", to: "2026-11-30" }).toString()).toBe(
       "from=2026-11-01&to=2026-11-30",
+    );
+  });
+});
+
+describe("approval search", () => {
+  const november = { from: "2026-11-01", to: "2026-11-30" };
+
+  it("reads the trimmed search from the address, empty when none", () => {
+    expect(approvalSearchFromParams(new URLSearchParams("q=%20Ahmed%20"))).toBe("Ahmed");
+    expect(approvalSearchFromParams(new URLSearchParams())).toBe("");
+  });
+
+  it("keeps the search next to the period, and leaves it out when empty", () => {
+    expect(projectParams(november, "SHP-12").toString()).toBe(
+      "from=2026-11-01&to=2026-11-30&q=SHP-12",
+    );
+    expect(projectParams(november, "").toString()).toBe("from=2026-11-01&to=2026-11-30");
+  });
+
+  it("keeps the search when a drawer opens", () => {
+    expect(drawerParams(november, "Ahmed", { kind: "reject", id: "9" }).toString()).toBe(
+      "from=2026-11-01&to=2026-11-30&q=Ahmed&reject=9",
     );
   });
 });
