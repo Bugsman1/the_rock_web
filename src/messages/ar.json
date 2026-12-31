@@ -1535,7 +1535,8 @@
         "income": "الدخل",
         "expense": "المصروف",
         "balance": "الرصيد بعدها",
-        "actions": "إجراءات"
+        "actions": "إجراءات",
+        "project": "المشروع"
       },
       "pdf": "PDF",
       "pdfLabel": "تنزيل كشف الحساب PDF",
@@ -1554,7 +1555,8 @@
         "amount": "المبلغ",
         "date": "التاريخ",
         "time": "الوقت",
-        "description": "الوصف"
+        "description": "الوصف",
+        "project": "المشروع"
       },
       "removeTitle": "حذف العملية",
       "removeQuestion": "حذف {category} بمبلغ {amount} بتاريخ {date}؟"
@@ -1921,7 +1923,9 @@
       "daily_funding": "تمويل الصندوق اليومي",
       "shipment_taxes": "ضرائب شحنة",
       "taken_back_bags": "أكياس مسترجعة من شحنة",
-      "settlement_debt": "دين إضافي في تسوية"
+      "settlement_debt": "دين إضافي في تسوية",
+      "mine_expense": "مصروف منجم",
+      "vehicle_expense": "مصروف مركبة"
     },
     "statuses": {
       "pending": "بانتظار الاعتماد",
@@ -2222,7 +2226,8 @@
       "pdf": "PDF",
       "pdfLabel": "تنزيل الشحنات التي لم تُرجع تكاليفها PDF",
       "pdfFailed": "تعذّر تنزيل القائمة، حاول مجددًا.",
-      "pdfFileName": "شحنات-لم-ترجع-تكاليفها-{language}.pdf"
+      "pdfFileName": "شحنات-لم-ترجع-تكاليفها-{language}.pdf",
+      "gold": "الذهب دون زئبق (غ)"
     },
     "receivables": {
       "title": "ما يدين به العملاء",

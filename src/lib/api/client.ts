@@ -122,7 +122,10 @@ export function saveOutcome<Field extends string>(
   const fieldErrors = response.status === 400 ? errorsFromApi(backendErrors) : {};
   const shown = new Set(Object.values(fieldErrors));
   const unshown = Object.values(backendErrors).filter((message) => !shown.has(message));
-  const message = unshown.length === 0 ? undefined : unshown.join(" ");
+  // A refusal of the whole request comes as a list of messages, not as field errors.
+  const refusal = isClientError(response.status) ? refusalSchema.safeParse(error) : undefined;
+  const messages = refusal?.success ? refusal.data : unshown;
+  const message = messages.length === 0 ? undefined : messages.join(" ");
 
   return {
     ok: false,

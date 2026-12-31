@@ -74,6 +74,7 @@ describe("VehicleScreen movements", () => {
             amount: "3500",
             transaction_date: expect.any(String),
             description: "Vidange",
+            project: 9,
           },
           key: expect.any(String),
         },

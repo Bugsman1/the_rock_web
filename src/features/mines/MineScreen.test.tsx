@@ -76,11 +76,60 @@ describe("MineScreen changes", () => {
             amount: "3500",
             transaction_date: expect.any(String),
             description: "",
+            project: 9,
           },
           key: expect.any(String),
         },
       ]),
     );
+  });
+
+  it("shows the project of a new expense read-only, and none on an income", async () => {
+    openAt("/fr/mines/3?add=expense");
+
+    const field = await screen.findByLabelText(account.transactions.fields.project);
+    await waitFor(() => expect(field).toHaveValue("Zouérat 9"));
+    expect(field).toHaveAttribute("readonly");
+  });
+
+  it("leaves the project empty, never its id, when its name cannot be read", async () => {
+    server.use(http.get(`${API}/projects/9/`, () => new HttpResponse(null, { status: 403 })));
+    openAt("/fr/mines/3?add=expense");
+
+    expect(await screen.findByLabelText(account.transactions.fields.project)).toHaveValue("");
+  });
+
+  it("sends no project with an income", async () => {
+    openAt("/fr/mines/3?add=income");
+
+    await screen.findByRole("dialog", { name: account.transactions.incomeTitle });
+    expect(screen.queryByLabelText(account.transactions.fields.project)).toBeNull();
+  });
+
+  it("keeps the project an expense already has", async () => {
+    openAt("/fr/mines/3?transaction=21");
+
+    expect(await screen.findByLabelText(account.transactions.fields.project)).toHaveValue(
+      "Zouérat",
+    );
+    expect(screen.getByRole("cell", { name: "Zouérat", hidden: true })).toBeInTheDocument();
+  });
+
+  it("shows why the backend refuses to change an expense already reviewed", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.patch(`${API}/mine-transactions/21/`, () =>
+        HttpResponse.json(["Déjà approuvée."], { status: 400 }),
+      ),
+    );
+    openAt("/fr/mines/3?transaction=21");
+
+    const dialog = within(
+      await screen.findByRole("dialog", { name: account.transactions.editTitle }),
+    );
+    await user.click(dialog.getByRole("button", { name: account.save }));
+
+    expect(await dialog.findByText("Déjà approuvée.")).toBeVisible();
   });
 
   it("adds a mine category of the movement's type", async () => {

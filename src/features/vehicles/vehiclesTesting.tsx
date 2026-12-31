@@ -120,6 +120,8 @@ export function serveVehicles(sent: Sent[]) {
       http.get(`${API}/vehicles/`, () => page([apiVehicle])),
       http.get(`${API}/vehicles/7/`, () => HttpResponse.json(apiVehicle)),
       http.get(`${API}/vehicles/9/`, () => new HttpResponse(null, { status: 404 })),
+      http.get(`${API}/projects/9/`, () => HttpResponse.json({ id: 9, name: "Zouérat 9" })),
+      http.get(`${API}/vehicle-transactions/`, () => page([])),
       http.get(`${API}/vehicles/7/statement/`, record(200, apiStatement)),
       http.get(`${API}/vehicle-categories/`, () =>
         page([category(3, "Location", "income"), category(4, "Carburant", "expense")]),

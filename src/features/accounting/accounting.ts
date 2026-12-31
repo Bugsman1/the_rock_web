@@ -64,6 +64,7 @@ export type ShipmentReturn = {
   shipment: string;
   shipmentNumber: string;
   totalCost: number;
+  goldWithoutMercury: number;
   returnAmount: number | undefined;
   loss: number | undefined;
   profit: number | undefined;
@@ -177,6 +178,7 @@ function shipmentReturnOf(
     shipment: String(row.shipment),
     shipmentNumber: row.shipment_number,
     totalCost: fromDecimal(row.total_cost),
+    goldWithoutMercury: fromDecimal(row.gold_weight_without_mercury),
     returnAmount: optionalAmount(row.return_amount),
     loss: optionalAmount(row.loss),
     profit: optionalAmount(row.profit),

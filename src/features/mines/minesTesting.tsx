@@ -117,6 +117,10 @@ export function serveMines(sent: Sent[]) {
       http.get(`${API}/mines/`, () => page([apiMine])),
       http.get(`${API}/mines/3/`, () => HttpResponse.json(apiMine)),
       http.get(`${API}/mines/3/statement/`, record(200, apiStatement)),
+      http.get(`${API}/projects/9/`, () => HttpResponse.json({ id: 9, name: "Zouérat 9" })),
+      http.get(`${API}/mine-transactions/`, () =>
+        page([{ id: 21, project: 1, project_name: "Zouérat" }]),
+      ),
       http.get(`${API}/mine-categories/`, () =>
         page([category(3, "Vente de minerai", "income"), category(4, "Gardiennage", "expense")]),
       ),

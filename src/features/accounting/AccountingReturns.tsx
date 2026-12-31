@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/lib/accessContext";
 import type { Page } from "@/lib/api/pagination";
 import type { CashStatus } from "@/lib/cashTransactions";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatQuantity } from "@/lib/format";
 import { createReturnSchema, isReturnEditable } from "./accounting";
 import type { AccountingDrawer, ReturnsFilter, ReturnValues, ShipmentReturn } from "./accounting";
 import { getCostsNotReturnedPdf, getReturnsPage, saveReturn } from "./accountingApi";
@@ -75,6 +75,13 @@ export function ReturnsPanel({ project, firstPages, hrefOf }: ReturnsPanelProps)
       header: t("phone"),
       className: "text-ink-muted font-semibold",
       cell: (row) => <span dir="ltr">{row.customerPhone}</span>,
+    },
+    {
+      key: "gold",
+      header: t("gold"),
+      align: "end",
+      className: "text-ink font-semibold",
+      cell: (row) => formatQuantity(row.goldWithoutMercury, locale),
     },
     {
       key: "cost",

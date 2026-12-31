@@ -200,6 +200,13 @@ export function AccountStatementTable({
         ),
     },
     {
+      key: "project",
+      header: t("columns.project"),
+      className: "text-ink font-semibold",
+      cell: (line) =>
+        line.project === undefined ? "—" : <span dir="auto">{line.project.name}</span>,
+    },
+    {
       key: "income",
       header: t("columns.income"),
       align: "end",

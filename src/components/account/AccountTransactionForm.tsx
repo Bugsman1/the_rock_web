@@ -11,7 +11,11 @@ import { TextArea, TextField, TimeField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import type { Module } from "@/lib/access";
 import { useCan } from "@/lib/accessContext";
-import { createAccountTransactionSchema, isAccountTransactionField } from "@/lib/accountStatement";
+import {
+  createAccountTransactionSchema,
+  expenseProject,
+  isAccountTransactionField,
+} from "@/lib/accountStatement";
 import type {
   AccountCategory,
   AccountLine,
@@ -21,6 +25,7 @@ import type { SaveResult } from "@/lib/api/client";
 import type { CustomCategoryValues, SavedCategory, TransactionType } from "@/lib/cashTransactions";
 import { combineDateAndTime, nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
 import type { IsoTimestamp } from "@/lib/format";
+import { getProjectName } from "@/lib/projectsApi";
 
 type TransactionSave = Promise<SaveResult<keyof AccountTransactionValues>>;
 
@@ -43,7 +48,10 @@ type AccountTransactionFormProps = {
   onCancel: () => void;
 };
 
-function initialValues(line: AccountLine | undefined): AccountTransactionValues {
+function initialValues(
+  type: TransactionType,
+  line: AccountLine | undefined,
+): AccountTransactionValues {
   const moment = line === undefined ? new Date() : new Date(line.at);
 
   return {
@@ -52,6 +60,7 @@ function initialValues(line: AccountLine | undefined): AccountTransactionValues 
     date: todayAsInputValue(moment),
     time: nowAsTimeValue(moment),
     description: line?.description ?? "",
+    project: expenseProject(type, line),
   };
 }
 
@@ -87,12 +96,22 @@ export function AccountTransactionForm({
     useForm<AccountTransactionValues>({
       mode: "onTouched",
       resolver: zodResolver(schema),
-      defaultValues: initialValues(line),
+      defaultValues: initialValues(type, line),
     });
   const { field: date } = useController({ control, name: "date" });
   const { field: time } = useController({ control, name: "time" });
   const { errors } = formState;
+  const project = expenseProject(type, line);
+  const knownName = line?.project?.name;
+  const [fetchedName, setFetchedName] = useState<string>();
+  const projectName = knownName ?? fetchedName;
   const choices = [...categories, ...added].filter((category) => category.type === type);
+
+  useEffect(() => {
+    if (project !== undefined && knownName === undefined) {
+      void getProjectName(project).then(setFetchedName);
+    }
+  }, [project, knownName]);
 
   useEffect(() => {
     const latest = added.at(-1);
@@ -161,6 +180,17 @@ export function AccountTransactionForm({
             />
           </div>
         ) : null}
+
+        {project === undefined ? null : (
+          <div className="sm:col-span-2">
+            <TextField
+              id="account-transaction-project"
+              label={t("transactions.fields.project")}
+              readOnly
+              value={projectName ?? ""}
+            />
+          </div>
+        )}
 
         <div className="sm:col-span-2">
           <TextField

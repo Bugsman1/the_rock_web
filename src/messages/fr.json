@@ -1535,7 +1535,8 @@
         "income": "Recette",
         "expense": "Dépense",
         "balance": "Solde après",
-        "actions": "Actions"
+        "actions": "Actions",
+        "project": "Projet"
       },
       "pdf": "PDF",
       "pdfLabel": "Télécharger le relevé en PDF",
@@ -1554,7 +1555,8 @@
         "amount": "Montant",
         "date": "Date",
         "time": "Heure",
-        "description": "Description"
+        "description": "Description",
+        "project": "Projet"
       },
       "removeTitle": "Supprimer l'opération",
       "removeQuestion": "Supprimer {category} de {amount} du {date} ?"
@@ -1921,7 +1923,9 @@
       "daily_funding": "Alimentation de la caisse quotidienne",
       "shipment_taxes": "Taxes d'expédition",
       "taken_back_bags": "Sacs repris d'une expédition",
-      "settlement_debt": "Dette supplémentaire d'un règlement"
+      "settlement_debt": "Dette supplémentaire d'un règlement",
+      "mine_expense": "Dépense de mine",
+      "vehicle_expense": "Dépense de véhicule"
     },
     "statuses": {
       "pending": "En attente",
@@ -2222,7 +2226,8 @@
       "pdf": "PDF",
       "pdfLabel": "Télécharger les expéditions aux coûts non rendus en PDF",
       "pdfFailed": "Impossible de télécharger la liste, réessayez.",
-      "pdfFileName": "expeditions-couts-non-rendus-{language}.pdf"
+      "pdfFileName": "expeditions-couts-non-rendus-{language}.pdf",
+      "gold": "Or sans mercure (g)"
     },
     "receivables": {
       "title": "Ce que les clients doivent",

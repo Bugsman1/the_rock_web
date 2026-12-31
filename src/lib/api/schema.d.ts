@@ -257,7 +257,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Phone and password in, the session out: the token, never refreshed, in an HttpOnly
+         * @description Phone and password in, the session out (ending the user's session on any other device):
+         *     the token, never refreshed, in an HttpOnly
          *     cookie (and as `access` while AUTH_TOKEN_IN_BODY is on), with `expires_at`. The cookie
          *     goes when the browser closes unless `remember_me`. A user who must change the password
          *     an admin gave them gets no session yet: a code is sent to their WhatsApp and the answer
@@ -283,8 +284,7 @@ export interface paths {
         /**
          * @description Blacklists the session token the request is authenticated with, so it is refused from
          *     then on, and removes the session cookie: 204, or 401 when the token is missing, invalid,
-         *     expired or already blacklisted (the cookie removed all the same). The user's other sessions
-         *     are unaffected.
+         *     expired or already blacklisted (the cookie removed all the same).
          */
         post: operations["auth_logout_create"];
         delete?: never;
@@ -3902,8 +3902,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The supplier's account, oldest first: its payments (adding to the balance) and
-         *     deliveries (taking their price from it), each with the balance after it.
+         * @description The supplier's account, newest date first (the last recorded first on the same
+         *     date): its payments (adding to the balance) and deliveries (taking their price from
+         *     it), each with the balance after it.
          */
         get: operations["suppliers_history_list"];
         put?: never;
@@ -4433,6 +4434,10 @@ export interface components {
             taxed_shipment: $Read<number | null>;
             /** الشحنة ذات الأكياس المسترجعة */
             taken_back_shipment: $Read<number | null>;
+            /** عملية منجم */
+            mine_transaction: $Read<number | null>;
+            /** عملية مركبة */
+            vehicle_transaction: $Read<number | null>;
             /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
@@ -4512,6 +4517,8 @@ export interface components {
          *     * `shipment_debt` - دين شحنة
          *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
          *     * `daily_expenses` - المصاريف اليومية
+         *     * `mine_expense` - مصاريف منجم
+         *     * `vehicle_expense` - مصاريف مركبة
          *     * `water` - المياه
          *     * `machinery_equipment` - الآليات والمعدات
          *     * `small_vehicles` - السيارات الصغيرة
@@ -4520,7 +4527,7 @@ export interface components {
          *     * `custom` - فئة مخصصة
          * @enum {string}
          */
-        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
+        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "mine_expense" | "vehicle_expense" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
         CategoryStatement: {
             label: string;
             /** @description Those of this name. */
@@ -5658,13 +5665,9 @@ export interface components {
             quantity: string;
             /** مسحوب من صندوق التصفية */
             from_box: $Read<boolean>;
-            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
-            /**
-             * تاريخ الإنشاء
-             * Format: date-time
-             */
+            /** Format: date-time */
             created_at: $Read<string>;
         };
         /**
@@ -5777,6 +5780,9 @@ export interface components {
             category: number;
             category_name: $Read<string>;
             transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /** @description An expense's: the project whose cash pays it. None on an income. */
+            project?: number | null;
+            project_name: $Read<string>;
             /**
              * المبلغ
              * Format: decimal
@@ -6610,6 +6616,10 @@ export interface components {
             taxed_shipment?: $Read<number | null>;
             /** الشحنة ذات الأكياس المسترجعة */
             taken_back_shipment?: $Read<number | null>;
+            /** عملية منجم */
+            mine_transaction?: $Read<number | null>;
+            /** عملية مركبة */
+            vehicle_transaction?: $Read<number | null>;
             /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
@@ -7322,6 +7332,9 @@ export interface components {
             category?: number;
             category_name?: $Read<string>;
             transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /** @description An expense's: the project whose cash pays it. None on an income. */
+            project?: number | null;
+            project_name?: $Read<string>;
             /**
              * المبلغ
              * Format: decimal
@@ -8121,6 +8134,9 @@ export interface components {
             category?: number;
             category_name?: $Read<string>;
             transaction_type?: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /** @description An expense's: the project whose cash pays it. None on an income. */
+            project?: number | null;
+            project_name?: $Read<string>;
             /**
              * المبلغ
              * Format: decimal
@@ -8901,6 +8917,11 @@ export interface components {
             arrival_date: string;
             /**
              * Format: decimal
+             * @description Grams: the gold of the refinings this settlement charges.
+             */
+            gold_weight_without_mercury: string;
+            /**
+             * Format: decimal
              * @description Bags + passengers transport + unloading + taxes.
              */
             transport_cost: string;
@@ -8971,6 +8992,11 @@ export interface components {
             shipment_number: string;
             /** Format: date-time */
             arrival_date: string;
+            /**
+             * Format: decimal
+             * @description Grams: the gold of the refinings this settlement charges.
+             */
+            gold_weight_without_mercury: string;
             /**
              * Format: decimal
              * @description Bags + passengers transport + unloading + taxes.
@@ -9413,9 +9439,7 @@ export interface components {
         /** @description One of the mill's vehicles a shipment can name, without its account. */
         ShipmentVehicleChoice: {
             id: $Read<number>;
-            /** الاسم */
             name: string;
-            /** رقم اللوحة */
             plate_number: string;
         };
         /** @description Shipments a settlement can take now (?settleable=true on /shipments/). */
@@ -9438,9 +9462,11 @@ export interface components {
          *     * `daily_funding` - تمويل صندوق المصاريف اليومية
          *     * `shipment_taxes` - ضرائب الشحنة
          *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
+         *     * `mine_expense` - مصاريف منجم
+         *     * `vehicle_expense` - مصاريف مركبة
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes" | "taken_back_bags";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes" | "taken_back_bags" | "mine_expense" | "vehicle_expense";
         StatementCategory: {
             id: number;
             value: string;
@@ -9991,6 +10017,9 @@ export interface components {
             category: number;
             category_name: $Read<string>;
             transaction_type: $Read<components["schemas"]["TransactionTypeEnum"]>;
+            /** @description An expense's: the project whose cash pays it. None on an income. */
+            project?: number | null;
+            project_name: $Read<string>;
             /**
              * المبلغ
              * Format: decimal
@@ -10784,6 +10813,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -10791,7 +10822,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -10821,6 +10852,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -10828,7 +10861,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -10860,8 +10893,10 @@ export interface operations {
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -11154,6 +11189,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -11161,7 +11198,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11191,6 +11228,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -11198,7 +11237,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 /** @description Income and expenses up to the end of this day (YYYY-MM-DD). */
@@ -11229,8 +11268,10 @@ export interface operations {
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -11302,6 +11343,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -11309,7 +11352,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11339,6 +11382,8 @@ export interface operations {
                  *     * `shipment_debt` - دين شحنة
                  *     * `daily_cash_funding` - تمويل صندوق المصاريف اليومية
                  *     * `daily_expenses` - المصاريف اليومية
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  *     * `water` - المياه
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
@@ -11346,7 +11391,7 @@ export interface operations {
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -11374,8 +11419,10 @@ export interface operations {
                  *     * `daily_funding` - تمويل صندوق المصاريف اليومية
                  *     * `shipment_taxes` - ضرائب الشحنة
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
+                 *     * `mine_expense` - مصاريف منجم
+                 *     * `vehicle_expense` - مصاريف مركبة
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags";
+                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -14431,6 +14478,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                project?: number;
                 /** @description A search term. */
                 search?: string;
                 transaction_date__date__gte?: string;
@@ -18407,6 +18455,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                project?: number;
                 /** @description A search term. */
                 search?: string;
                 transaction_date__date__gte?: string;
