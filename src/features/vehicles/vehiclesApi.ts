@@ -15,6 +15,7 @@ import {
   accountCategoryFromApi,
   accountTransactionErrorsFromApi,
   statementRangeToApi,
+  withProjects,
 } from "@/lib/accountStatement";
 import type {
   AccountCategory,
@@ -67,7 +68,16 @@ export async function getVehicleStatement(
     params: { path: { id: Number(id) }, query: statementRangeToApi(range) },
   });
 
-  return vehicleStatementFromApi(unwrap(result));
+  const statement = vehicleStatementFromApi(unwrap(result));
+  const transactions = await fetchAllPages(async (page) =>
+    unwrap(
+      await apiClient.GET("/api/v1/vehicle-transactions/", {
+        params: { query: { vehicle: Number(id), page, page_size: MAX_PAGE_SIZE } },
+      }),
+    ),
+  );
+
+  return withProjects(statement, transactions);
 }
 
 export async function getVehicleStatementPdf(

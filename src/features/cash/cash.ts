@@ -101,6 +101,8 @@ const filterCategories = [
   "shipment_debt",
   "daily_cash_funding",
   "daily_expenses",
+  "mine_expense",
+  "vehicle_expense",
   "water",
   "machinery_equipment",
   "small_vehicles",

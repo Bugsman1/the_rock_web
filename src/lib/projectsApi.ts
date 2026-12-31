@@ -46,6 +46,15 @@ export async function requireProject(id: string): Promise<Project> {
   return result.response.status === 404 ? notFound() : projectFromApi(unwrap(result));
 }
 
+/** Undefined when it cannot be read: no such project, or a role that may not list projects. */
+export async function getProjectName(id: ProjectId): Promise<string | undefined> {
+  const { data } = await apiClient.GET("/api/v1/projects/{id}/", {
+    params: { path: { id: Number(id) } },
+  });
+
+  return data?.name;
+}
+
 export async function getGrinders(project?: ProjectId): Promise<readonly Grinder[]> {
   const result = await apiClient.GET("/api/v1/grinders/", {
     params: {

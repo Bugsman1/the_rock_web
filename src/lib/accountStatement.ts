@@ -8,6 +8,9 @@ import { isRecordId } from "@/lib/projects";
 
 const DESCRIPTION_MAX_LENGTH = 255;
 
+/** The project whose cash pays the new mine and vehicle expenses. */
+export const EXPENSE_PROJECT_ID = "9";
+
 export type AccountCategory = {
   id: string;
   name: string;
@@ -24,6 +27,8 @@ export type AccountLine = {
   amount: number;
   balance: number;
   editable: boolean;
+  /** An expense's; undefined on incomes and on expenses recorded before they named one. */
+  project?: { id: string; name: string };
 };
 
 export type AccountStatement = {
@@ -61,6 +66,42 @@ type ApiStatement<Line extends ApiStatementLine> = {
   closing_balance: string;
   transactions: readonly Line[];
 };
+
+type ApiTransactionProject = { id: number; project?: number | null; project_name?: string | null };
+
+/** The statement's lines carry no project: it comes from the account's transactions. */
+export function withProjects(
+  statement: AccountStatement,
+  transactions: readonly ApiTransactionProject[],
+): AccountStatement {
+  const projects = new Map(
+    transactions.flatMap(({ id, project, project_name }) =>
+      project === null || project === undefined
+        ? []
+        : [[String(id), { id: String(project), name: project_name ?? "" }] as const],
+    ),
+  );
+
+  return {
+    ...statement,
+    lines: statement.lines.map((line) => {
+      const project = projects.get(line.id);
+
+      return project === undefined ? line : { ...line, project };
+    }),
+  };
+}
+
+/** The project an expense is sent with. An older one without a project stays without one:
+ * adding it would move the expense into that project's cash. */
+export function expenseProject(
+  type: TransactionType,
+  line: AccountLine | undefined,
+): string | undefined {
+  if (type === "income") return undefined;
+
+  return line === undefined ? EXPENSE_PROJECT_ID : line.project?.id;
+}
 
 export function accountCategoryFromApi(category: ApiCategory): AccountCategory {
   return { id: String(category.id), name: category.name, type: category.transaction_type };
@@ -149,6 +190,7 @@ export function createAccountTransactionSchema(messages: {
     date: requiredIsoDate(messages),
     time: requiredTime(messages),
     description: z.string().trim().max(DESCRIPTION_MAX_LENGTH),
+    project: z.string().optional(),
   });
 }
 
@@ -167,7 +209,7 @@ export function isAccountTransactionField(value: string): value is keyof Account
 }
 
 export function accountTransactionToApi(
-  { category, amount, description }: AccountTransactionValues,
+  { category, amount, description, project }: AccountTransactionValues,
   at: IsoTimestamp,
 ) {
   return {
@@ -175,6 +217,7 @@ export function accountTransactionToApi(
     amount: toMoneyDecimal(amount),
     transaction_date: at,
     description: description.trim(),
+    ...(project === undefined ? {} : { project: Number(project) }),
   };
 }
 
