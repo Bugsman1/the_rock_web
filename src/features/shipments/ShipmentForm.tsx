@@ -9,6 +9,7 @@ import { useCustomerChoices } from "@/components/customers/useCustomerSearch";
 import { useReplace } from "@/i18n/navigation";
 import { useCan } from "@/lib/accessContext";
 import { formatCount, formatMoney } from "@/lib/format";
+import { findProject } from "@/lib/projects";
 import type { Project } from "@/lib/projects";
 import { createNewShipmentSchema, isShipmentField, transportMethodKeys } from "./shipments";
 import type { NewShipmentValues } from "./shipments";
@@ -33,6 +34,9 @@ type ShipmentFormMode =
       paid: number;
       testBags: number;
       laterBags: number;
+      /** Where its first arrival was unloaded, "" for none. */
+      park: string;
+      transferred: boolean;
       onSaved: () => void;
     };
 
@@ -83,6 +87,7 @@ export function NewShipmentForm({
         debt: Number.NaN,
         debtNotes: "",
         mill: defaultProject ?? projects[0]?.id ?? "",
+        park: "",
         notes: "",
         paidFromDailyCash: false,
       }}
@@ -97,10 +102,17 @@ type EditShipmentFormProps = {
   shipment: ShipmentDetail;
   projects: readonly Project[];
   vehicles: readonly VehicleChoice[];
+  transferred?: boolean;
   onSaved: () => void;
 };
 
-export function EditShipmentForm({ shipment, projects, vehicles, onSaved }: EditShipmentFormProps) {
+export function EditShipmentForm({
+  shipment,
+  projects,
+  vehicles,
+  transferred = false,
+  onSaved,
+}: EditShipmentFormProps) {
   return (
     <ShipmentForm
       defaultValues={shipmentFormValues(shipment)}
@@ -112,10 +124,16 @@ export function EditShipmentForm({ shipment, projects, vehicles, onSaved }: Edit
         paid: shipment.firstPaid,
         testBags: shipment.testBags,
         laterBags: shipment.bagCount - shipment.firstBagCount,
+        park: shipment.park ?? "",
+        transferred,
         onSaved,
       }}
     />
   );
+}
+
+function hasParks(projects: readonly Project[], id: string): boolean {
+  return findProject(projects, id)?.hasUnloadingParks === true;
 }
 
 function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormProps) {
@@ -130,6 +148,8 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
   const paid = mode.kind === "edit" ? mode.paid : 0;
   const testBags = mode.kind === "edit" ? mode.testBags : 0;
   const laterBags = mode.kind === "edit" ? mode.laterBags : 0;
+  const originalPark = mode.kind === "edit" ? mode.park : "";
+  const editing = mode.kind === "edit";
   const can = useCan();
   const paysFromDailyCash = mode.kind === "create" && can("daily_cash", "add");
 
@@ -152,8 +172,10 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
         paid,
         testBags,
         laterBags,
+        // An older shipment has no park: editing it does not ask for one.
+        (mill) => hasParks(projects, mill) && (!editing || originalPark !== ""),
       ),
-    [t, common, paid, testBags, laterBags, locale],
+    [t, common, paid, testBags, laterBags, locale, projects, editing, originalPark],
   );
 
   const form = useForm<NewShipmentValues>({
@@ -174,9 +196,12 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
     saveFailure.clear();
 
     const phoneTaken = (name: string) => t("errors.phoneTaken", { name });
+    // Only a project with parks is sent one; a shipment leaving such a project loses its own.
+    const leftParks = originalPark === "" ? undefined : "";
+    const park = hasParks(projects, values.mill) ? values.park : leftParks;
 
     if (mode.kind === "edit") {
-      const result = await updateShipment(mode.shipmentId, values, phoneTaken);
+      const result = await updateShipment(mode.shipmentId, values, phoneTaken, park);
 
       if (result.ok) {
         toast(toasts("shipmentUpdated"));
@@ -188,7 +213,7 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
       return;
     }
 
-    const result = await createShipment(values, phoneTaken);
+    const result = await createShipment(values, phoneTaken, park);
 
     if (result.ok) {
       toast(toasts("shipmentAdded"));
@@ -223,7 +248,11 @@ function ShipmentForm({ defaultValues, projects, vehicles, mode }: ShipmentFormP
           showDebt={mode.kind === "create"}
           showDailyCashPayment={paysFromDailyCash}
         />
-        <DestinationFields form={form} projects={projects} />
+        <DestinationFields
+          form={form}
+          projects={projects}
+          transferred={mode.kind === "edit" && mode.transferred}
+        />
 
         <SaveFailureMessage failure={saveFailure.failure} />
 

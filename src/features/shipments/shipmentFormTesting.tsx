@@ -170,6 +170,7 @@ export const filledShipmentValues: NewShipmentValues = {
   debtNotes: " Avance sur le prochain voyage ",
   mill: "3",
   notes: " Sacs mouillés ",
+  park: "",
   paidFromDailyCash: false,
 };
 

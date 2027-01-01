@@ -56,7 +56,14 @@ describe("getProjects", () => {
     );
 
     expect(await getProjects()).toEqual([
-      { id: "3", name: "Zouérat 1", status: "active", capital: 1000, phones: [] },
+      {
+        id: "3",
+        name: "Zouérat 1",
+        status: "active",
+        capital: 1000,
+        phones: [],
+        hasUnloadingParks: false,
+      },
     ]);
     expect(requested?.searchParams.get("ordering")).toBe("name");
   });
@@ -105,11 +112,20 @@ describe("createProject and updateProject", () => {
     );
 
     expect(
-      await createProject({ name: "Zouérat 2", status: "active", capital: 0, phones: [] }),
+      await createProject({
+        name: "Zouérat 2",
+        status: "active",
+        capital: 0,
+        phones: [],
+      }),
     ).toEqual({
       ok: true,
     });
-    expect(body).toEqual({ name: "Zouérat 2", status: "active", capital: "0" });
+    expect(body).toEqual({
+      name: "Zouérat 2",
+      status: "active",
+      capital: "0",
+    });
   });
 
   it("sends an edit without a new logo as JSON, so its phones can all be cleared", async () => {
@@ -128,7 +144,12 @@ describe("createProject and updateProject", () => {
       phones: ["", "", ""],
     });
 
-    expect(body).toEqual({ name: "Zouérat 1", status: "active", capital: "0", phones: [] });
+    expect(body).toEqual({
+      name: "Zouérat 1",
+      status: "active",
+      capital: "0",
+      phones: [],
+    });
   });
 
   it("refuses a malformed id without calling the backend", async () => {

@@ -21,6 +21,9 @@ import { cn } from "@/lib/cn";
 import { isIsoDate, todayAsInputValue } from "@/lib/datetime";
 import { formatDate } from "@/lib/format";
 import { dashboardHref } from "@/lib/routes";
+import { tryLoad } from "@/lib/api/client";
+import { findProject } from "@/lib/projects";
+import { getProjects } from "@/lib/projectsApi";
 import { AttentionList } from "./AttentionList";
 import {
   attentionFromApi,
@@ -40,7 +43,14 @@ export async function dashboardLoader({ request }: LoaderFunctionArgs) {
   const project = chosenProject(choices, search.get("project"));
 
   if (project === undefined) {
-    return { date: today.date, choices, project, figures: undefined, attention: [] };
+    return {
+      date: today.date,
+      choices,
+      project,
+      showParks: false,
+      figures: undefined,
+      attention: [],
+    };
   }
 
   const attention = await getAttention(project.id);
@@ -48,10 +58,15 @@ export async function dashboardLoader({ request }: LoaderFunctionArgs) {
   const projectToday = today.projects.find(ofProject);
   const projectAttention = attention.projects.find(ofProject);
 
+  // Only a project with unloading parks shows their cash.
+  const projects = projectToday?.cash === undefined ? undefined : await tryLoad(getProjects);
+
   return {
     date: today.date,
     choices,
     project,
+    showParks:
+      projects?.ok === true && findProject(projects.data, project.id)?.hasUnloadingParks === true,
     figures: projectToday === undefined ? undefined : todayFromApi(today.date, projectToday),
     attention:
       projectAttention === undefined
@@ -127,7 +142,8 @@ function DayField({ project, date }: { project: string; date: string }) {
 }
 
 export function DashboardScreen() {
-  const { date, choices, project, figures, attention } = useLoaderData<typeof dashboardLoader>();
+  const { date, choices, project, showParks, figures, attention } =
+    useLoaderData<typeof dashboardLoader>();
   const t = useTranslations("dashboard");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -166,6 +182,7 @@ export function DashboardScreen() {
         <TodayFigures
           project={project.id}
           figures={figures}
+          showParks={showParks}
           attention={<AttentionList project={project.id} items={attention} />}
         />
       )}

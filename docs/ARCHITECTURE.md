@@ -106,7 +106,7 @@ All declared in `src/app/router.tsx` (`routes`). Under `/:locale/` (`ar` or `fr`
 | `suppliers/:supplier/statement` (`?from=&to=`, `supplierStatementHref`)                                                                                                                                       | `SupplierStatementScreen` (`supplierStatementLoader`): the supplier's relevé de compte for a period, with its PDF                                                                                                                                                 |
 | `audit-log` (`?q=&action=&model=&user=&project=&from=&to=&page=&entry=`, `auditLogHref`)                                                                                                                      | `AuditLogScreen` (`auditLogLoader`): 25 entries a page from the backend, newest first, searched and filtered on the server; `?entry=` opens one entry in a drawer                                                                                                 |
 | `accounting` (`?from=&to=`, `accountingHref`)                                                                                                                                                                 | `AccountingScreen` (`accountingLoader`): one card per project in service with its approved income, expenses and net profit over the period; a user who sees one project goes straight to it                                                                       |
-| `accounting/projects/:project` (`?from=&to=`, `?q=`, `?reject=`, `?return=<settlement>:<shipment>`, `accountingProjectHref`)                                                                                         | `AccountingProjectScreen` (`accountingProjectLoader`): that project's summary, income and expenses by category, movements to approve, shipment returns, receivables and payables                                                                                  |
+| `accounting/projects/:project` (`?from=&to=`, `?q=`, `?reject=`, `?return=<settlement>:<shipment>`, `accountingProjectHref`)                                                                                  | `AccountingProjectScreen` (`accountingProjectLoader`): that project's summary, income and expenses by category, movements to approve, shipment returns, receivables and payables                                                                                  |
 | `accounting/projects/:project/category-statement` (`?category=&from=&to=`, `accountingCategoryStatementHref`; no or a malformed category: not found)                                                          | `CategoryStatementScreen` (`categoryStatementLoader`): one category's statement over the period, with its PDF                                                                                                                                                     |
 | `dashboard` (`?project=&date=`, `dashboardHref`)                                                                                                                                                              | `DashboardScreen` (`dashboardLoader`): one project at a time, picked in a dropdown (the first by default)                                                                                                                                                         |
 | `cash`                                                                                                                                                                                                        | `CashScreen` (`cashLoader`): one card per project in service with its balance, capital, income and expenses (`/cash-transactions/balance/`); a user who sees one project goes straight to it                                                                      |
@@ -462,6 +462,23 @@ passengers driver's (`?part=bags|passengers`, `getInvoice(id, lang, part)`), the
 lists' PDF buttons give the whole invoice only. The choices are `invoicePartsOf(shipment)`
 (`shipmentDetail.ts`), passed to `InvoiceDownload` as `parts`; with one choice the language comes
 first.
+
+**East and West parks (`/park-transfers/`):** a project has them when its "unloading parks" switch
+(`has_unloading_parks`, on the project's settings page beside edit and delete, `locations` edit;
+saved at once) is on; everything here shows for those projects only. The
+shipment form asks for a park (`lib/parks.ts`), required on a new shipment; an older shipment may
+keep none. A shipment moved out of such a project sends `park: ""` to clear it. The lists and the
+shipment header show `current_park`; a later arrival has its own park, the current one by default.
+The shipment page's transfer button (shipments add, shipment in progress) moves the whole shipment
+to the other park after showing the cost (500 per bag, bags carried less those taken back:
+`ParkTransferForm`); the history lists the transfers and deletes the last one (shipments delete).
+A transferred shipment's project and park are read-only. The cash shows both parks' balances, the
+dashboard too. The menu's "park cash" (under the daily cash, cash view, once a project has parks)
+opens `park-cash` (`ParkCashScreen`: each such project's two balances; one project opens directly) and
+`park-cash/projects/:project` (`?park=east|west&from=&to=`, `ParkStatementScreen`), one park's
+statement with its PDF. An unloading or a transfer
+is two cash rows; the lists send `exclude_refiners_share` to show it once. A refusal for lack of
+daily cash is a plain list of messages, shown as the form's general message.
 
 **Shipment page header:** one card: the shipment number and the PDF button; then client (with the
 phone), project, arrival and bags. It shows no status, payment or debt badge. Text inside each fact is

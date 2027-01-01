@@ -16,6 +16,7 @@ import type { CashTransaction } from "@/lib/cashTransactions";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import {
+  isParkHalfOfCost,
   isRefinersHalfOfPay,
   listedReturnFromApi,
   payablesFromApi,
@@ -116,6 +117,8 @@ export async function getPendingPage(
       query: {
         project: Number(project),
         status: "pending",
+        // Lists an unloading, a transfer or a refiner's pay once.
+        exclude_refiners_share: true,
         ...(search === "" ? {} : { search }),
         page,
         page_size: PAGE_SIZE,
@@ -128,7 +131,9 @@ export async function getPendingPage(
 
   return {
     ...pending,
-    items: pending.items.filter((transaction) => !isRefinersHalfOfPay(transaction)),
+    items: pending.items.filter(
+      (transaction) => !isRefinersHalfOfPay(transaction) && !isParkHalfOfCost(transaction),
+    ),
   };
 }
 

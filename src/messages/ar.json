@@ -142,7 +142,8 @@
       "suppliers": "إدارة الموردين",
       "mines": "المجاهر",
       "users": "المستخدمون والصلاحيات",
-      "auditLog": "سجل التغييرات"
+      "auditLog": "سجل التغييرات",
+      "parkCash": "صندوق البرك"
     },
     "navGroups": {
       "operations": "العمليات",
@@ -330,7 +331,8 @@
         "status": "الحالة",
         "capital": " الرصيد الافتتاحي",
         "logo": "الشعار",
-        "phone": "الهاتف {number}"
+        "phone": "الهاتف {number}",
+        "unloadingParks": "برك التفريغ"
       },
       "form": {
         "newTitle": "مشروع جديد",
@@ -622,7 +624,9 @@
       "vehicleOption": "{name} · {plate}",
       "taxPerBag": "الضريبة على الكيس",
       "taxesTotal": "الضرائب المدفوعة من الصندوق",
-      "customerTotal": "المجموع على الزبون (النقل + الضريبة)"
+      "customerTotal": "المجموع على الزبون (النقل + الضريبة)",
+      "park": "البرك",
+      "parkPlaceholder": "اختر البرك"
     },
     "totalBags": "إجمالي الأكياس في جميع المشاريع",
     "clientsLabel": "العملاء",
@@ -653,7 +657,8 @@
       "startMilling": "بدء الطحن",
       "remaining": "الأكياس المتبقية",
       "remainingOf": "{remaining} من {total}",
-      "status": "الحالة"
+      "status": "الحالة",
+      "park": "البرك"
     },
     "history": {
       "open": "السجل",
@@ -668,7 +673,8 @@
         "arrivedAt": "تاريخ الوصول",
         "bags": "الأكياس",
         "notes": "ملاحظات",
-        "status": "الحالة"
+        "status": "الحالة",
+        "park": "البرك"
       }
     },
     "payment": {
@@ -709,7 +715,8 @@
       "addDebt": "زيادة الدين",
       "noDebt": "لا يوجد دين على هذه الشحنة.",
       "cancelledAt": "تاريخ الإلغاء",
-      "cancelReason": "سبب الإلغاء"
+      "cancelReason": "سبب الإلغاء",
+      "currentPark": "البرك الحالية"
     },
     "debt": {
       "badge": "دين"
@@ -782,6 +789,27 @@
         "transport": "النقل",
         "actions": "إجراءات"
       }
+    },
+    "parkTransfers": {
+      "button": "تحويل إلى {park}",
+      "title": "تحويل بين البرك",
+      "question": "تحويل الشحنة كاملة إلى {park} بتكلفة {cost}، تُدفع من الصندوق اليومي؟",
+      "bags": "الأكياس",
+      "cost": "التكلفة",
+      "notes": "ملاحظات",
+      "confirm": "تأكيد التحويل",
+      "saving": "جارٍ التحويل",
+      "delete": "حذف آخر تحويل",
+      "deleteTitle": "حذف تحويل",
+      "deleteQuestion": "حذف آخر تحويل (بتكلفة {cost})؟",
+      "columns": {
+        "date": "التاريخ",
+        "from": "من",
+        "to": "إلى",
+        "by": "بواسطة",
+        "actions": "إجراءات"
+      },
+      "historyTitle": "سجل التحويلات"
     }
   },
   "milling": {
@@ -1840,7 +1868,9 @@
     "arrivalUpdated": "تم حفظ تعديلات الحمولة",
     "arrivalDeleted": "تم حذف الحمولة",
     "refiningBoxFunded": "تم تمويل صندوق التصفية",
-    "deliveriesAdded": "{count, plural, one {تم تسجيل التسليم} two {تم تسجيل تسليمين} few {تم تسجيل # تسليمات} other {تم تسجيل # تسليم}}"
+    "deliveriesAdded": "{count, plural, one {تم تسجيل التسليم} two {تم تسجيل تسليمين} few {تم تسجيل # تسليمات} other {تم تسجيل # تسليم}}",
+    "parkTransferred": "تم تحويل الشحنة",
+    "parkTransferDeleted": "تم حذف التحويل"
   },
   "cash": {
     "title": "الصندوق",
@@ -1853,7 +1883,9 @@
       "expense": "المصروفات",
       "balance": "الرصيد",
       "refinersBalance": "صندوق الصفّايين",
-      "dailyBalance": "الصندوق اليومي"
+      "dailyBalance": "الصندوق اليومي",
+      "eastParkBalance": "صندوق برك التلي",
+      "westParkBalance": "صندوق برك الكبلي"
     },
     "list": {
       "title": "الحركات المالية",
@@ -1885,7 +1917,9 @@
     "cashBoxes": {
       "project": "صندوق المشروع",
       "refiners": "صندوق الصفّايين",
-      "daily": "الصندوق اليومي"
+      "daily": "الصندوق اليومي",
+      "east_park": "صندوق برك التلي",
+      "west_park": "صندوق برك الكبلي"
     },
     "edit": "تعديل",
     "delete": "حذف",
@@ -1925,7 +1959,10 @@
       "taken_back_bags": "أكياس مسترجعة من شحنة",
       "settlement_debt": "دين إضافي في تسوية",
       "mine_expense": "مصروف منجم",
-      "vehicle_expense": "مصروف مركبة"
+      "vehicle_expense": "مصروف مركبة",
+      "unloading": "حط الدبش",
+      "arrival_unloading": "حط حمولة لاحقة",
+      "park_transfer": "التحويل بين البرك"
     },
     "statuses": {
       "pending": "بانتظار الاعتماد",
@@ -1989,6 +2026,29 @@
         "leftNow": "الباقي حاليًا",
         "leftAfter": "الباقي بعد هذه الدفعة"
       }
+    },
+    "parkStatement": {
+      "open": "كشف البرك",
+      "title": "كشف حساب {park}",
+      "period": "الفترة",
+      "list": "الحركات",
+      "empty": "لا توجد حركات معتمدة في هذه الفترة.",
+      "print": "طباعة",
+      "printLabel": "طباعة الكشف (PDF)",
+      "printFailed": "تعذر تحميل الكشف، حاول مرة أخرى.",
+      "pdfFileName": "releve-parc-{park}-{language}.pdf",
+      "columns": {
+        "date": "التاريخ",
+        "category": "الفئة",
+        "description": "الوصف",
+        "customer": "العميل",
+        "amount": "المبلغ"
+      },
+      "balance": "الرصيد"
+    },
+    "parkCash": {
+      "title": "صندوق البرك",
+      "noProjects": "لا توجد مشاريع ببرك تفريغ."
     }
   },
   "dailyCash": {
@@ -2140,7 +2200,9 @@
         "pending": "{amount} بانتظار الاعتماد",
         "positive": "رصيد موجب",
         "negative": "رصيد سالب",
-        "open": "الصندوق اليومي"
+        "open": "الصندوق اليومي",
+        "eastParkBalance": "صندوق برك التلي",
+        "westParkBalance": "صندوق برك الكبلي"
       }
     },
     "day": "التاريخ",
@@ -2272,5 +2334,9 @@
       "pdfFailed": "تعذر تحميل الكشف، حاول مرة أخرى.",
       "pdfFileName": "kashf-{category}-{language}.pdf"
     }
+  },
+  "parks": {
+    "east": "برك التلي",
+    "west": "برك الكبلي"
   }
 }

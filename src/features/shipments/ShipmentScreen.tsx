@@ -11,10 +11,11 @@ import { useToast } from "@/components/ui/Toast";
 import { BackLink } from "@/components/ui/PageHeader";
 import { useReplace } from "@/i18n/navigation";
 import { useCan } from "@/lib/accessContext";
+import { otherPark } from "@/lib/parks";
 import { findProject, isInService } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
 import { shipmentsHistoryHref, shipmentsProjectHref } from "@/lib/routes";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatMoney } from "@/lib/format";
 import { isInProgress } from "@/lib/shipments";
 import { ArrivalForm } from "./ArrivalForm";
 import { ArrivalsPanel } from "./ArrivalsPanel";
@@ -22,7 +23,17 @@ import { BagCountDialog } from "./BagCountDialog";
 import type { ShipmentArrival } from "./shipmentArrivals";
 import type { BagCountKind } from "./shipmentBagCounts";
 import { EditShipmentForm } from "./ShipmentForm";
-import { cancelShipment, deleteArrival, getShipment, getVehicleChoices } from "./shipmentsApi";
+import {
+  cancelShipment,
+  deleteArrival,
+  deleteParkTransfer,
+  getParkTransfers,
+  getShipment,
+  getVehicleChoices,
+} from "./shipmentsApi";
+import { ParkTransferForm } from "./ParkTransferForm";
+import { ParkTransfersPanel } from "./ParkTransfersPanel";
+import type { ParkTransfer } from "./parkTransfers";
 import { DebtForm, DebtPanel } from "./DebtForm";
 import { ShipmentDetails, ShipmentHeader } from "./ShipmentHeader";
 import {
@@ -40,8 +51,12 @@ export async function shipmentLoader({ params, request }: LoaderFunctionArgs) {
     getVehicleChoices(),
   ]);
 
+  const hasParks = findProject(projects, shipment.project)?.hasUnloadingParks === true;
+
   return {
     shipment,
+    hasParks,
+    transfers: hasParks ? await getParkTransfers(shipment.id) : [],
     vehicles,
     fromHistory,
     projects: projects.filter((project) => isInService(project) || project.id === shipment.project),
@@ -49,7 +64,10 @@ export async function shipmentLoader({ params, request }: LoaderFunctionArgs) {
 }
 
 export function ShipmentScreen() {
-  const { shipment, fromHistory, projects, vehicles } = useLoaderData<typeof shipmentLoader>();
+  const { shipment, fromHistory, projects, vehicles, hasParks, transfers } =
+    useLoaderData<typeof shipmentLoader>();
+  const parkTransfers = useTranslations("shipments.parkTransfers");
+  const parkNames = useTranslations("parks");
   const t = useTranslations("shipments.detail");
   const debtTitle = useTranslations("shipments.debtForm");
   const cancel = useTranslations("shipments.cancel");
@@ -77,6 +95,18 @@ export function ShipmentScreen() {
     open: false,
   });
   const projectName = findProject(projects, shipment.project)?.name ?? "—";
+  const [transferring, setTransferring] = useState(false);
+  const [removingTransfer, setRemovingTransfer] = useState<ParkTransfer>();
+  // The whole shipment moves: every bag carried but those taken back.
+  const bagsToMove = shipment.bagCount - shipment.takenBackBags;
+  const destination =
+    shipment.currentPark === undefined ? undefined : otherPark(shipment.currentPark);
+  const canTransfer =
+    hasParks &&
+    inProgress &&
+    bagsToMove > 0 &&
+    destination !== undefined &&
+    can("shipments", "add");
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -89,47 +119,57 @@ export function ShipmentScreen() {
           }
           label={common("back")}
         />
-        {canEdit && inProgress ? (
+        {(canEdit && inProgress) || canTransfer ? (
           <div className="flex flex-wrap items-center gap-3">
-            {can("shipments", "add") ? (
-              <Button
-                variant="secondary"
-                width="auto"
-                onClick={() => setArrivalDrawer({ open: true, arrival: undefined })}
-              >
-                <Icon name="plus" />
-                {arrivals("add")}
+            {canTransfer ? (
+              <Button variant="secondary" width="auto" onClick={() => setTransferring(true)}>
+                <Icon name="arrow-right" />
+                {parkTransfers("button", { park: parkNames(destination) })}
               </Button>
             ) : null}
-            {shipment.bagCount > 0 ? (
-              <Button
-                variant="secondary"
-                width="auto"
-                onClick={() => setBagCount({ kind: "testBags", open: true })}
-              >
-                <Icon name="packages" />
-                {testBags("button")}
-              </Button>
+            {canEdit && inProgress ? (
+              <>
+                {can("shipments", "add") ? (
+                  <Button
+                    variant="secondary"
+                    width="auto"
+                    onClick={() => setArrivalDrawer({ open: true, arrival: undefined })}
+                  >
+                    <Icon name="plus" />
+                    {arrivals("add")}
+                  </Button>
+                ) : null}
+                {shipment.bagCount > 0 ? (
+                  <Button
+                    variant="secondary"
+                    width="auto"
+                    onClick={() => setBagCount({ kind: "testBags", open: true })}
+                  >
+                    <Icon name="packages" />
+                    {testBags("button")}
+                  </Button>
+                ) : null}
+                {shipment.remainingBags > 0 || shipment.takenBackBags > 0 ? (
+                  <Button
+                    variant="secondary"
+                    width="auto"
+                    onClick={() => setBagCount({ kind: "takenBackBags", open: true })}
+                  >
+                    <Icon name="shopping-bag" />
+                    {takenBackBags("button")}
+                  </Button>
+                ) : null}
+                <Button variant="danger" width="auto" onClick={() => setCancelling(true)}>
+                  <Icon name="x" />
+                  {cancel("button")}
+                </Button>
+              </>
             ) : null}
-            {shipment.remainingBags > 0 || shipment.takenBackBags > 0 ? (
-              <Button
-                variant="secondary"
-                width="auto"
-                onClick={() => setBagCount({ kind: "takenBackBags", open: true })}
-              >
-                <Icon name="shopping-bag" />
-                {takenBackBags("button")}
-              </Button>
-            ) : null}
-            <Button variant="danger" width="auto" onClick={() => setCancelling(true)}>
-              <Icon name="x" />
-              {cancel("button")}
-            </Button>
           </div>
         ) : null}
       </div>
 
-      <ShipmentHeader shipment={shipment} projectName={projectName} />
+      <ShipmentHeader shipment={shipment} projectName={projectName} showPark={hasParks} />
 
       {shipment.arrivals.length === 0 ? null : (
         <ArrivalsPanel
@@ -140,16 +180,24 @@ export function ShipmentScreen() {
         />
       )}
 
+      {transfers.length === 0 ? null : (
+        <ParkTransfersPanel
+          transfers={transfers}
+          onDelete={can("shipments", "delete") ? setRemovingTransfer : undefined}
+        />
+      )}
+
       <DebtPanel shipment={shipment} onAddDebt={() => setAddingDebt(true)} />
 
       <div className="flex flex-col gap-3">
         <h2 className="text-ink text-[18px] font-bold">{t("detailsTitle")}</h2>
         {canEdit ? (
           <EditShipmentForm
-            key={`${shipment.firstBagCount}-${shipment.testBags}-${shipment.takenBackBags}-${shipment.arrivals.length}`}
+            key={`${shipment.firstBagCount}-${shipment.testBags}-${shipment.takenBackBags}-${shipment.arrivals.length}-${transfers.length}`}
             shipment={shipment}
             projects={projects}
             vehicles={vehicles}
+            transferred={transfers.length > 0}
             onSaved={() => replace(shipmentsProjectHref(shipment.project))}
           />
         ) : (
@@ -208,6 +256,8 @@ export function ShipmentScreen() {
             arrival={arrivalDrawer.arrival}
             shipmentUnloadingFare={shipment.unloadingFare}
             vehicles={vehicles}
+            hasParks={hasParks}
+            currentPark={shipment.currentPark}
             onCancel={() => setArrivalDrawer({ ...arrivalDrawer, open: false })}
             onSaved={() => {
               setArrivalDrawer({ ...arrivalDrawer, open: false });
@@ -232,6 +282,42 @@ export function ShipmentScreen() {
           void revalidator.revalidate();
         }}
         onClose={() => setRemovingArrival(undefined)}
+      />
+
+      <Drawer
+        open={transferring && canTransfer}
+        title={parkTransfers("title")}
+        closeLabel={common("close")}
+        onClose={() => setTransferring(false)}
+      >
+        {transferring && destination !== undefined ? (
+          <ParkTransferForm
+            shipmentId={shipment.id}
+            toPark={destination}
+            bagCount={bagsToMove}
+            onCancel={() => setTransferring(false)}
+            onSaved={() => {
+              setTransferring(false);
+              void revalidator.revalidate();
+            }}
+          />
+        ) : null}
+      </Drawer>
+
+      <DeleteDrawer
+        key={`transfer-${removingTransfer?.id ?? "none"}`}
+        open={removingTransfer !== undefined}
+        title={parkTransfers("deleteTitle")}
+        question={parkTransfers("deleteQuestion", {
+          cost: formatMoney(removingTransfer?.cost ?? 0, locale),
+        })}
+        deletedMessage={toasts("parkTransferDeleted")}
+        onDelete={() => deleteParkTransfer(removingTransfer?.id ?? "")}
+        onDeleted={() => {
+          setRemovingTransfer(undefined);
+          void revalidator.revalidate();
+        }}
+        onClose={() => setRemovingTransfer(undefined)}
       />
 
       <Drawer

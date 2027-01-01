@@ -1,6 +1,7 @@
 import type { ApiSchema } from "@/lib/api/client";
 import { nowAsTimeValue, todayAsInputValue } from "@/lib/datetime";
 import { fromDecimal } from "@/lib/format";
+import type { Park } from "@/lib/parks";
 import { formatPhone } from "@/lib/phone";
 import type { IsoTimestamp } from "@/lib/format";
 import { shipmentFromApi } from "@/lib/shipments";
@@ -60,11 +61,14 @@ export type ShipmentDetail = ShipmentRecord & {
   transportAgency: string;
   driverPhone: string;
   debts: readonly ShipmentDebt[];
+  /** Where its first arrival was unloaded. */
+  park?: Park;
 };
 
 export function shipmentDetailFromApi(shipment: ApiSchema<"Shipment">): ShipmentDetail {
   return {
     ...shipmentFromApi(shipment),
+    ...(shipment.park ? { park: shipment.park } : {}),
     cancellation: cancellationFromApi(shipment),
     firstBagCount: shipment.bags_count ?? 0,
     firstTakenBackBags: shipment.taken_back_bags_count ?? 0,
@@ -196,6 +200,7 @@ export function shipmentFormValues(shipment: ShipmentDetail): NewShipmentValues 
     debt: Number.NaN,
     debtNotes: "",
     mill: shipment.project,
+    park: shipment.park ?? "",
     notes: shipment.notes,
     paidFromDailyCash: false,
   };

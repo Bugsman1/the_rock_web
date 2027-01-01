@@ -27,12 +27,19 @@ function useRevalidateOnReconnect() {
 
 type AppShellProps = {
   access: Access;
+  hasParks?: boolean;
   userName: string;
   roleName: string;
   children: ReactNode;
 };
 
-export function AppShell({ access, userName, roleName, children }: AppShellProps) {
+export function AppShell({
+  access,
+  hasParks = false,
+  userName,
+  roleName,
+  children,
+}: AppShellProps) {
   const common = useTranslations("common");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -67,6 +74,7 @@ export function AppShell({ access, userName, roleName, children }: AppShellProps
           ) : null}
           <Sidebar
             access={access}
+            hasParks={hasParks}
             collapsed={collapsed}
             mobileOpen={mobileOpen}
             onNavigate={() => setMobileOpen(false)}

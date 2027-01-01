@@ -96,6 +96,19 @@ export async function updateProject(
   return saveOutcome(response, error, projectErrorsFromApi);
 }
 
+export async function setUnloadingParks(id: ProjectId, on: boolean): Promise<boolean> {
+  if (!isRecordId(id)) {
+    return false;
+  }
+
+  const { response } = await apiClient.PATCH("/api/v1/projects/{id}/", {
+    params: { path: { id: Number(id) } },
+    body: { has_unloading_parks: on },
+  });
+
+  return response.ok;
+}
+
 export async function deleteProject(id: ProjectId): Promise<boolean> {
   if (!isRecordId(id)) {
     return false;

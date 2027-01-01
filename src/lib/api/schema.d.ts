@@ -704,6 +704,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cash-transactions/park-statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description An unloading park's account statement: its approved transactions, oldest first,
+         *     and the park's balance (at the end of ?date__lte=; money from before ?date__gte= is
+         *     counted).
+         *     ?project= and ?park=east|west.
+         */
+        get: operations["cash_transactions_park_statement_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-transactions/park-statement/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The park's statement as a PDF to download, with the same parameters; ?lang=fr
+         *     prints it in French.
+         */
+        get: operations["cash_transactions_park_statement_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-debts/": {
         parameters: {
             query?: never;
@@ -2371,6 +2413,62 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/park-transfers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
+         *     transactions are approved or rejected); none is edited.
+         */
+        get: operations["park_transfers_list"];
+        put?: never;
+        /**
+         * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
+         *     transactions are approved or rejected); none is edited.
+         */
+        post: operations["park_transfers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/park-transfers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
+         *     transactions are approved or rejected); none is edited.
+         */
+        get: operations["park_transfers_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
+         *     transactions are approved or rejected); none is edited.
+         */
+        delete: operations["park_transfers_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4334,9 +4432,11 @@ export interface components {
          * @description * `project` - صندوق المشروع
          *     * `refiners` - صندوق الصفّايين
          *     * `daily` - صندوق المصاريف اليومية
+         *     * `east_park` - صندوق برك التلي
+         *     * `west_park` - صندوق برك الكبلي
          * @enum {string}
          */
-        CashBoxEnum: "project" | "refiners" | "daily";
+        CashBoxEnum: "project" | "refiners" | "daily" | "east_park" | "west_park";
         /** @description A cancellation's input: why, optional. */
         CashCancel: {
             /**
@@ -4438,6 +4538,12 @@ export interface components {
             mine_transaction: $Read<number | null>;
             /** عملية مركبة */
             vehicle_transaction: $Read<number | null>;
+            /** الشحنة المحطوطة */
+            unloaded_shipment: $Read<number | null>;
+            /** الحمولة المحطوطة */
+            unloaded_arrival: $Read<number | null>;
+            /** تحويل بين البرك */
+            park_transfer: $Read<number | null>;
             /** الحالة */
             status: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display: $Read<string>;
@@ -4501,6 +4607,8 @@ export interface components {
          *     * `shipment_debt_return` - دين شحنة مسترجع
          *     * `refiners_earnings` - مستحقات الصفّايين
          *     * `project_funding` - تمويل من صندوق المشروع
+         *     * `unloading_earnings` - مداخيل حط الدبش
+         *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
          *     * `other_income` - دخل آخر
          *     * `grinding_expense` - الطحن
          *     * `refining_expense` - التصفية
@@ -4523,11 +4631,13 @@ export interface components {
          *     * `machinery_equipment` - الآليات والمعدات
          *     * `small_vehicles` - السيارات الصغيرة
          *     * `trucks` - الشاحنات
+         *     * `unloading` - حط الدبش
+         *     * `park_transfer` - التحويل بين البرك
          *     * `other_expense` - مصاريف أخرى
          *     * `custom` - فئة مخصصة
          * @enum {string}
          */
-        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "mine_expense" | "vehicle_expense" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "other_expense" | "custom";
+        CategoryEnum: "grinding_income" | "refining_income" | "transport_income" | "equipment_rental" | "other_services" | "customer_debt_payment" | "settlement_return" | "settlement_profit" | "transport_refund" | "shipment_debt_return" | "refiners_earnings" | "project_funding" | "unloading_earnings" | "park_transfer_earnings" | "other_income" | "grinding_expense" | "refining_expense" | "transport_expense" | "materials" | "wages" | "fuel" | "maintenance" | "spare_parts" | "electricity" | "supplier_payment" | "employee_withdrawal" | "refiners_pay" | "shipment_debt" | "daily_cash_funding" | "daily_expenses" | "mine_expense" | "vehicle_expense" | "water" | "machinery_equipment" | "small_vehicles" | "trucks" | "unloading" | "park_transfer" | "other_expense" | "custom";
         CategoryStatement: {
             label: string;
             /** @description Those of this name. */
@@ -4549,6 +4659,12 @@ export interface components {
             /** @description Oldest first. */
             transactions: components["schemas"]["StatementLine"][];
         };
+        /**
+         * @description * `east` - برك التلي
+         *     * `west` - برك الكبلي
+         * @enum {string}
+         */
+        CurrentParkEnum: "east" | "west";
         /**
          * @description A category users add for their income or expenses. Its name is unique per type,
          *     ignoring case; its type is fixed once created.
@@ -5443,6 +5559,12 @@ export interface components {
             /** @description Transactions pending review (neither approved nor rejected). */
             unapproved_transactions: number;
         };
+        /**
+         * @description * `east` - برك التلي
+         *     * `west` - برك الكبلي
+         * @enum {string}
+         */
+        FromParkEnum: "east" | "west";
         /** @description Refinings whose gold without mercury is not weighed yet. */
         GoldNotWeighed: {
             count: number;
@@ -5665,9 +5787,13 @@ export interface components {
             quantity: string;
             /** مسحوب من صندوق التصفية */
             from_box: $Read<boolean>;
+            /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
-            /** Format: date-time */
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
             created_at: $Read<string>;
         };
         /**
@@ -6185,6 +6311,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["MineTransaction"][];
         };
+        PaginatedParkTransferList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ParkTransfer"][];
+        };
         PaginatedProjectList: {
             /** @example 123 */
             count: number;
@@ -6531,6 +6672,72 @@ export interface components {
             results: components["schemas"]["VehicleTransaction"][];
         };
         /**
+         * @description * `east` - برك التلي
+         *     * `west` - برك الكبلي
+         * @enum {string}
+         */
+        ParkEnum: "east" | "west";
+        ParkStatement: {
+            project: number;
+            project_name: string;
+            park: components["schemas"]["ParkEnum"];
+            /**
+             * Format: decimal
+             * @description What the park holds (at the end of date__lte when given).
+             */
+            balance: string;
+            /** @description Oldest first. */
+            transactions: components["schemas"]["ParkStatementLine"][];
+        };
+        ParkStatementLine: {
+            id: number;
+            /** Format: date-time */
+            transaction_date: string;
+            transaction_type: components["schemas"]["TransactionTypeEnum"];
+            category: string;
+            category_name: string;
+            description: string;
+            customer_name: string | null;
+            /** Format: decimal */
+            amount: string;
+        };
+        /**
+         * @description A move of a shipment's bags to the other park: `shipment` and `to_park` are given, the
+         *     rest follows.
+         */
+        ParkTransfer: {
+            id: $Read<number>;
+            shipment: number;
+            shipment_number: $Read<string>;
+            /** من البرك */
+            from_park: $Read<components["schemas"]["FromParkEnum"]>;
+            /** إلى البرك */
+            to_park: components["schemas"]["ToParkEnum"];
+            /**
+             * عدد الأكياس
+             * Format: double
+             */
+            bags_count: $Read<number>;
+            /**
+             * التكلفة
+             * Format: decimal
+             */
+            cost: $Read<string>;
+            /**
+             * تاريخ التحويل
+             * Format: date-time
+             */
+            transferred_at: $Read<string>;
+            /** ملاحظات */
+            notes?: string;
+            created_by_name: $Read<string>;
+            /**
+             * تاريخ الإنشاء
+             * Format: date-time
+             */
+            created_at: $Read<string>;
+        };
+        /**
          * @description * `all` - النقل كاملاً
          *     * `bags` - الأكياس
          *     * `passengers` - الركاب
@@ -6620,6 +6827,12 @@ export interface components {
             mine_transaction?: $Read<number | null>;
             /** عملية مركبة */
             vehicle_transaction?: $Read<number | null>;
+            /** الشحنة المحطوطة */
+            unloaded_shipment?: $Read<number | null>;
+            /** الحمولة المحطوطة */
+            unloaded_arrival?: $Read<number | null>;
+            /** تحويل بين البرك */
+            park_transfer?: $Read<number | null>;
             /** الحالة */
             status?: $Read<components["schemas"]["CashTransactionStatusEnum"]>;
             status_display?: $Read<string>;
@@ -7370,6 +7583,8 @@ export interface components {
              * Format: decimal
              */
             capital?: string;
+            /** برك التفريغ */
+            has_unloading_parks?: boolean;
             /** Format: uri */
             logo?: $Write<string>;
             /**
@@ -7746,6 +7961,9 @@ export interface components {
             driver_phone?: string;
             /** المشروع */
             project?: number;
+            /** البرك */
+            park?: components["schemas"]["ParkEnum"] | components["schemas"]["BlankEnum"];
+            current_park?: $Read<components["schemas"]["CurrentParkEnum"]>;
             /** الحالة */
             status?: $Read<string>;
             /**
@@ -7855,6 +8073,8 @@ export interface components {
             transport_agency?: string;
             /** رقم هاتف السائق */
             driver_phone?: string;
+            /** البرك */
+            park?: components["schemas"]["ParkEnum"] | components["schemas"]["BlankEnum"];
             /** ملاحظات */
             notes?: string;
             created_by_name?: $Read<string | null>;
@@ -8215,6 +8435,8 @@ export interface components {
              * Format: decimal
              */
             capital: string;
+            /** برك التفريغ */
+            has_unloading_parks?: boolean;
             /** Format: uri */
             logo?: $Write<string>;
             /**
@@ -8310,7 +8532,17 @@ export interface components {
             daily_balance: string;
             /**
              * Format: decimal
-             * @description All the money the project holds: owner_balance + refiners_balance + daily_balance.
+             * @description The East Park's cash.
+             */
+            east_park_balance: string;
+            /**
+             * Format: decimal
+             * @description The West Park's cash.
+             */
+            west_park_balance: string;
+            /**
+             * Format: decimal
+             * @description All the money the project holds: owner_balance + refiners_balance + daily_balance + the two parks'.
              */
             balance: string;
         };
@@ -9202,6 +9434,9 @@ export interface components {
             driver_phone?: string;
             /** المشروع */
             project: number;
+            /** البرك */
+            park?: components["schemas"]["ParkEnum"] | components["schemas"]["BlankEnum"];
+            current_park: $Read<components["schemas"]["CurrentParkEnum"]>;
             /** الحالة */
             status: $Read<string>;
             /**
@@ -9311,6 +9546,8 @@ export interface components {
             transport_agency?: string;
             /** رقم هاتف السائق */
             driver_phone?: string;
+            /** البرك */
+            park?: components["schemas"]["ParkEnum"] | components["schemas"]["BlankEnum"];
             /** ملاحظات */
             notes?: string;
             created_by_name: $Read<string | null>;
@@ -9439,7 +9676,9 @@ export interface components {
         /** @description One of the mill's vehicles a shipment can name, without its account. */
         ShipmentVehicleChoice: {
             id: $Read<number>;
+            /** الاسم */
             name: string;
+            /** رقم اللوحة */
             plate_number: string;
         };
         /** @description Shipments a settlement can take now (?settleable=true on /shipments/). */
@@ -9464,9 +9703,12 @@ export interface components {
          *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
          *     * `mine_expense` - مصاريف منجم
          *     * `vehicle_expense` - مصاريف مركبة
+         *     * `unloading` - حط الدبش
+         *     * `arrival_unloading` - حط حمولة لاحقة
+         *     * `park_transfer` - التحويل بين البرك
          * @enum {string}
          */
-        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes" | "taken_back_bags" | "mine_expense" | "vehicle_expense";
+        SourceEnum: "manual" | "supplier_payment" | "debt_payment" | "shipment_payment" | "settlement_return" | "employee_withdrawal" | "refining" | "resource_purchase" | "shipment_cancellation" | "shipment_debt" | "settlement_debt" | "daily_funding" | "shipment_taxes" | "taken_back_bags" | "mine_expense" | "vehicle_expense" | "unloading" | "arrival_unloading" | "park_transfer";
         StatementCategory: {
             id: number;
             value: string;
@@ -9738,6 +9980,12 @@ export interface components {
             amount: string;
         };
         /**
+         * @description * `east` - برك التلي
+         *     * `west` - برك الكبلي
+         * @enum {string}
+         */
+        ToParkEnum: "east" | "west";
+        /**
          * @description The dashboard of one day: today, or the day ?date= names. Where the fields say
          *     "today", read "that day"; where they say "now", read "at the end of that day" (the
          *     grinders excepted: they are always as they are now).
@@ -9821,7 +10069,17 @@ export interface components {
             refiners_balance: string;
             /**
              * Format: decimal
-             * @description All the money it holds now: the three together.
+             * @description Its East Park's cash now.
+             */
+            east_park_balance: string;
+            /**
+             * Format: decimal
+             * @description Its West Park's cash now.
+             */
+            west_park_balance: string;
+            /**
+             * Format: decimal
+             * @description All the money it holds now: all of the above together.
              */
             balance: string;
         };
@@ -10782,8 +11040,10 @@ export interface operations {
                  * @description * `project` - صندوق المشروع
                  *     * `refiners` - صندوق الصفّايين
                  *     * `daily` - صندوق المصاريف اليومية
+                 *     * `east_park` - صندوق برك التلي
+                 *     * `west_park` - صندوق برك الكبلي
                  */
-                cash_box?: "daily" | "project" | "refiners";
+                cash_box?: "daily" | "east_park" | "project" | "refiners" | "west_park";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -10797,6 +11057,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -10819,10 +11081,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -10836,6 +11100,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -10858,10 +11124,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -10895,8 +11163,11 @@ export interface operations {
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  *     * `mine_expense` - مصاريف منجم
                  *     * `vehicle_expense` - مصاريف مركبة
+                 *     * `unloading` - حط الدبش
+                 *     * `arrival_unloading` - حط حمولة لاحقة
+                 *     * `park_transfer` - التحويل بين البرك
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
+                source?: "arrival_unloading" | "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "park_transfer" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "unloading" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -11158,8 +11429,10 @@ export interface operations {
                  * @description * `project` - صندوق المشروع
                  *     * `refiners` - صندوق الصفّايين
                  *     * `daily` - صندوق المصاريف اليومية
+                 *     * `east_park` - صندوق برك التلي
+                 *     * `west_park` - صندوق برك الكبلي
                  */
-                cash_box?: "daily" | "project" | "refiners";
+                cash_box?: "daily" | "east_park" | "project" | "refiners" | "west_park";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11173,6 +11446,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -11195,10 +11470,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11212,6 +11489,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -11234,10 +11513,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 /** @description Income and expenses up to the end of this day (YYYY-MM-DD). */
@@ -11270,8 +11551,11 @@ export interface operations {
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  *     * `mine_expense` - مصاريف منجم
                  *     * `vehicle_expense` - مصاريف مركبة
+                 *     * `unloading` - حط الدبش
+                 *     * `arrival_unloading` - حط حمولة لاحقة
+                 *     * `park_transfer` - التحويل بين البرك
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
+                source?: "arrival_unloading" | "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "park_transfer" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "unloading" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -11312,8 +11596,10 @@ export interface operations {
                  * @description * `project` - صندوق المشروع
                  *     * `refiners` - صندوق الصفّايين
                  *     * `daily` - صندوق المصاريف اليومية
+                 *     * `east_park` - صندوق برك التلي
+                 *     * `west_park` - صندوق برك الكبلي
                  */
-                cash_box?: "daily" | "project" | "refiners";
+                cash_box?: "daily" | "east_park" | "project" | "refiners" | "west_park";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11327,6 +11613,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -11349,10 +11637,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water";
+                category?: "custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water";
                 /**
                  * @description * `grinding_income` - الطحن
                  *     * `refining_income` - التصفية
@@ -11366,6 +11656,8 @@ export interface operations {
                  *     * `shipment_debt_return` - دين شحنة مسترجع
                  *     * `refiners_earnings` - مستحقات الصفّايين
                  *     * `project_funding` - تمويل من صندوق المشروع
+                 *     * `unloading_earnings` - مداخيل حط الدبش
+                 *     * `park_transfer_earnings` - مداخيل التحويل بين البرك
                  *     * `other_income` - دخل آخر
                  *     * `grinding_expense` - الطحن
                  *     * `refining_expense` - التصفية
@@ -11388,10 +11680,12 @@ export interface operations {
                  *     * `machinery_equipment` - الآليات والمعدات
                  *     * `small_vehicles` - السيارات الصغيرة
                  *     * `trucks` - الشاحنات
+                 *     * `unloading` - حط الدبش
+                 *     * `park_transfer` - التحويل بين البرك
                  *     * `other_expense` - مصاريف أخرى
                  *     * `custom` - فئة مخصصة
                  */
-                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "vehicle_expense" | "wages" | "water")[];
+                category__in?: ("custom" | "customer_debt_payment" | "daily_cash_funding" | "daily_expenses" | "electricity" | "employee_withdrawal" | "equipment_rental" | "fuel" | "grinding_expense" | "grinding_income" | "machinery_equipment" | "maintenance" | "materials" | "mine_expense" | "other_expense" | "other_income" | "other_services" | "park_transfer" | "park_transfer_earnings" | "project_funding" | "refiners_earnings" | "refiners_pay" | "refining_expense" | "refining_income" | "settlement_profit" | "settlement_return" | "shipment_debt" | "shipment_debt_return" | "small_vehicles" | "spare_parts" | "supplier_payment" | "transport_expense" | "transport_income" | "transport_refund" | "trucks" | "unloading" | "unloading_earnings" | "vehicle_expense" | "wages" | "water")[];
                 custom_category?: number;
                 customer?: number;
                 employee?: number;
@@ -11421,8 +11715,11 @@ export interface operations {
                  *     * `taken_back_bags` - استرجاع نقل الأكياس المسترجعة
                  *     * `mine_expense` - مصاريف منجم
                  *     * `vehicle_expense` - مصاريف مركبة
+                 *     * `unloading` - حط الدبش
+                 *     * `arrival_unloading` - حط حمولة لاحقة
+                 *     * `park_transfer` - التحويل بين البرك
                  */
-                source?: "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "vehicle_expense";
+                source?: "arrival_unloading" | "daily_funding" | "debt_payment" | "employee_withdrawal" | "manual" | "mine_expense" | "park_transfer" | "refining" | "resource_purchase" | "settlement_debt" | "settlement_return" | "shipment_cancellation" | "shipment_debt" | "shipment_payment" | "shipment_taxes" | "supplier_payment" | "taken_back_bags" | "unloading" | "vehicle_expense";
                 /**
                  * @description * `pending` - قيد المراجعة
                  *     * `approved` - معتمدة
@@ -11451,6 +11748,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CashCategory"][];
+                };
+            };
+        };
+    };
+    cash_transactions_park_statement_retrieve: {
+        parameters: {
+            query: {
+                date__gte?: string;
+                date__lte?: string;
+                /**
+                 * @description * `east` - برك التلي
+                 *     * `west` - برك الكبلي
+                 */
+                park: "east" | "west";
+                /** @description Required, except for a project-scoped user (their own). */
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkStatement"];
+                };
+            };
+        };
+    };
+    cash_transactions_park_statement_pdf_retrieve: {
+        parameters: {
+            query: {
+                date__gte?: string;
+                date__lte?: string;
+                format?: "json" | "pdf";
+                /** @description Language of the statement (`ar` by default). */
+                lang?: "ar" | "fr";
+                /**
+                 * @description * `east` - برك التلي
+                 *     * `west` - برك الكبلي
+                 */
+                park: "east" | "west";
+                /** @description Required, except for a project-scoped user (their own). */
+                project?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };
@@ -14863,6 +15221,111 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Operator"][];
                 };
+            };
+        };
+    };
+    park_transfers_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                shipment?: number;
+                /**
+                 * @description * `east` - برك التلي
+                 *     * `west` - برك الكبلي
+                 */
+                to_park?: "east" | "west";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedParkTransferList"];
+                };
+            };
+        };
+    };
+    park_transfers_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional, up to 255 characters (a UUID per create). A retry with the same key gets the first successful response again, with `Idempotent-Replayed: true`, and creates nothing; the same key with another request is refused (422). Kept 24 hours, per user. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParkTransfer"];
+                "application/x-www-form-urlencoded": components["schemas"]["ParkTransfer"];
+                "multipart/form-data": components["schemas"]["ParkTransfer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkTransfer"];
+                };
+            };
+        };
+    };
+    park_transfers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this تحويل بين البرك. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkTransfer"];
+                };
+            };
+        };
+    };
+    park_transfers_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this تحويل بين البرك. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

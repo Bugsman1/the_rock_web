@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { TextArea, TextField } from "@/components/ui/TextField";
 import { BAG_STEP } from "@/lib/grinding";
 import { formatMoney } from "@/lib/format";
+import { parks } from "@/lib/parks";
 import type { Project } from "@/lib/projects";
 import {
   bagsCost,
@@ -274,23 +275,46 @@ export function TransportCostFields({
 type DestinationFieldsProps = {
   form: ShipmentForm;
   projects: readonly Project[];
+  /** Moved between parks: its project and park change by another transfer only. */
+  transferred: boolean;
 };
 
-export function DestinationFields({ form, projects }: DestinationFieldsProps) {
+export function DestinationFields({ form, projects, transferred }: DestinationFieldsProps) {
   const t = useTranslations("shipments.form");
-  const { register, formState } = form;
+  const parkNames = useTranslations("parks");
+  const { register, formState, control } = form;
   const { errors } = formState;
+  const [mill, park] = useWatch({ control, name: ["mill", "park"] });
+  const project = projects.find((choice) => choice.id === mill);
+  const hasParks = project?.hasUnloadingParks === true;
 
   return (
     <FormSection title={t("sections.destination")}>
-      <Select
-        id="mill"
-        label={t("mill")}
-        required
-        options={projects.map((project) => ({ value: project.id, label: project.name }))}
-        error={errors.mill?.message}
-        {...register("mill")}
-      />
+      {transferred ? (
+        <ReadOnlyField label={t("mill")} value={project?.name ?? "—"} />
+      ) : (
+        <Select
+          id="mill"
+          label={t("mill")}
+          required
+          options={projects.map((choice) => ({ value: choice.id, label: choice.name }))}
+          error={errors.mill?.message}
+          {...register("mill")}
+        />
+      )}
+
+      {!hasParks ? null : transferred ? (
+        <ReadOnlyField label={t("park")} value={park === "" ? "—" : parkNames(park)} />
+      ) : (
+        <Select
+          id="park"
+          label={t("park")}
+          placeholder={t("parkPlaceholder")}
+          options={parks.map((value) => ({ value, label: parkNames(value) }))}
+          error={errors.park?.message}
+          {...register("park")}
+        />
+      )}
 
       <div className="sm:col-span-2 lg:col-span-3">
         <TextArea

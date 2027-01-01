@@ -106,7 +106,12 @@ describe("createProjectSchema", () => {
 
   it("accepts a named project with its capital", () => {
     expect(
-      schema.safeParse({ name: " Zouérat 2 ", status: "active", capital: 0, phones: [] }).data,
+      schema.safeParse({
+        name: " Zouérat 2 ",
+        status: "active",
+        capital: 0,
+        phones: [],
+      }).data,
     ).toEqual({
       name: "Zouérat 2",
       status: "active",
@@ -116,7 +121,12 @@ describe("createProjectSchema", () => {
   });
 
   it("requires a name", () => {
-    const result = schema.safeParse({ name: " ", status: "active", capital: 0, phones: [] });
+    const result = schema.safeParse({
+      name: " ",
+      status: "active",
+      capital: 0,
+      phones: [],
+    });
 
     expect(result.error?.issues[0]?.message).toBe("required");
   });
@@ -124,8 +134,12 @@ describe("createProjectSchema", () => {
   it("requires a capital of at least 0", () => {
     for (const capital of [Number.NaN, -1]) {
       expect(
-        schema.safeParse({ name: "Zouérat 2", status: "active", capital, phones: [] }).error
-          ?.issues[0]?.message,
+        schema.safeParse({
+          name: "Zouérat 2",
+          status: "active",
+          capital,
+          phones: [],
+        }).error?.issues[0]?.message,
       ).toBe("capital");
     }
   });
@@ -149,8 +163,12 @@ describe("createProjectSchema", () => {
 
   it("takes up to three phones, each empty or a valid local number", () => {
     const phones = (list: string[]) =>
-      schema.safeParse({ name: "Zouérat 2", status: "active", capital: 0, phones: list }).error
-        ?.issues[0]?.message;
+      schema.safeParse({
+        name: "Zouérat 2",
+        status: "active",
+        capital: 0,
+        phones: list,
+      }).error?.issues[0]?.message;
 
     expect(phones(["", "", ""])).toBeUndefined();
     expect(phones(["22 41 18 30", "+222 46109325", ""])).toBeUndefined();
@@ -264,6 +282,7 @@ describe("projectFromApi", () => {
       status: "maintenance",
       capital: 1500000,
       phones: ["+222 22 41 18 30"],
+      hasUnloadingParks: false,
     });
   });
 
@@ -278,7 +297,12 @@ describe("projectFromApi", () => {
 describe("projectToApi", () => {
   it("sends the trimmed name, the status and the capital as typed", () => {
     expect(
-      projectToApi({ name: " Sfariyat 3 ", status: "active", capital: 250000, phones: [] }),
+      projectToApi({
+        name: " Sfariyat 3 ",
+        status: "active",
+        capital: 250000,
+        phones: [],
+      }),
     ).toEqual({
       name: "Sfariyat 3",
       status: "active",

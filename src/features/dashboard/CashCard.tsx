@@ -12,7 +12,13 @@ import type { ChipTone } from "./FigureCard";
 type Cash = NonNullable<TodayFigures["cash"]>;
 
 type BalanceKey =
-  "pendingIncome" | "pendingExpense" | "ownerBalance" | "dailyBalance" | "refinersBalance";
+  | "pendingIncome"
+  | "pendingExpense"
+  | "ownerBalance"
+  | "dailyBalance"
+  | "refinersBalance"
+  | "eastParkBalance"
+  | "westParkBalance";
 
 const highlightTones = {
   success: "bg-success-50 border-success-100",
@@ -81,7 +87,7 @@ function NetHighlight({ net }: { net: number }) {
   );
 }
 
-function BalanceStrip({ cash }: { cash: Cash }) {
+function BalanceStrip({ cash, showParks }: { cash: Cash; showParks: boolean }) {
   const t = useTranslations("dashboard.today.cash");
   const locale = useLocale();
   const balances: readonly { key: BalanceKey; icon: IconName; value: number; pending?: true }[] = [
@@ -90,6 +96,12 @@ function BalanceStrip({ cash }: { cash: Cash }) {
     { key: "ownerBalance", icon: "building-bank", value: cash.ownerBalance },
     { key: "dailyBalance", icon: "banknotes", value: cash.dailyBalance },
     { key: "refinersBalance", icon: "flame", value: cash.refinersBalance },
+    ...(showParks
+      ? ([
+          { key: "eastParkBalance", icon: "banknotes", value: cash.eastParkBalance },
+          { key: "westParkBalance", icon: "banknotes", value: cash.westParkBalance },
+        ] as const)
+      : []),
   ];
 
   return (
@@ -166,7 +178,15 @@ function ExpensesByCategory({ rows }: { rows: Cash["expensesByCategory"] }) {
   );
 }
 
-export function CashCard({ project, cash }: { project: string; cash: Cash }) {
+export function CashCard({
+  project,
+  cash,
+  showParks,
+}: {
+  project: string;
+  cash: Cash;
+  showParks: boolean;
+}) {
   const t = useTranslations("dashboard.today.cash");
   const locale = useLocale();
 
@@ -191,7 +211,7 @@ export function CashCard({ project, cash }: { project: string; cash: Cash }) {
         <NetHighlight net={cash.net} />
       </div>
 
-      <BalanceStrip cash={cash} />
+      <BalanceStrip cash={cash} showParks={showParks} />
 
       <ExpensesByCategory rows={cash.expensesByCategory} />
     </FigureCard>

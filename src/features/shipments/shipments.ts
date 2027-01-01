@@ -3,6 +3,8 @@ import type { BackendFieldErrors, FieldErrors } from "@/lib/api/client";
 import { isIsoDate, isTimeValue } from "@/lib/datetime";
 import { amountOrZero, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
+import { parks } from "@/lib/parks";
+import type { Park } from "@/lib/parks";
 import { isHalfBagCount } from "@/lib/grinding";
 import { isValidPhone, phoneToApi } from "@/lib/phone";
 import { isOutsideOrVehicle, vehicleIdToApi } from "./shipmentVehicles";
@@ -89,6 +91,7 @@ export function createNewShipmentSchema(
   alreadyPaid = 0,
   testBags = 0,
   laterBags = 0,
+  requiresPark: (mill: string) => boolean = () => false,
 ) {
   return z
     .object({
@@ -139,6 +142,7 @@ export function createNewShipmentSchema(
       }),
       debtNotes: z.string().max(NOTES_MAX_LENGTH),
       mill: z.string().min(1, messages.required),
+      park: z.union([z.literal(""), z.enum(parks)]),
       notes: z.string().max(NOTES_MAX_LENGTH),
       paidFromDailyCash: z.boolean(),
     })
@@ -156,6 +160,11 @@ export function createNewShipmentSchema(
       (values) => !hasPassengers(values.passengerCount) || amountOrZero(values.passengerFare) > 0,
       { path: ["passengerFare"], message: messages.passengerFareRequired, when: () => true },
     )
+    .refine((values) => !requiresPark(values.mill) || values.park !== "", {
+      path: ["park"],
+      message: messages.required,
+      when: () => true,
+    })
     .superRefine((values, context) => {
       const total = transportTotal(values);
 
@@ -194,6 +203,7 @@ const shipmentFields: readonly ShipmentField[] = [
   "debt",
   "debtNotes",
   "mill",
+  "park",
   "notes",
   "paidFromDailyCash",
 ];
@@ -215,6 +225,7 @@ const fieldOfApi: Readonly<Record<string, ShipmentField>> = {
   passenger_transport_cost_per_person: "passengerFare",
   unloading_cost_per_bag: "unloadingFare",
   project: "mill",
+  park: "park",
   notes: "notes",
   current_payment: "paidFromDailyCash",
 };
@@ -226,11 +237,13 @@ export function isShipmentField(value: string): value is ShipmentField {
 type ShipmentTarget = {
   customerId: string;
   arrivedAt: IsoTimestamp;
+  /** Left out when not sent at all; "" clears it. */
+  park?: Park | "";
 };
 
 export function shipmentToApi(
   values: NewShipmentValues,
-  { customerId, arrivedAt }: ShipmentTarget,
+  { customerId, arrivedAt, park }: ShipmentTarget,
 ) {
   return {
     customer: Number(customerId),
@@ -251,6 +264,7 @@ export function shipmentToApi(
     source: values.source.trim(),
     ...transportContactToApi(values),
     project: Number(values.mill),
+    ...(park === undefined ? {} : { park }),
     notes: values.notes.trim(),
   };
 }

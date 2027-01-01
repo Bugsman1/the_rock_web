@@ -92,11 +92,14 @@ function HeaderFact({
 export function ShipmentHeader({
   shipment,
   projectName,
+  showPark = false,
 }: {
   shipment: ShipmentDetail;
   projectName: string;
+  showPark?: boolean;
 }) {
   const t = useTranslations("shipments.detail");
+  const parkNames = useTranslations("parks");
   const locale = useLocale();
 
   return (
@@ -119,6 +122,11 @@ export function ShipmentHeader({
           </span>
         </HeaderFact>
         <HeaderFact label={t("project")}>{projectName}</HeaderFact>
+        {showPark ? (
+          <HeaderFact label={t("currentPark")}>
+            {shipment.currentPark === undefined ? "—" : parkNames(shipment.currentPark)}
+          </HeaderFact>
+        ) : null}
         <HeaderFact label={t("arrivedAt")}>{formatDateTime(shipment.arrivedAt, locale)}</HeaderFact>
         <HeaderFact label={t("currentBags")}>
           {formatCount(bagsToGrind(shipment), locale)}

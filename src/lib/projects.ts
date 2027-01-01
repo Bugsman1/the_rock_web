@@ -15,6 +15,8 @@ export type Project = {
   status: ActivityStatus;
   capital: number;
   phones: readonly string[];
+  /** Its bags are unloaded into the East or the West Park. */
+  hasUnloadingParks?: boolean;
 };
 
 export type Grinder = {
@@ -177,6 +179,7 @@ export function projectFromApi(project: ApiProject): Project {
     status: project.status ?? "active",
     capital: fromDecimal(project.capital),
     phones: (project.phones ?? []).map(formatPhone),
+    hasUnloadingParks: project.has_unloading_parks ?? false,
   };
 }
 

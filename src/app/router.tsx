@@ -21,6 +21,12 @@ import {
   cashLoader,
   CashProjectSkeleton,
   CashSkeleton,
+  ParkStatementScreen,
+  parkStatementLoader,
+  ParkStatementSkeleton,
+  ParkCashScreen,
+  parkCashLoader,
+  ParkCashSkeleton,
 } from "@/features/cash";
 import { DashboardScreen, dashboardLoader, DashboardSkeleton } from "@/features/dashboard";
 import {
@@ -193,11 +199,12 @@ import type { Locale } from "@/i18n/locales";
 import { localizedHref, pathnameWithoutLocale, Redirect, usePathname } from "@/i18n/navigation";
 import { accessFromApi, canOpen, homeHref } from "@/lib/access";
 import { AccessContext } from "@/lib/accessContext";
-import { apiClient } from "@/lib/api/client";
+import { apiClient, tryLoad } from "@/lib/api/client";
+import { getProjects } from "@/lib/projectsApi";
 import { isUnreachableStatus } from "@/lib/api/connection";
 import { hasSession } from "@/lib/api/session";
 import { displayName } from "@/lib/profile";
-import { DASHBOARD_HREF, LOGIN_HREF } from "@/lib/routes";
+import { DASHBOARD_HREF, LOGIN_HREF, PARK_CASH_HREF } from "@/lib/routes";
 import { LocaleLayout } from "./LocaleLayout";
 import { LoadingPage, useNextPathname, FirstLoad, PageError } from "./PageStates";
 
@@ -231,8 +238,12 @@ async function loadSignedInUser({ params, request }: { params: Params; request: 
     return redirect(localizedHref(localeOf(params), homeHref(access)));
   }
 
+  // The park cash is in the menu only once a project has unloading parks.
+  const projects = canOpen(access, PARK_CASH_HREF) ? await tryLoad(getProjects) : undefined;
+
   return {
     access,
+    hasParks: projects?.ok === true && projects.data.some((project) => project.hasUnloadingParks),
     userName: displayName(data),
     roleName: data.role?.name ?? "",
     projectScoped: data.role?.is_project_scoped ?? false,
@@ -240,7 +251,8 @@ async function loadSignedInUser({ params, request }: { params: Params; request: 
 }
 
 function SignedInLayout() {
-  const { access, userName, roleName, projectScoped } = useLoaderData<typeof loadSignedInUser>();
+  const { access, userName, roleName, projectScoped, hasParks } =
+    useLoaderData<typeof loadSignedInUser>();
   const locale = useLocale();
   const pathname = usePathname();
   const nextPathname = useNextPathname();
@@ -251,7 +263,7 @@ function SignedInLayout() {
 
   return (
     <AccessContext value={access}>
-      <AppShell access={access} userName={userName} roleName={roleName}>
+      <AppShell access={access} hasParks={hasParks} userName={userName} roleName={roleName}>
         {nextPathname === undefined ? (
           <Outlet />
         ) : (
@@ -473,6 +485,18 @@ const sectionRoutes: RouteObject[] = [
     loader: cashProjectLoader,
     element: <CashProjectScreen />,
     handle: <CashProjectSkeleton />,
+  },
+  {
+    path: "park-cash",
+    loader: parkCashLoader,
+    element: <ParkCashScreen />,
+    handle: <ParkCashSkeleton />,
+  },
+  {
+    path: "park-cash/projects/:project",
+    loader: parkStatementLoader,
+    element: <ParkStatementScreen />,
+    handle: <ParkStatementSkeleton />,
   },
   {
     path: "vehicles",
