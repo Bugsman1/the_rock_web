@@ -1,5 +1,6 @@
 import {
   apiClient,
+  attachmentFileName,
   deleteResult,
   idempotent,
   saveFailed,
@@ -10,6 +11,10 @@ import type { DeleteResult, SaveResult } from "@/lib/api/client";
 import { PAGE_SIZE, toPage } from "@/lib/api/pagination";
 import type { Page } from "@/lib/api/pagination";
 import type { IsoTimestamp } from "@/lib/format";
+import type { PdfFile } from "@/components/ui/PdfPreview";
+import type { Locale } from "@/i18n/locales";
+import { parkStatementFromApi } from "./parkStatement";
+import type { ParkStatement, ParkStatementQuery } from "./parkStatement";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import type { ShipmentRecord } from "@/lib/shipments";
@@ -198,4 +203,45 @@ export async function payTransport(
   });
 
   return saveOutcome(response, error, paymentErrorsFromApi);
+}
+
+function parkStatementApiQuery(project: ProjectId, { park, from, to }: ParkStatementQuery) {
+  return {
+    project: Number(project),
+    park,
+    date__gte: textOr(from),
+    date__lte: textOr(to),
+  };
+}
+
+export async function getParkStatement(
+  project: ProjectId,
+  query: ParkStatementQuery,
+): Promise<ParkStatement> {
+  return parkStatementFromApi(
+    unwrap(
+      await apiClient.GET("/api/v1/cash-transactions/park-statement/", {
+        params: { query: parkStatementApiQuery(project, query) },
+      }),
+    ),
+  );
+}
+
+export async function getParkStatementPdf(
+  project: ProjectId,
+  query: ParkStatementQuery,
+  language: Locale,
+  fallbackName: string,
+): Promise<PdfFile | undefined> {
+  const { data, response } = await apiClient.GET("/api/v1/cash-transactions/park-statement/pdf/", {
+    params: { query: { ...parkStatementApiQuery(project, query), lang: language } },
+    parseAs: "blob",
+  });
+
+  return data === undefined
+    ? undefined
+    : {
+        file: data,
+        fileName: attachmentFileName(response.headers.get("Content-Disposition")) ?? fallbackName,
+      };
 }

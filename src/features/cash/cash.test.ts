@@ -116,6 +116,8 @@ describe("balanceFromApi", () => {
         refiners_income: "500.00",
         refiners_expense: "0.00",
         refiners_balance: "500.00",
+        east_park_balance: "0.00",
+        west_park_balance: "0.00",
         daily_income: "300.00",
         daily_expense: "100.00",
         daily_balance: "200.00",
@@ -130,6 +132,8 @@ describe("balanceFromApi", () => {
       ownerBalance: -2000,
       refinersBalance: 500,
       dailyBalance: 200,
+      eastParkBalance: 0,
+      westParkBalance: 0,
     });
   });
 });

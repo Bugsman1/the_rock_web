@@ -60,6 +60,9 @@ export const apiTransaction: ApiSchema<"CashTransaction"> = {
   settlement_return: null,
   mine_transaction: null,
   vehicle_transaction: null,
+  unloaded_shipment: null,
+  unloaded_arrival: null,
+  park_transfer: null,
   settlement_debt: null,
   status: "pending",
   status_display: "En attente",
@@ -148,6 +151,8 @@ export const apiBalance = {
   refiners_income: "3000.00",
   refiners_expense: "1000.00",
   refiners_balance: "2000.00",
+  east_park_balance: "0.00",
+  west_park_balance: "0.00",
   balance: "1027000.00",
 };
 
@@ -187,6 +192,8 @@ export function serveCash(sent: Sent[]) {
             refiners_income: "0.00",
             refiners_expense: "0.00",
             refiners_balance: "0.00",
+            east_park_balance: "0.00",
+            west_park_balance: "0.00",
             balance: "-2000.00",
           },
         ]),

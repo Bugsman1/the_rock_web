@@ -24,6 +24,8 @@ describe("shipment details and debts", () => {
     bags_count: 10,
     total_bags_count: 10,
     total_taken_back_bags_count: 0,
+    park: "east",
+    current_park: "east",
     bag_transport_cost_per_bag: "300.00",
     passengers_count: 1,
     passenger_transport_cost_per_person: "200.00",

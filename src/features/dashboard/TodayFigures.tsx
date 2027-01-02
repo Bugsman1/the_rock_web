@@ -151,16 +151,26 @@ function CountCard({
   );
 }
 
-type TodayFiguresProps = { project: string; figures: Figures; attention: ReactNode };
+type TodayFiguresProps = {
+  project: string;
+  figures: Figures;
+  showParks?: boolean;
+  attention: ReactNode;
+};
 
-export function TodayFigures({ project, figures, attention }: TodayFiguresProps) {
+export function TodayFigures({
+  project,
+  figures,
+  showParks = false,
+  attention,
+}: TodayFiguresProps) {
   const t = useTranslations("dashboard.today");
   const { bags, grinders, refining, mercury, cash } = figures;
   const refiningAndMercury = refining !== undefined && mercury !== undefined;
 
   return (
     <div className="flex flex-col gap-5">
-      {cash === undefined ? null : <CashCard project={project} cash={cash} />}
+      {cash === undefined ? null : <CashCard project={project} cash={cash} showParks={showParks} />}
 
       {attention}
 

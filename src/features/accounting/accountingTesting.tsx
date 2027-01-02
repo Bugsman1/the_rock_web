@@ -90,6 +90,9 @@ export const pendingExpense: ApiSchema<"CashTransaction"> = {
   settlement_return: null,
   mine_transaction: null,
   vehicle_transaction: null,
+  unloaded_shipment: null,
+  unloaded_arrival: null,
+  park_transfer: null,
   settlement_debt: null,
   status: "pending",
   status_display: "En attente",
@@ -153,7 +156,7 @@ export const listedReturns: ApiSchema<"SettlementReturnList">[] = settlement.ret
   settlement: settlement.id,
   settlement_number: settlement.number,
   settlement_kind: "final",
-  costs_not_returned: row.shipment_number === "SHP-00053",
+  costs_not_returned: ["SHP-00052", "SHP-00053"].includes(row.shipment_number),
   customer_name: settlement.customer_name,
   customer_phone: settlement.customer_phone,
 }));
@@ -217,7 +220,12 @@ export function serveAccounting(asked: Asked, sent: Sent[] = []) {
         const search = new URL(request.url).searchParams;
         if (search.get("costs_not_returned") === "true") {
           remember("costsNotReturned", request);
-          return page(listedReturns.filter((row) => row.costs_not_returned));
+          const notEntered = search.get("return_entered") === "false";
+          return page(
+            listedReturns.filter(
+              (row) => row.costs_not_returned && !(notEntered && row.return_amount !== null),
+            ),
+          );
         }
         const waitingOnly = search.get("awaiting_action") === "true";
         remember(waitingOnly ? "waitingReturns" : "returns", request);

@@ -26,6 +26,8 @@ export type TodayFigures = {
     ownerBalance: number;
     dailyBalance: number;
     refinersBalance: number;
+    eastParkBalance: number;
+    westParkBalance: number;
   };
 };
 
@@ -112,6 +114,8 @@ export function todayFromApi(date: string, project: ApiSchema<"ProjectToday">): 
             ownerBalance: fromDecimal(cash.owner_balance),
             dailyBalance: fromDecimal(cash.daily_balance),
             refinersBalance: fromDecimal(cash.refiners_balance),
+            eastParkBalance: fromDecimal(cash.east_park_balance),
+            westParkBalance: fromDecimal(cash.west_park_balance),
           },
         }),
   };

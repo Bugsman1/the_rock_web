@@ -1,6 +1,7 @@
 import type { ApiSchema } from "./api/client";
 import { fromDecimal, roundMoney } from "./format";
 import type { IsoTimestamp } from "./format";
+import type { Park } from "./parks";
 import { formatPhone } from "./phone";
 import type { ProjectId } from "./projects";
 
@@ -56,6 +57,8 @@ export type ShipmentRecord = {
   debt: number;
   partiallySettled: boolean;
   driversLeft: DriversLeft | undefined;
+  /** Where its bags are now; absent outside a project with unloading parks. */
+  currentPark?: Park;
 };
 
 export type ArrivalLeft = {
@@ -150,5 +153,6 @@ export function shipmentFromApi(shipment: ApiSchema<"Shipment">): ShipmentRecord
     debt: fromDecimal(shipment.debt ?? "0"),
     partiallySettled: shipment.settlement_kind === "partial",
     driversLeft: driversLeftOf(shipment),
+    ...(shipment.current_park ? { currentPark: shipment.current_park } : {}),
   };
 }

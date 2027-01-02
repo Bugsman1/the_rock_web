@@ -10,16 +10,24 @@ type ButtonLinkProps = {
   variant: ButtonVariant;
   width?: ButtonWidth;
   children: ReactNode;
+  /** For a link to the same page with another query that changes what it shows, not a drawer. */
+  samePage?: boolean;
 };
 
-export function ButtonLink({ href, variant, width = "auto", children }: ButtonLinkProps) {
+export function ButtonLink({
+  href,
+  variant,
+  width = "auto",
+  children,
+  samePage = false,
+}: ButtonLinkProps) {
   const common = useTranslations("common");
   const { pending, opensDrawer } = useLinkStatus(href);
 
   return (
     <Link
       href={href}
-      opensDrawer={opensDrawer}
+      opensDrawer={opensDrawer && !samePage}
       aria-disabled={pending || undefined}
       onClick={(event) => {
         if (pending) event.preventDefault();

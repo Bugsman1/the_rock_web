@@ -10,6 +10,8 @@ import { TextArea, TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { formatMoney } from "@/lib/format";
 import { BAG_STEP } from "@/lib/grinding";
+import { parks } from "@/lib/parks";
+import type { Park } from "@/lib/parks";
 import { arrivalFormValues, createArrivalSchema } from "./shipmentArrivals";
 import type { ArrivalValues, ShipmentArrival } from "./shipmentArrivals";
 import { bagsCost, hasBags, transportMethodKeys, transportTotal } from "./shipments";
@@ -30,6 +32,7 @@ const arrivalFields: readonly (keyof ArrivalValues)[] = [
   "transportAgency",
   "driverPhone",
   "notes",
+  "park",
 ];
 
 function isArrivalField(value: string): value is keyof ArrivalValues {
@@ -42,6 +45,9 @@ type ArrivalFormProps = {
   /** The shipment's unloading price per bag, charged when the arrival has none of its own. */
   shipmentUnloadingFare: number | undefined;
   vehicles: readonly VehicleChoice[];
+  /** The project has unloading parks: the arrival says which one it went to. */
+  hasParks?: boolean;
+  currentPark?: Park | undefined;
   onSaved: () => void;
   onCancel: () => void;
 };
@@ -51,12 +57,15 @@ export function ArrivalForm({
   arrival,
   shipmentUnloadingFare,
   vehicles,
+  hasParks = false,
+  currentPark,
   onSaved,
   onCancel,
 }: ArrivalFormProps) {
   const t = useTranslations("shipments.form");
   const arrivals = useTranslations("shipments.arrivals");
   const transports = useTranslations("shipments.transportMethods");
+  const parkNames = useTranslations("parks");
   const common = useTranslations("common");
   const toasts = useTranslations("toasts");
   const toast = useToast();
@@ -88,7 +97,7 @@ export function ArrivalForm({
   const { control, register, handleSubmit, formState, setError } = useForm<ArrivalValues>({
     mode: "onTouched",
     resolver: zodResolver(schema),
-    defaultValues: arrivalFormValues(arrival),
+    defaultValues: arrivalFormValues(arrival, currentPark),
   });
   const { errors } = formState;
   const values = useWatch({ control });
@@ -114,6 +123,7 @@ export function ArrivalForm({
     const result = await saveArrival(
       arrival === undefined ? { shipmentId } : { arrivalId: arrival.id },
       submitted,
+      hasParks,
     );
 
     if (result.ok) {
@@ -255,6 +265,19 @@ export function ArrivalForm({
           label={t("unloadingTotal")}
           value={money(bagsCost(costs.bagCount, unloadingFare))}
         />
+
+        {hasParks ? (
+          <div className="sm:col-span-2">
+            <Select
+              id="arrival-park"
+              label={t("park")}
+              placeholder={t("parkPlaceholder")}
+              options={parks.map((value) => ({ value, label: parkNames(value) }))}
+              error={errors.park?.message}
+              {...register("park")}
+            />
+          </div>
+        ) : null}
 
         <div className="sm:col-span-2">
           <TextArea

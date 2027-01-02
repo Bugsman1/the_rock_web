@@ -21,13 +21,16 @@ export function ClientQueueTable({
   firstPosition,
   listParams,
   filtered,
+  showPark = false,
 }: {
   project: string;
   shipments: readonly ShipmentRecord[];
   firstPosition: number;
   listParams: URLSearchParams;
   filtered: boolean;
+  showPark?: boolean;
 }) {
+  const parkNames = useTranslations("parks");
   const text = useTranslations("shipments.project");
   const paymentHeader = usePaymentColumnHeader();
   const invoice = useTranslations("shipments.invoice");
@@ -75,6 +78,17 @@ export function ClientQueueTable({
           total: formatCount(bagsToGrind(shipment), locale),
         }),
     },
+    ...(showPark
+      ? [
+          {
+            key: "park",
+            header: text("park"),
+            className: "text-ink font-semibold",
+            cell: ({ shipment }: Row) =>
+              shipment.currentPark === undefined ? "—" : parkNames(shipment.currentPark),
+          },
+        ]
+      : []),
     {
       key: "status",
       header: text("status"),

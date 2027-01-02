@@ -142,7 +142,8 @@
       "suppliers": "Fournisseurs",
       "mines": "Mines",
       "users": "Utilisateurs et permissions",
-      "auditLog": "Journal d'audit"
+      "auditLog": "Journal d'audit",
+      "parkCash": "Caisse des parcs"
     },
     "navGroups": {
       "operations": "Opérations",
@@ -330,7 +331,8 @@
         "status": "Statut",
         "capital": "Capital",
         "logo": "Logo",
-        "phone": "Téléphone {number}"
+        "phone": "Téléphone {number}",
+        "unloadingParks": "Parcs de déchargement"
       },
       "form": {
         "newTitle": "Nouveau projet",
@@ -622,7 +624,9 @@
       "vehicleOption": "{name} · {plate}",
       "taxPerBag": "Taxe par sac",
       "taxesTotal": "Taxes payées par la caisse",
-      "customerTotal": "Total client (transport + taxe)"
+      "customerTotal": "Total client (transport + taxe)",
+      "park": "Parc",
+      "parkPlaceholder": "Choisir le parc"
     },
     "totalBags": "Total des sacs dans tous les projets",
     "clientsLabel": "Clients",
@@ -653,7 +657,8 @@
       "startMilling": "Démarrer le broyage",
       "remaining": "Sacs restants",
       "remainingOf": "{remaining} sur {total}",
-      "status": "Statut"
+      "status": "Statut",
+      "park": "Parc"
     },
     "history": {
       "open": "Historique",
@@ -668,7 +673,8 @@
         "arrivedAt": "Date d'arrivée",
         "bags": "Sacs",
         "notes": "Notes",
-        "status": "Statut"
+        "status": "Statut",
+        "park": "Parc"
       }
     },
     "payment": {
@@ -709,7 +715,8 @@
       "addDebt": "Augmenter la dette",
       "noDebt": "Aucune dette sur cette expédition.",
       "cancelledAt": "Annulée le",
-      "cancelReason": "Motif de l'annulation"
+      "cancelReason": "Motif de l'annulation",
+      "currentPark": "Parc actuel"
     },
     "debt": {
       "badge": "Dette"
@@ -782,6 +789,27 @@
         "transport": "Transport",
         "actions": "Actions"
       }
+    },
+    "parkTransfers": {
+      "button": "Transférer vers {park}",
+      "title": "Transfert entre parcs",
+      "question": "Transférer toute l'expédition vers {park} pour {cost}, payés par la caisse quotidienne ?",
+      "bags": "Sacs",
+      "cost": "Coût",
+      "notes": "Notes",
+      "confirm": "Confirmer le transfert",
+      "saving": "Transfert en cours",
+      "delete": "Supprimer le dernier transfert",
+      "deleteTitle": "Supprimer un transfert",
+      "deleteQuestion": "Supprimer le dernier transfert ({cost}) ?",
+      "columns": {
+        "date": "Date",
+        "from": "De",
+        "to": "Vers",
+        "by": "Par",
+        "actions": "Actions"
+      },
+      "historyTitle": "Historique des transferts"
     }
   },
   "milling": {
@@ -1840,7 +1868,9 @@
     "arrivalUpdated": "Arrivage modifié",
     "arrivalDeleted": "Arrivage supprimé",
     "refiningBoxFunded": "Caisse de raffinage alimentée",
-    "deliveriesAdded": "{count, plural, one {Livraison enregistrée} other {# livraisons enregistrées}}"
+    "deliveriesAdded": "{count, plural, one {Livraison enregistrée} other {# livraisons enregistrées}}",
+    "parkTransferred": "Expédition transférée",
+    "parkTransferDeleted": "Transfert supprimé"
   },
   "cash": {
     "title": "Caisse",
@@ -1853,7 +1883,9 @@
       "expense": "Dépenses",
       "balance": "Solde",
       "refinersBalance": "Caisse des affineurs",
-      "dailyBalance": "Caisse quotidienne"
+      "dailyBalance": "Caisse quotidienne",
+      "eastParkBalance": "Caisse du parc Est",
+      "westParkBalance": "Caisse du parc Ouest"
     },
     "list": {
       "title": "Mouvements",
@@ -1885,7 +1917,9 @@
     "cashBoxes": {
       "project": "Caisse du projet",
       "refiners": "Caisse des affineurs",
-      "daily": "Caisse quotidienne"
+      "daily": "Caisse quotidienne",
+      "east_park": "Caisse du parc Est",
+      "west_park": "Caisse du parc Ouest"
     },
     "edit": "Modifier",
     "delete": "Supprimer",
@@ -1925,7 +1959,10 @@
       "taken_back_bags": "Sacs repris d'une expédition",
       "settlement_debt": "Dette supplémentaire d'un règlement",
       "mine_expense": "Dépense de mine",
-      "vehicle_expense": "Dépense de véhicule"
+      "vehicle_expense": "Dépense de véhicule",
+      "unloading": "Déchargement",
+      "arrival_unloading": "Déchargement d'un arrivage",
+      "park_transfer": "Transfert entre parcs"
     },
     "statuses": {
       "pending": "En attente",
@@ -1989,6 +2026,29 @@
         "leftNow": "Reste à payer actuellement",
         "leftAfter": "Reste après ce versement"
       }
+    },
+    "parkStatement": {
+      "open": "Relevé des parcs",
+      "title": "Relevé de compte · {park}",
+      "period": "Période",
+      "list": "Mouvements",
+      "empty": "Aucun mouvement approuvé sur cette période.",
+      "print": "Imprimer",
+      "printLabel": "Imprimer le relevé (PDF)",
+      "printFailed": "Le relevé n'a pas pu être chargé, réessayez.",
+      "pdfFileName": "releve-parc-{park}-{language}.pdf",
+      "columns": {
+        "date": "Date",
+        "category": "Catégorie",
+        "description": "Description",
+        "customer": "Client",
+        "amount": "Montant"
+      },
+      "balance": "Solde"
+    },
+    "parkCash": {
+      "title": "Caisse des parcs",
+      "noProjects": "Aucun projet avec des parcs de déchargement."
     }
   },
   "dailyCash": {
@@ -2140,7 +2200,9 @@
         "pending": "{amount} en attente de validation",
         "positive": "Solde positif",
         "negative": "Solde négatif",
-        "open": "Caisse quotidienne"
+        "open": "Caisse quotidienne",
+        "eastParkBalance": "Caisse du parc Est",
+        "westParkBalance": "Caisse du parc Ouest"
       }
     },
     "day": "Jour",
@@ -2272,5 +2334,9 @@
       "pdfFailed": "Le relevé n'a pas pu être téléchargé, réessayez.",
       "pdfFileName": "releve-{category}-{language}.pdf"
     }
+  },
+  "parks": {
+    "east": "Parc Est",
+    "west": "Parc Ouest"
   }
 }

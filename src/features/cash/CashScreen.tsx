@@ -42,13 +42,19 @@ export function useBalanceStats() {
   const locale = useLocale();
   const money = (amount: number | undefined) => formatMoney(amount ?? 0, locale);
 
-  return (balance: ProjectBalance | undefined) => [
+  return (balance: ProjectBalance | undefined, hasParks = false) => [
     { label: t("balance"), value: money(balance?.ownerBalance) },
     { label: t("capital"), value: money(balance?.capital) },
     { label: t("income"), value: money(balance?.income) },
     { label: t("expense"), value: money(balance?.expense) },
     { label: t("refinersBalance"), value: money(balance?.refinersBalance) },
     { label: t("dailyBalance"), value: money(balance?.dailyBalance) },
+    ...(hasParks
+      ? [
+          { label: t("eastParkBalance"), value: money(balance?.eastParkBalance) },
+          { label: t("westParkBalance"), value: money(balance?.westParkBalance) },
+        ]
+      : []),
   ];
 }
 
@@ -80,7 +86,7 @@ export function CashScreen() {
               linkLabel={common("openProject")}
             >
               <StatGrid
-                stats={balanceStats(balance).map((stat) =>
+                stats={balanceStats(balance, project.hasUnloadingParks).map((stat) =>
                   shown ? stat : { label: stat.label, value: HIDDEN_AMOUNT },
                 )}
               />

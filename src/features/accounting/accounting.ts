@@ -124,6 +124,16 @@ export function isRefinersHalfOfPay(transaction: CashTransaction): boolean {
   return transaction.source === "refining" && transaction.cashBox === "refiners";
 }
 
+/** The park's income of an unloading or a transfer: its daily cash half is the one reviewed. */
+export function isParkHalfOfCost(transaction: CashTransaction): boolean {
+  return (
+    (transaction.source === "unloading" ||
+      transaction.source === "arrival_unloading" ||
+      transaction.source === "park_transfer") &&
+    (transaction.cashBox === "east_park" || transaction.cashBox === "west_park")
+  );
+}
+
 export function summaryFromApi(summary: ApiSchema<"FinancialSummary">): AccountingSummary {
   return {
     income: fromDecimal(summary.total_income),

@@ -10,6 +10,7 @@ import {
   renderForm,
   typeNoTransportCost,
   customerPageFor,
+  projects,
 } from "./shipmentFormTesting";
 
 const replace = vi.fn();
@@ -264,6 +265,7 @@ describe("ShipmentForm", () => {
       expect(createShipmentMock).toHaveBeenCalledWith(
         expect.objectContaining({ bagCount: 12, bagFare: 100, paidFromDailyCash: true }),
         expect.any(Function),
+        undefined,
       ),
     );
   });
@@ -305,5 +307,33 @@ describe("ShipmentForm", () => {
     await user.type(screen.getByLabelText(form.bagFare), "100");
 
     expect(screen.queryByLabelText(form.paidFromDailyCash)).toBeNull();
+  });
+
+  it("asks for a park in a project with unloading parks, and sends it", async () => {
+    const withParks = projects[0];
+    Object.assign(withParks ?? {}, { hasUnloadingParks: true });
+    const user = userEvent.setup();
+    renderForm("2");
+
+    try {
+      await pickClient(user);
+      await user.type(screen.getByLabelText(form.source), "الشامي");
+      await typeNoTransportCost(user);
+      await user.click(screen.getByRole("button", { name: form.submit }));
+      expect(createShipmentMock).not.toHaveBeenCalled();
+
+      await user.selectOptions(screen.getByLabelText(form.park), "west");
+      await user.click(screen.getByRole("button", { name: form.submit }));
+
+      await waitFor(() =>
+        expect(createShipmentMock).toHaveBeenCalledWith(
+          expect.objectContaining({ mill: "2", park: "west" }),
+          expect.any(Function),
+          "west",
+        ),
+      );
+    } finally {
+      delete (withParks as { hasUnloadingParks?: boolean }).hasUnloadingParks;
+    }
   });
 });

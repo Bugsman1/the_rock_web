@@ -75,6 +75,7 @@ function SidebarItem({
 
 type SidebarProps = {
   access: Access;
+  hasParks: boolean;
   collapsed: boolean;
   mobileOpen: boolean;
   onNavigate: () => void;
@@ -82,6 +83,7 @@ type SidebarProps = {
 
 export function Sidebar({
   access,
+  hasParks,
   collapsed: desktopCollapsed,
   mobileOpen,
   onNavigate,
@@ -120,7 +122,7 @@ export function Sidebar({
     >
       <nav aria-label={t("navigation")} className="scrollbar-on-hover flex-1 overflow-y-auto py-3">
         <ul className="flex flex-col gap-2.5">
-          {navGroupsFor(access).map((group) => (
+          {navGroupsFor(access, hasParks).map((group) => (
             <li key={group.key ?? "primary"}>
               {group.key === null || collapsed ? null : (
                 <p className="text-ink-muted px-4 pt-0.5 pb-1 text-[12px] font-bold tracking-wide">

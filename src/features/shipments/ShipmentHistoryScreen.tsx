@@ -48,6 +48,7 @@ type ShipmentHistoryProps = {
   filter: ShipmentListFilter;
   slice: ShipmentSlice;
   clientName: string | undefined;
+  showPark?: boolean;
 };
 
 export function ShipmentHistory({
@@ -56,7 +57,9 @@ export function ShipmentHistory({
   filter,
   slice,
   clientName,
+  showPark = false,
 }: ShipmentHistoryProps) {
+  const parkNames = useTranslations("parks");
   const t = useTranslations("shipments.history");
   const paymentHeader = usePaymentColumnHeader();
   const invoice = useTranslations("shipments.invoice");
@@ -105,6 +108,17 @@ export function ShipmentHistory({
       className: "text-ink font-bold",
       cell: (record) => formatCount(bagsToGrind(record), locale),
     },
+    ...(showPark
+      ? [
+          {
+            key: "park",
+            header: t("columns.park"),
+            className: "text-ink font-semibold",
+            cell: (record: ShipmentRecord) =>
+              record.currentPark === undefined ? "—" : parkNames(record.currentPark),
+          },
+        ]
+      : []),
     {
       key: "status",
       header: t("columns.status"),
@@ -199,6 +213,7 @@ export function ShipmentHistoryScreen() {
         filter={filter}
         slice={slice}
         clientName={clientName}
+        showPark={project.hasUnloadingParks === true}
       />
     </PageLayout>
   );

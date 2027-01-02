@@ -17,6 +17,8 @@ export const apiProjectToday: ApiSchema<"ProjectToday"> = {
     owner_balance: "900000.00",
     daily_balance: "14000.00",
     refiners_balance: "2000.00",
+    east_park_balance: "0.00",
+    west_park_balance: "0.00",
     balance: "916000.00",
   },
 };

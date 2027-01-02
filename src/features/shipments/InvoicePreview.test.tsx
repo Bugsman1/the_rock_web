@@ -91,9 +91,11 @@ describe("SavedShipment", () => {
           debtNotes: "",
           mill: "3",
           notes: "سبعة أكياس مبللة",
+          park: "",
           paidFromDailyCash: false,
         },
         expect.any(Function),
+        undefined,
       );
     });
 
@@ -171,6 +173,7 @@ describe("SavedShipment", () => {
     expect(createShipmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ mill: "3" }),
       expect.any(Function),
+      undefined,
     );
   });
 

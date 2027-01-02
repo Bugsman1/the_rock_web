@@ -48,6 +48,14 @@ describe("navGroupsFor", () => {
     expect(groups[0]?.items.map((item) => item.key)).toEqual(["dailyCash"]);
   });
 
+  it("puts the park cash under the daily cash, once a project has parks", () => {
+    const access = viewing(["daily_cash", "cash"]);
+    const keys = (hasParks: boolean) => navGroupsFor(access, hasParks)[0]?.items.map((i) => i.key);
+
+    expect(keys(true)).toEqual(["dailyCash", "parkCash"]);
+    expect(keys(false)).toEqual(["dailyCash"]);
+  });
+
   it("shows the audit log only to a role that can view it", () => {
     expect(navGroupsFor(viewing(["accounts"]))[0]?.items.map((item) => item.key)).toEqual([
       "users",

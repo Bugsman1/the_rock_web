@@ -1,7 +1,9 @@
 import {
   apiClient,
   attachmentFileName,
+  backendFieldErrors,
   deleteResult,
+  idempotent,
   notFound,
   saveFailed,
   saveOutcome,
@@ -15,6 +17,10 @@ import { getCustomersWithPhone } from "@/lib/customersApi";
 import type { Locale } from "@/i18n/locales";
 import { combineDateAndTime } from "@/lib/datetime";
 import { amountOrZero } from "@/lib/format";
+import { MAX_PAGE_SIZE } from "@/lib/api/pagination";
+import type { Park } from "@/lib/parks";
+import { parkTransferFromApi } from "./parkTransfers";
+import type { ParkTransfer } from "./parkTransfers";
 import { isRecordId } from "@/lib/projects";
 import type { ProjectId } from "@/lib/projects";
 import { firstPaymentToApi, shipmentErrorsFromApi, shipmentToApi } from "./shipments";
@@ -67,6 +73,7 @@ async function customerIdFor(
 export async function createShipment(
   values: NewShipmentValues,
   phoneTaken: (owner: string) => string,
+  park?: Park | "",
 ): Promise<{ ok: true; id: string; debtFailed: boolean } | Failure> {
   const arrivedAt = combineDateAndTime(values.arrivalDate, values.arrivalTime);
 
@@ -82,7 +89,11 @@ export async function createShipment(
 
   const { data, response, error } = await apiClient.POST("/api/v1/shipments/", {
     body: {
-      ...shipmentToApi(values, { customerId: customer.id, arrivedAt }),
+      ...shipmentToApi(values, {
+        customerId: customer.id,
+        arrivedAt,
+        ...(park === undefined ? {} : { park }),
+      }),
       ...firstPaymentToApi(values),
     },
   });
@@ -106,6 +117,7 @@ export async function updateShipment(
   shipmentId: string,
   values: NewShipmentValues,
   phoneTaken: (owner: string) => string,
+  park?: Park | "",
 ): Promise<SaveShipmentResult> {
   const arrivedAt = combineDateAndTime(values.arrivalDate, values.arrivalTime);
 
@@ -121,7 +133,11 @@ export async function updateShipment(
 
   const { response, error } = await apiClient.PATCH("/api/v1/shipments/{id}/", {
     params: { path: { id: Number(shipmentId) } },
-    body: shipmentToApi(values, { customerId: customer.id, arrivedAt }),
+    body: shipmentToApi(values, {
+      customerId: customer.id,
+      arrivedAt,
+      ...(park === undefined ? {} : { park }),
+    }),
   });
 
   return saveOutcome(response, error, shipmentErrorsFromApi);
@@ -188,16 +204,17 @@ type ArrivalTarget = { shipmentId: string } | { arrivalId: string };
 export async function saveArrival(
   target: ArrivalTarget,
   values: ArrivalValues,
+  hasParks = false,
 ): Promise<SaveResult<keyof ArrivalValues>> {
   const { response, error } =
     "arrivalId" in target
       ? await apiClient.PATCH("/api/v1/shipment-arrivals/{id}/", {
           params: { path: { id: Number(target.arrivalId) } },
-          body: arrivalToApi(values),
+          body: arrivalToApi(values, hasParks),
         })
       : await apiClient.POST("/api/v1/shipment-arrivals/", {
           body: {
-            ...arrivalToApi(values),
+            ...arrivalToApi(values, hasParks),
             shipment: Number(target.shipmentId),
             arrival_date: new Date().toISOString(),
           },
@@ -263,4 +280,42 @@ export async function getVehicleChoices(): Promise<readonly VehicleChoice[]> {
   return unwrap(await apiClient.GET("/api/v1/shipments/vehicle-choices/")).map(
     vehicleChoiceFromApi,
   );
+}
+
+export async function getParkTransfers(shipmentId: string): Promise<readonly ParkTransfer[]> {
+  const result = unwrap(
+    await apiClient.GET("/api/v1/park-transfers/", {
+      params: {
+        query: { shipment: Number(shipmentId), ordering: "created_at", page_size: MAX_PAGE_SIZE },
+      },
+    }),
+  );
+
+  return result.results.map(parkTransferFromApi);
+}
+
+export async function createParkTransfer(
+  shipmentId: string,
+  toPark: Park,
+  notes: string,
+  key: string,
+): Promise<SaveResult<never>> {
+  const { response, error } = await apiClient.POST("/api/v1/park-transfers/", {
+    params: idempotent(key),
+    body: { shipment: Number(shipmentId), to_park: toPark, notes: notes.trim() },
+  });
+
+  return saveOutcome(response, error, () => ({}));
+}
+
+export async function deleteParkTransfer(id: string): Promise<DeleteResult> {
+  const { response, error } = await apiClient.DELETE("/api/v1/park-transfers/{id}/", {
+    params: { path: { id: Number(id) } },
+  });
+  const result = deleteResult(response, error);
+
+  // This refusal can also come under a field ("shipment": not the last transfer).
+  return result.ok || result.reason !== undefined
+    ? result
+    : { ok: false, reason: Object.values(backendFieldErrors(error))[0] };
 }

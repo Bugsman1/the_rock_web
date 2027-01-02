@@ -23,6 +23,7 @@ import {
   USERS_HREF,
   VEHICLES_HREF,
   MINES_HREF,
+  PARK_CASH_HREF,
 } from "./routes";
 
 export const modules = [
@@ -153,6 +154,7 @@ const sectionModules: readonly (readonly [string, Module])[] = [
   [SETTINGS_REPORTS_HREF, "report_schedules"],
   [AUDIT_LOG_HREF, "audit"],
   [CASH_HREF, "cash"],
+  [PARK_CASH_HREF, "cash"],
   [DAILY_CASH_HREF, "daily_cash"],
   [ACCOUNTING_HREF, "accounting"],
   [VEHICLES_HREF, "vehicles"],

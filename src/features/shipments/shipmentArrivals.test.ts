@@ -35,6 +35,7 @@ const hilux: ArrivalValues = {
   transportAgency: " Nord Express ",
   driverPhone: "36 52 07 14",
   notes: " Deuxième voyage ",
+  park: "",
 };
 
 function errorsOf(values: Partial<ArrivalValues>) {

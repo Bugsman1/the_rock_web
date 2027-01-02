@@ -19,6 +19,7 @@ import {
   USERS_HREF,
   VEHICLES_HREF,
   MINES_HREF,
+  PARK_CASH_HREF,
 } from "@/lib/routes";
 
 type NavItemKey =
@@ -27,6 +28,7 @@ type NavItemKey =
   | "milling"
   | "refining"
   | "dailyCash"
+  | "parkCash"
   | "refiningBox"
   | "customers"
   | "settlement"
@@ -65,6 +67,7 @@ const navGroups: readonly NavGroup[] = [
       { key: "milling", href: MILLING_HREF, icon: "mill" },
       { key: "refining", href: REFINING_HREF, icon: "flame" },
       { key: "dailyCash", href: DAILY_CASH_HREF, icon: "banknotes" },
+      { key: "parkCash", href: PARK_CASH_HREF, icon: "building-bank" },
       { key: "refiningBox", href: REFINING_BOX_HREF, icon: "flask" },
     ],
   },
@@ -96,8 +99,13 @@ const navGroups: readonly NavGroup[] = [
   },
 ];
 
-export function navGroupsFor(access: Access): readonly NavGroup[] {
+export function navGroupsFor(access: Access, hasParks = false): readonly NavGroup[] {
   return navGroups
-    .map((group) => ({ ...group, items: group.items.filter((item) => canOpen(access, item.href)) }))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => canOpen(access, item.href) && (hasParks || item.key !== "parkCash"),
+      ),
+    }))
     .filter((group) => group.items.length > 0);
 }

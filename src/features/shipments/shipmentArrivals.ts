@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { ApiSchema, BackendFieldErrors, FieldErrors } from "@/lib/api/client";
 import { amountOrZero, fromDecimal, toMoneyDecimal } from "@/lib/format";
 import type { IsoTimestamp } from "@/lib/format";
+import { parks } from "@/lib/parks";
+import type { Park } from "@/lib/parks";
 import { formatPhone } from "@/lib/phone";
 import {
   NOTES_MAX_LENGTH,
@@ -36,6 +38,7 @@ export type ShipmentArrival = {
   transportAgency: string;
   driverPhone: string;
   notes: string;
+  park?: Park;
 };
 
 export function arrivalFromApi(
@@ -66,6 +69,7 @@ export function arrivalFromApi(
     transportAgency: arrival.transport_agency ?? "",
     driverPhone: formatPhone(arrival.driver_phone ?? ""),
     notes: arrival.notes ?? "",
+    ...(arrival.park ? { park: arrival.park } : {}),
   };
 }
 
@@ -104,6 +108,7 @@ export function createArrivalSchema(messages: ArrivalMessages, alreadyPaid = 0) 
       unloadingFare: amount(messages.amountInvalid),
       ...transportContactShape(messages.phoneInvalid),
       notes: z.string().max(NOTES_MAX_LENGTH),
+      park: z.union([z.literal(""), z.enum(parks)]),
     })
     .refine((values) => !hasBags(values.bagCount) || !Number.isNaN(values.bagFare), {
       path: ["bagFare"],
@@ -128,7 +133,11 @@ export function createArrivalSchema(messages: ArrivalMessages, alreadyPaid = 0) 
 
 export type ArrivalValues = z.infer<ReturnType<typeof createArrivalSchema>>;
 
-export function arrivalFormValues(arrival: ShipmentArrival | undefined): ArrivalValues {
+/** A new arrival starts in the park the shipment's bags are in now. */
+export function arrivalFormValues(
+  arrival: ShipmentArrival | undefined,
+  currentPark?: Park,
+): ArrivalValues {
   return arrival === undefined
     ? {
         bagCount: Number.NaN,
@@ -142,6 +151,7 @@ export function arrivalFormValues(arrival: ShipmentArrival | undefined): Arrival
         transportAgency: "",
         driverPhone: "",
         notes: "",
+        park: currentPark ?? "",
       }
     : {
         bagCount: arrival.bagCount,
@@ -155,10 +165,11 @@ export function arrivalFormValues(arrival: ShipmentArrival | undefined): Arrival
         transportAgency: arrival.transportAgency,
         driverPhone: arrival.driverPhone,
         notes: arrival.notes,
+        park: arrival.park ?? "",
       };
 }
 
-export function arrivalToApi(values: ArrivalValues) {
+export function arrivalToApi(values: ArrivalValues, hasParks = false) {
   return {
     bags_count: amountOrZero(values.bagCount),
     transport_method: values.transportMethod,
@@ -172,6 +183,7 @@ export function arrivalToApi(values: ArrivalValues) {
       : toMoneyDecimal(values.unloadingFare),
     ...transportContactToApi(values),
     notes: values.notes.trim(),
+    ...(hasParks && values.park !== "" ? { park: values.park } : {}),
   };
 }
 
@@ -191,6 +203,7 @@ const arrivalFieldOfApi: Readonly<Record<string, keyof ArrivalValues>> = {
   transport_agency: "transportAgency",
   driver_phone: "driverPhone",
   notes: "notes",
+  park: "park",
 };
 
 export function arrivalErrorsFromApi(errors: BackendFieldErrors): FieldErrors<keyof ArrivalValues> {

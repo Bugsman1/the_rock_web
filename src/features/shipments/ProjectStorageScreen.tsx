@@ -198,6 +198,7 @@ export function ProjectStorageScreen() {
           firstPosition={pages.offset + 1}
           listParams={listParams}
           filtered={isFiltered(list)}
+          showPark={project.hasUnloadingParks === true}
         />
         <TablePager control={pages} />
       </TablePanel>

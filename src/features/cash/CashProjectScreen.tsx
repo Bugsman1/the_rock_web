@@ -19,10 +19,10 @@ import { getCustomer } from "@/lib/customersApi";
 import { formatCount } from "@/lib/format";
 import { findProject, isInService, rowOfProject } from "@/lib/projects";
 import { getProjects } from "@/lib/projectsApi";
-import { CASH_HREF, cashProjectHref } from "@/lib/routes";
+import { CASH_HREF, cashProjectHref, parkStatementHref } from "@/lib/routes";
 import { getSupplierChoices } from "@/lib/suppliersApi";
 import { transactionTypes } from "@/lib/cashTransactions";
-import { cashBoxes } from "./cash";
+import { cashBoxes, isParkBox, parkCategories } from "./cash";
 import {
   getBalances,
   getCategories,
@@ -98,7 +98,10 @@ export async function cashProjectLoader({ params, request }: LoaderFunctionArgs)
   };
 }
 
-function useFilterGroups({ categories, suppliers }: CashChoices): FilterMenuGroup[] {
+function useFilterGroups(
+  { categories, suppliers }: CashChoices,
+  hasParks: boolean,
+): FilterMenuGroup[] {
   const t = useTranslations("cash");
 
   return [
@@ -112,13 +115,17 @@ function useFilterGroups({ categories, suppliers }: CashChoices): FilterMenuGrou
       key: "cashBox",
       label: t("fields.cashBox"),
       single: true,
-      options: cashBoxes.map((box) => ({ value: box, label: t(`cashBoxes.${box}`) })),
+      options: cashBoxes
+        .filter((box) => hasParks || !isParkBox(box))
+        .map((box) => ({ value: box, label: t(`cashBoxes.${box}`) })),
     },
     {
       key: "category",
       label: t("fields.category"),
       options: categories
-        .filter((category) => !category.custom)
+        .filter(
+          (category) => !category.custom && (hasParks || !parkCategories.includes(category.value)),
+        )
         .map((category) => ({ value: category.value, label: category.label })),
     },
     ...(suppliers === undefined
@@ -153,7 +160,8 @@ export function CashProjectScreen() {
   const replace = useReplace();
   const can = useCan();
   const balanceStats = useBalanceStats();
-  const groups = useFilterGroups(choices);
+  const hasParks = project.hasUnloadingParks === true;
+  const groups = useFilterGroups(choices, hasParks);
   const clients = useCustomerSearch(customerName, project.id);
   const { page, pageCount } = transactions;
   const hrefOf = (changes: { page?: number; drawer?: CashDrawer }) =>
@@ -173,30 +181,38 @@ export function CashProjectScreen() {
       {...(hasOtherProjects ? { backHref: CASH_HREF } : {})}
       backLabel={common("back")}
       title={common("projectTitle", { name: project.name })}
-      privateStats={balanceStats(balance)}
+      privateStats={balanceStats(balance, hasParks)}
       action={
-        can("cash", "add") ? (
-          <>
-            <ButtonLink
-              href={hrefOf({ drawer: { kind: "new", type: "income" } })}
-              variant="success"
-            >
-              <Icon name="plus" />
-              {t("recordIncome")}
+        <>
+          {hasParks ? (
+            <ButtonLink href={parkStatementHref(project.id)} variant="secondary">
+              <Icon name="history" />
+              {t("parkStatement.open")}
             </ButtonLink>
-            <ButtonLink
-              href={hrefOf({ drawer: { kind: "new", type: "expense" } })}
-              variant="danger"
-            >
-              <Icon name="minus" />
-              {t("recordExpense")}
-            </ButtonLink>
-            <ButtonLink href={hrefOf({ drawer: { kind: "fund" } })} variant="secondary">
-              <Icon name="arrow-right" />
-              {t("fundDaily")}
-            </ButtonLink>
-          </>
-        ) : null
+          ) : null}
+          {can("cash", "add") ? (
+            <>
+              <ButtonLink
+                href={hrefOf({ drawer: { kind: "new", type: "income" } })}
+                variant="success"
+              >
+                <Icon name="plus" />
+                {t("recordIncome")}
+              </ButtonLink>
+              <ButtonLink
+                href={hrefOf({ drawer: { kind: "new", type: "expense" } })}
+                variant="danger"
+              >
+                <Icon name="minus" />
+                {t("recordExpense")}
+              </ButtonLink>
+              <ButtonLink href={hrefOf({ drawer: { kind: "fund" } })} variant="secondary">
+                <Icon name="arrow-right" />
+                {t("fundDaily")}
+              </ButtonLink>
+            </>
+          ) : null}
+        </>
       }
     >
       <TablePanel

@@ -213,6 +213,13 @@ export function cashProjectHref(project: string, params?: URLSearchParams): stri
   return withParams(`${CASH_HREF}/projects/${project}`, params);
 }
 
+export const PARK_CASH_HREF = "/park-cash";
+
+/** One project's park statement. */
+export function parkStatementHref(project: string, params?: URLSearchParams): string {
+  return withParams(`${PARK_CASH_HREF}/projects/${project}`, params);
+}
+
 export const VEHICLES_HREF = "/vehicles";
 
 export const NEW_VEHICLE_HREF = `${VEHICLES_HREF}?add=1`;

@@ -10,7 +10,13 @@ const DESCRIPTION_MAX_LENGTH = 255;
 const CANCEL_REASON_MAX_LENGTH = 255;
 const CATEGORY_NAME_MAX_LENGTH = 100;
 
-export const cashBoxes = ["project", "refiners", "daily"] as const satisfies readonly CashBox[];
+export const cashBoxes = [
+  "project",
+  "refiners",
+  "daily",
+  "east_park",
+  "west_park",
+] as const satisfies readonly CashBox[];
 
 export function isCashBox(value: string): value is CashBox {
   return cashBoxes.some((box) => box === value);
@@ -33,6 +39,8 @@ export type ProjectBalance = {
   ownerBalance: number;
   refinersBalance: number;
   dailyBalance: number;
+  eastParkBalance: number;
+  westParkBalance: number;
 };
 
 export function isEditable(transaction: CashTransaction): boolean {
@@ -108,10 +116,26 @@ const filterCategories = [
   "small_vehicles",
   "trucks",
   "other_expense",
+  "unloading",
+  "unloading_earnings",
+  "park_transfer",
+  "park_transfer_earnings",
 ] as const satisfies readonly FilterCategory[];
 
 export function isFilterCategory(value: string): value is FilterCategory {
   return filterCategories.some((category) => category === value);
+}
+
+/** Shown only for a project with unloading parks. */
+export const parkCategories: readonly string[] = [
+  "unloading",
+  "unloading_earnings",
+  "park_transfer",
+  "park_transfer_earnings",
+];
+
+export function isParkBox(box: CashBox): boolean {
+  return box === "east_park" || box === "west_park";
 }
 
 const builtinExpenses: readonly string[] = [
@@ -154,6 +178,8 @@ export function balanceFromApi(balance: ApiSchema<"ProjectCashBalance">): Projec
     ownerBalance: fromDecimal(balance.owner_balance),
     refinersBalance: fromDecimal(balance.refiners_balance),
     dailyBalance: fromDecimal(balance.daily_balance),
+    eastParkBalance: fromDecimal(balance.east_park_balance),
+    westParkBalance: fromDecimal(balance.west_park_balance),
   };
 }
 
