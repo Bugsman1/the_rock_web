@@ -150,7 +150,9 @@ export async function getReturnsPage(
         page,
         page_size: PAGE_SIZE,
         ...(filter === "waiting" ? { awaiting_action: true } : {}),
-        ...(filter === "costsNotReturned" ? { costs_not_returned: true } : {}),
+        ...(filter === "costsNotReturned"
+          ? { costs_not_returned: true, return_entered: false }
+          : {}),
       },
     },
     signal,
@@ -293,7 +295,13 @@ export async function getCostsNotReturnedPdf(
 ): Promise<PdfFile | undefined> {
   const { data, response } = await apiClient.GET("/api/v1/settlement-returns/pdf/", {
     params: {
-      query: { project: Number(project), costs_not_returned: true, format: "pdf", lang: language },
+      query: {
+        project: Number(project),
+        costs_not_returned: true,
+        return_entered: false,
+        format: "pdf",
+        lang: language,
+      },
     },
     parseAs: "blob",
   });

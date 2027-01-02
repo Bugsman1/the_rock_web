@@ -2427,7 +2427,8 @@ export interface paths {
         };
         /**
          * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
-         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the
+         *     project's daily cash and an income of the cash of the park the bags go
          *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
          *     transactions are approved or rejected); none is edited.
          */
@@ -2435,7 +2436,8 @@ export interface paths {
         put?: never;
         /**
          * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
-         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the
+         *     project's daily cash and an income of the cash of the park the bags go
          *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
          *     transactions are approved or rejected); none is edited.
          */
@@ -2455,7 +2457,8 @@ export interface paths {
         };
         /**
          * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
-         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the
+         *     project's daily cash and an income of the cash of the park the bags go
          *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
          *     transactions are approved or rejected); none is edited.
          */
@@ -2464,7 +2467,8 @@ export interface paths {
         post?: never;
         /**
          * @description Moves of shipments between the East and the West Park (?shipment=). Each moves the whole
-         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the project's daily cash and an income of the cash of the park the bags go
+         *     shipment (every bag carried but those taken back) and costs 500 per bag: an expense of the
+         *     project's daily cash and an income of the cash of the park the bags go
          *     to. A wrong one is deleted (the last one of its shipment only, not while its cash
          *     transactions are approved or rejected); none is edited.
          */
@@ -3120,8 +3124,8 @@ export interface paths {
         /**
          * @description The returns of every settlement, one row per shipment, the latest settlement first:
          *     the row as on its settlement's `returns`, with the settlement's id, number, kind and
-         *     customer. ?project=, ?awaiting_action=true|false, ?costs_not_returned=true|false; the
-         *     same rows as a PDF at /settlement-returns/pdf/. Read by the accounting or the
+         *     customer. ?project=, ?awaiting_action=true|false, ?costs_not_returned=true|false,
+         *     ?return_entered=true|false; the same rows as a PDF at /settlement-returns/pdf/. Read by the accounting or the
          *     settlements module; a return is entered at
          *     /settlements/{id}/shipments/{shipment}/return/.
          */
@@ -3143,7 +3147,7 @@ export interface paths {
         };
         /**
          * @description Every row the list's filters keep (?project=, ?awaiting_action=,
-         *     ?costs_not_returned=), unpaged, as a PDF to download: each shipment with its costs,
+         *     ?costs_not_returned=, ?return_entered=), unpaged, as a PDF to download: each shipment with its costs,
          *     return and loss, and the totals; ?lang=fr prints it in French.
          */
         get: operations["settlement_returns_pdf_retrieve"];
@@ -16831,6 +16835,7 @@ export interface operations {
                 /** @description Number of results to return per page. */
                 page_size?: number;
                 project?: number;
+                return_entered?: boolean;
             };
             header?: never;
             path?: never;
@@ -16857,6 +16862,7 @@ export interface operations {
                 /** @description Language of the PDF (`ar` by default; the letterhead stays Arabic). */
                 lang?: "ar" | "fr";
                 project?: number;
+                return_entered?: boolean;
             };
             header?: never;
             path?: never;

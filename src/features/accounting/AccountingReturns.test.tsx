@@ -61,7 +61,7 @@ describe("ReturnsPanel", () => {
     );
   });
 
-  it("shows only the shipments that did not return their costs once that filter is chosen", async () => {
+  it("shows only the shipments that did not return their costs and await their return", async () => {
     const user = userEvent.setup();
     openAt(`/fr/accounting/projects/3?${period}`);
 
@@ -76,7 +76,7 @@ describe("ReturnsPanel", () => {
 
     const rows = returns.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveTextContent("SHP-00053");
+    expect(rows[0]).toHaveTextContent("SHP-00052");
   });
 
   it("previews the shipments that did not return their costs as a PDF", async () => {
@@ -107,6 +107,7 @@ describe("ReturnsPanel", () => {
     ).toBeVisible();
     expect(requested?.searchParams.get("project")).toBe("3");
     expect(requested?.searchParams.get("costs_not_returned")).toBe("true");
+    expect(requested?.searchParams.get("return_entered")).toBe("false");
     expect(requested?.searchParams.get("lang")).toBe("fr");
     expect(requested?.searchParams.get("format")).toBe("pdf");
   });
